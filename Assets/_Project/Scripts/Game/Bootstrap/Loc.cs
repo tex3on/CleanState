@@ -6,7 +6,7 @@ namespace GS.Game
     public static class Loc
     {
         static Dictionary<string, string> table = new Dictionary<string, string>();
-        public static string Language = "ru";
+        public static string Language = "en";
 
         public static void Set(Dictionary<string, string> t, string lang) { table = t ?? new Dictionary<string, string>(); Language = lang; }
 

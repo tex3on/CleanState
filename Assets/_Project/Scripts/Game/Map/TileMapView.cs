@@ -220,7 +220,26 @@ namespace GS.Game
                 AddDiamond(c, cap ? 0.42f : 0.26f, new Color32(40, 40, 48, 255), q);
                 AddDiamond(c, cap ? 0.30f : 0.17f, cap ? new Color32(255, 214, 90, 255) : new Color32(255, 255, 255, 255), q);
             }
+            // supply points: small squares (grey while under construction, owner colour when working); shifted off the diamond when the point stands on a city tile
+            foreach (var sp in s.SupplyPoints)
+            {
+                var c = MapSpace.Center(g, sp.Tile);
+                int reg = s.Tiles[sp.Tile].Region;
+                if (reg >= 0 && s.Regions[reg].CityTile == sp.Tile) c += new Vector2(0.34f, -0.34f);
+                Color32 fillCol = sp.DaysLeft > 0 ? new Color32(190, 190, 190, 255) : (Color32)Hex(s.Countries[sp.Owner].Color);
+                AddSquare(c, 0.20f, new Color32(30, 30, 38, 255), q);
+                AddSquare(c, 0.15f, new Color32(255, 255, 255, 255), q);
+                AddSquare(c, 0.10f, fillCol, q);
+            }
             Fill(cityMesh, q);
+        }
+
+        static void AddSquare(Vector2 c, float r, Color32 col, Quads q)
+        {
+            int v = q.V.Count;
+            q.V.Add(c + new Vector2(-r, r)); q.V.Add(c + new Vector2(r, r)); q.V.Add(c + new Vector2(r, -r)); q.V.Add(c + new Vector2(-r, -r));
+            for (int k = 0; k < 4; k++) q.C.Add(col);
+            q.T.Add(v); q.T.Add(v + 1); q.T.Add(v + 2); q.T.Add(v); q.T.Add(v + 2); q.T.Add(v + 3);
         }
 
         static void AddDiamond(Vector2 c, float r, Color32 col, Quads q)

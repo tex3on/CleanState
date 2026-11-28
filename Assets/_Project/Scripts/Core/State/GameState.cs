@@ -32,6 +32,9 @@ namespace GS.Core
         public List<SeaZoneState> SeaZones = new List<SeaZoneState>();
         public List<FrontState> Fronts = new List<FrontState>();
         public int NextFrontId = 1, NextDirectionId = 1;
+        /// <summary>Tile supply points (built by command). Order = ascending Id. Derived lookups (tile -> point) live in SimCache.</summary>
+        public List<SupplyPointState> SupplyPoints = new List<SupplyPointState>();
+        public int NextSupplyPointId = 1;
         /// <summary>Key "a|b" with a &lt; b (country indexes) -> relation -100..100.</summary>
         public Dictionary<string, int> Relations = new Dictionary<string, int>();
         public List<List<int>> Alliances = new List<List<int>>();
@@ -73,6 +76,15 @@ namespace GS.Core
         public int BuildingCount(string id) { int n; return Buildings.TryGetValue(id, out n) ? n : 0; }
         /// <summary>Development level 0..5 (= number of "development" buildings).</summary>
         public int Development { get { int n; return Buildings.TryGetValue("development", out n) ? (n > 5 ? 5 : n) : 0; } }
+    }
+
+    /// <summary>A supply source on one tile. Works only when finished (DaysLeft == 0) and the tile is controlled by Owner.</summary>
+    public sealed class SupplyPointState
+    {
+        public int Id;
+        public int Tile;
+        public int Owner;       // country index
+        public int DaysLeft;    // construction days remaining, 0 = finished
     }
 
     /// <summary>Road/rail between two adjacent regions (A &lt; B). Road 0..3, Rail 0..2. Upgrades take days.</summary>

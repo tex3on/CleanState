@@ -59,9 +59,15 @@ namespace GS.Core
         {
             var s = sim.State; var rules = sim.Db.Rules;
             if (s.Tick % rules.FrontRefreshDays == 0) Refresh(sim, true);
-            else if (sim.Cache.FrontsDirty) Refresh(sim, false);   // after load: rebuild derived caches only, never touch the state off-schedule
+            else EnsureFresh(sim);   // derived caches only (never touches the state off-schedule): rebuilt after a load and whenever a tile changed hands or a war started/ended
             if (s.Tick % rules.FrontOrderDays == 1) DistributeAndOrder(sim);
         }
+
+        /// <summary>
+        /// Segments/BorderOf are derived from the state. They must be exactly what a fresh load would compute, otherwise a continuous game and a
+        /// loaded one decide differently (the cache used to go stale for up to 5 days between scheduled refreshes).
+        /// </summary>
+        public static void EnsureFresh(Simulation sim) { if (sim.Cache.FrontsDirty) Refresh(sim, false); }
 
         // ------------------------------------------------------------------ fronts follow wars
         /// <param name="mutate">false = only rebuild the derived caches (segments, borders). The state changes only on the fixed schedule so saves stay in sync.</param>
@@ -218,6 +224,7 @@ namespace GS.Core
         // ------------------------------------------------------------------ auto directions (AI, and the "auto" button for the player)
         public static void AutoDirections(Simulation sim, FrontState f, int chunk = 8)
         {
+            EnsureFresh(sim);
             List<List<int>> segs;
             if (!sim.Cache.Segments.TryGetValue(f.Id, out segs)) return;
             var s = sim.State;

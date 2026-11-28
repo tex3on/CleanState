@@ -225,6 +225,7 @@ namespace GS.Core
         public double ProductionToIndustry = 0.5;           // share of tile production that feeds construction / military industry
         public double RecruitableFraction = 0.02;           // of population per year, scaled by conscription law
         public int SupplyRangeHexes = 8;
+        /// <summary>Only for mod buildings with SupplyHub = true (the stock supply_hub building was replaced by supply points).</summary>
         public int SupplyHubRangeHexes = 6;
         public double OutOfSupplyOrgLossPerDay = 3.0;
         public double OutOfSupplyStrengthLossPerDay = 0.5;
@@ -246,6 +247,15 @@ namespace GS.Core
         public int DivisionMaxSupport = 3;
         /// <summary>Division cost = sum of its parts × this (so 9 battalions cost about one old "unit").</summary>
         public double DivisionCostFactor = 0.12;
+
+        // ---- supply points (tile supply sources)
+        public double SupplyPointCostMoney = 120;
+        public int SupplyPointBuildDays = 20;
+        public int SupplyPointMaxPerRegion = 2;
+        public int SupplyPointMaxPerCountry = 20;
+        public int SupplyPointBaseRange = 4;            // standard steps
+        public int SupplyPointRangePerDevelopment = 1;  // steps per development level of the tile's region
+        public int SupplyPointMaxDevelopmentBonus = 5;  // cap of the development part
 
         // ---- development (building "development", level 0..5 per region)
         public double DevMoneyPerLevel = 0.15;

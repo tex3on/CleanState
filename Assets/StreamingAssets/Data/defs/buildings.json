@@ -77,15 +77,6 @@
     }
   },
   {
-    "id": "supply_hub",
-    "category": "infrastructure",
-    "cost": 200,
-    "costMoney": 150,
-    "maxPerRegion": 1,
-    "requiredTech": "logistics_2",
-    "supplyHub": true
-  },
-  {
     "id": "government_office",
     "category": "economy",
     "cost": 250,

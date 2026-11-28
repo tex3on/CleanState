@@ -129,6 +129,7 @@ namespace GS.Core
             var f = FrontSystem.FrontById(sim, Front);
             if (f == null || f.Owner != CountryIndex) return "unknown_front";
             if (Tiles.Count == 0) return "no_tiles";
+            FrontSystem.EnsureFresh(sim);
             HashSet<int> border;
             if (!sim.Cache.BorderOf.TryGetValue(f.Id, out border)) return "no_border";
             foreach (int t in Tiles) if (!border.Contains(t)) return "not_border";

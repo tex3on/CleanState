@@ -7,7 +7,8 @@ namespace GS.Core
     {
         TileControllerChanged, RegionOwnerChanged, UnitCreated, UnitDestroyed, UnitMoved,
         BattleStarted, BattleEnded, TechResearched, FocusCompleted, BuildingCompleted,
-        WarDeclared, PeaceMade, EraAdvanced, CountryDefeated, Message
+        WarDeclared, PeaceMade, EraAdvanced, CountryDefeated, Message,
+        SupplyPointBuilt, SupplyPointDestroyed
     }
 
     public struct SimEvent
@@ -54,6 +55,7 @@ namespace GS.Core
             systems.Add(new EconomySystem());
             systems.Add(new PopulationSystem());
             systems.Add(new ConstructionSystem());
+            systems.Add(new SupplyPointSystem());
             systems.Add(new RecruitmentSystem());
             systems.Add(new ResearchSystem());
             systems.Add(new FocusSystem());
@@ -149,9 +151,21 @@ namespace GS.Core
         {
             if (State.Tiles[tile].Controller == country) return;
             State.Tiles[tile].Controller = country;
+            Cache.FrontsDirty = true;   // war borders moved
             Emit(SimEventType.TileControllerChanged, country, tile, null);
             int region = State.Tiles[tile].Region;
             if (region >= 0 && State.Regions[region].CityTile == tile) State.Regions[region].Controller = country;
+            // a supply point does not survive the loss of its tile
+            var sp = Cache.SupplyPointAt(tile);
+            if (sp != null && sp.Owner != country) RemoveSupplyPoint(sp, "captured");
+        }
+
+        /// <summary>Deletes a supply point (own removal, capture of the tile, defeat of the owner). `reason` goes into the event text.</summary>
+        public void RemoveSupplyPoint(SupplyPointState sp, string reason)
+        {
+            Cache.RemoveSupplyPoint(sp);
+            State.SupplyPoints.Remove(sp);
+            Emit(SimEventType.SupplyPointDestroyed, sp.Owner, sp.Tile, reason);
         }
 
         /// <summary>Creates a division of the owner's template on a tile.</summary>
@@ -207,6 +221,7 @@ namespace GS.Core
         public readonly Dictionary<int, UnitState> UnitById = new Dictionary<int, UnitState>();
         public readonly Dictionary<string, int> CountryByTag = new Dictionary<string, int>();
         public bool[] SuppliedFor; // [country * tiles + tile], filled by SupplySystem
+        readonly Dictionary<int, SupplyPointState> supplyPointByTile = new Dictionary<int, SupplyPointState>();
         static readonly List<UnitState> Empty = new List<UnitState>();
 
         // derived from state, rebuilt on load: region links, division stats, front segments
@@ -227,9 +242,16 @@ namespace GS.Core
             foreach (var r in s.Regions) r.Controller = r.CityTile >= 0 ? s.Tiles[r.CityTile].Controller : r.Owner;
             SuppliedFor = new bool[s.Countries.Count * s.Tiles.Length];
             RebuildLinks();
+            supplyPointByTile.Clear();
+            foreach (var sp in s.SupplyPoints) supplyPointByTile[sp.Tile] = sp;
             InvalidateStats();
             FrontsDirty = true;
         }
+
+        /// <summary>Supply point standing on a tile (finished or under construction), or null.</summary>
+        public SupplyPointState SupplyPointAt(int tile) { SupplyPointState sp; return supplyPointByTile.TryGetValue(tile, out sp) ? sp : null; }
+        public void AddSupplyPoint(SupplyPointState sp) { supplyPointByTile[sp.Tile] = sp; }
+        public void RemoveSupplyPoint(SupplyPointState sp) { supplyPointByTile.Remove(sp.Tile); }
 
         public void RebuildLinks()
         {
@@ -272,7 +294,11 @@ namespace GS.Core
             UnitById[u.Id] = u;
             List<UnitState> l;
             if (!UnitsByTile.TryGetValue(u.Tile, out l)) { l = new List<UnitState>(); UnitsByTile[u.Tile] = l; }
-            l.Add(u);
+            // keep each tile's list in ascending unit Id: the same order as after a load (Rebuild walks State.Units), otherwise
+            // anything that takes "the first unit on the tile" would differ between a continuous game and a loaded one
+            int at = l.Count;
+            while (at > 0 && l[at - 1].Id > u.Id) at--;
+            l.Insert(at, u);
         }
 
         public void RemoveUnit(UnitState u)

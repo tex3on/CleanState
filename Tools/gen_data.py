@@ -18,11 +18,14 @@ rules = {
  "basePoliticalPowerPerDay":2.0,"baseSciencePerDay":1.0,"baseConstructionPerDay":5.0,"baseMilitaryProductionPerDay":3.0,
  "researchSlots":3,"maxConstructionItemsInProgress":5,"foodPerMillionPeople":4.0,"peoplePerFoodSurplus":5.0,
  "populationPerWorkedTile":20000,"productionToIndustry":0.1,"recruitableFraction":0.02,"supplyRangeHexes":8,
- "supplyHubRangeHexes":6,"outOfSupplyOrgLossPerDay":3.0,"outOfSupplyStrengthLossPerDay":0.5,"orgRecoveryPerDay":4.0,
+ "outOfSupplyOrgLossPerDay":3.0,"outOfSupplyStrengthLossPerDay":0.5,"orgRecoveryPerDay":4.0,
  "strengthRecoveryPerDay":1.0,"stackSoftLimit":3,"stackHardLimit":6,"stackOrgLossPerDay":2.0,"declareWarPoliticalPower":50,"battleDamageScale":0.08,
  "orgDamageMultiplier":1.5,"aiThinkIntervalDays":7,"startingStability":0.6,
  # divisions
  "divisionMaxBattalions":9,"divisionMaxSupport":3,"divisionCostFactor":0.12,
+ # supply points (tile supply sources; replace the old supply_hub building)
+ "supplyPointCostMoney":120,"supplyPointBuildDays":20,"supplyPointMaxPerRegion":2,"supplyPointMaxPerCountry":20,
+ "supplyPointBaseRange":4,"supplyPointRangePerDevelopment":1,"supplyPointMaxDevelopmentBonus":5,
  # development
  "devMoneyPerLevel":0.15,"devProductionPerLevel":0.05,"devPopGrowthPerLevel":0.10,"devStabilityPerLevel":0.02,
  "devTerrainPenaltyCutPerLevel":0.15,"devEasySupplyLevel":3,
@@ -66,7 +69,6 @@ buildings = [
  {"id":"university","category":"science","cost":160,"costMoney":150,"maxPerRegion":2,"requiredTech":"writing_1","yields":Y(science=0.25,money=-0.3)},
  {"id":"barracks","category":"military","cost":100,"costMoney":60,"maxPerRegion":2,"manpowerPerDay":30,"yields":Y(money=-0.2)},
  {"id":"fortress","category":"military","cost":150,"costMoney":100,"maxPerRegion":3,"requiredTech":"masonry_1","fortLevel":1,"yields":Y(money=-0.2)},
- {"id":"supply_hub","category":"infrastructure","cost":200,"costMoney":150,"maxPerRegion":1,"requiredTech":"logistics_2","supplyHub":True},
  {"id":"government_office","category":"economy","cost":250,"costMoney":200,"maxPerRegion":1,"requiredEra":1,"yields":Y(pp=0.3)},
  # development level 0..5: roads, bridges, settlements. Each level costs +60 % more than the previous one.
  {"id":"development","category":"infrastructure","cost":160,"costMoney":100,"maxPerRegion":5,"costGrowth":0.6},
@@ -211,7 +213,7 @@ ru = {
  "ocean":"Океан","plains":"Равнины","grassland":"Луга","forest":"Лес","hills":"Холмы","mountains":"Горы","desert":"Пустыня","marsh":"Болото",
  "steel":"Сталь","coal":"Уголь","oil":"Нефть","aluminium":"Алюминий","tungsten":"Вольфрам","tundra":"Тундра / лёд",
  "civilian_industry":"Гражданская промышленность","military_industry":"Военный завод","farm":"Ферма","market":"Рынок","university":"Университет",
- "barracks":"Казармы","fortress":"Крепость","supply_hub":"Узел снабжения","government_office":"Административное здание",
+ "barracks":"Казармы","fortress":"Крепость","government_office":"Административное здание",
  "infantry_1":"Ополчение","cavalry_1":"Конница","archers_1":"Лучники","infantry_2":"Линейная пехота","cavalry_2":"Драгуны","artillery_2":"Пушки",
  "infantry_3":"Стрелки","artillery_3":"Полевая артиллерия","armor_3":"Броневики","infantry_4":"Пехота","armor_4":"Танки","mech_infantry_5":"Мотопехота",
  "agriculture_1":"Земледелие","tools_1":"Инструменты","drill_1":"Строевая подготовка","writing_1":"Письменность","horsemanship_1":"Верховая езда","masonry_1":"Каменная кладка",
@@ -256,8 +258,61 @@ ru = {
  "err_no_link":"Нет связи между регионами","err_already_building":"Уже строится","err_max_level":"Максимальный уровень","err_need_road":"Сначала дорога 2 уровня","err_bad_kind":"Неверный тип",
  "ui_hint":"ЛКМ — выбрать, ПКМ — приказ движения, Пробел — пауза, 1–5 — скорость, WASD/колесо — камера, F5/F9 — сохранить/загрузить",
 }
+# supply points / closed borders (RU = translation; EN is written first below)
+ru.update({
+ "ui_supply_point":"Пункт снабжения","ui_build_supply_point":"Построить пункт снабжения","ui_remove_supply_point":"Снести пункт снабжения",
+ "ui_supply_range":"Радиус снабжения","ui_under_construction":"строится","ui_supply_active":"работает",
+ "ui_supply_limits":"Пункты снабжения: регион {0}/{1} · страна {2}/{3}",
+ "ui_supply_point_built":"Пункт снабжения построен","ui_supply_point_captured":"Пункт снабжения уничтожен: тайл захвачен",
+ "ui_supply_point_removed":"Пункт снабжения снесён","ui_supply_point_defeated":"Пункт снабжения уничтожен: страна пала",
+ "err_not_your_tile":"Это не ваш тайл или он не под вашим контролем","err_already_has_point":"Здесь уже есть пункт снабжения",
+ "err_region_limit":"В регионе достигнут лимит пунктов снабжения","err_country_limit":"Достигнут лимит пунктов снабжения страны",
+ "err_no_supply_point":"Здесь нет пункта снабжения","err_no_access":"Граница закрыта: дивизия не может сделать ни шагу",
+})
 w("localization/ru.json", ru)
-en = {k: k.replace("_"," ").capitalize() for k in ru if not k.startswith("ui_")}
+en = {
+ # terrain, resources
+ "ocean":"Ocean","plains":"Plains","grassland":"Grassland","forest":"Forest","hills":"Hills","mountains":"Mountains","desert":"Desert","marsh":"Marsh","tundra":"Tundra / ice",
+ "steel":"Steel","coal":"Coal","oil":"Oil","aluminium":"Aluminium","tungsten":"Tungsten",
+ # buildings
+ "civilian_industry":"Civilian industry","military_industry":"Military industry","farm":"Farm","market":"Market","university":"University","barracks":"Barracks",
+ "fortress":"Fortress","government_office":"Government office",
+ # battalions
+ "infantry_1":"Militia","cavalry_1":"Cavalry","archers_1":"Archers","infantry_2":"Line infantry","cavalry_2":"Dragoons","artillery_2":"Cannons",
+ "infantry_3":"Riflemen","artillery_3":"Field artillery","armor_3":"Armoured cars","infantry_4":"Infantry","armor_4":"Tanks","mech_infantry_5":"Mechanized infantry",
+ # techs
+ "agriculture_1":"Agriculture","tools_1":"Tools","drill_1":"Drill","writing_1":"Writing","horsemanship_1":"Horsemanship","masonry_1":"Masonry",
+ "gunpowder_2":"Gunpowder","banking_2":"Banking","machinery_2":"Machinery","ballistics_2":"Ballistics","printing_2":"Printing","logistics_2":"Logistics",
+ "industrialization_3":"Industrialization","rifling_3":"Rifling","combustion_3":"Internal combustion engine","conscription_3":"Universal conscription","electricity_3":"Electricity",
+ "automatic_weapons_4":"Automatic weapons","motorization_4":"Motorization","mass_production_4":"Mass production","computing_5":"Computing","mechanization_5":"Mechanization",
+ "era_1":"Era I","era_2":"Era II","era_3":"Era III","era_4":"Era IV","era_5":"Era V",
+ # ideologies, laws
+ "neutral":"Neutrality","democracy":"Democracy","monarchy":"Monarchy","authoritarianism":"Authoritarianism","socialism":"Socialism","junta":"Military junta",
+ "volunteer_army":"Volunteer army","limited_conscription":"Limited conscription","extensive_conscription":"Extensive conscription",
+ "civilian_economy":"Civilian economy","partial_mobilization":"Partial mobilization","war_economy":"War economy","conscription":"Conscription","economy":"Economy",
+ # focuses
+ "f_industry_1":"Industrial development","f_industry_2":"New factories","f_industry_3":"Industrial power",
+ "f_army_1":"Army orders","f_army_2":"Military reform","f_army_3":"Reserves",
+ "f_science_1":"Academy of sciences","f_science_2":"Scientific breakthrough","f_politics":"Political course",
+ "f_path_democracy":"Path of democracy","f_path_monarchy":"Path of monarchy","f_path_dictatorship":"Path of dictatorship","f_national_unity":"National unity",
+ # errors
+ "err_bad_tile":"Cannot go there","err_cannot_enter":"Cannot enter (no war or water)","err_unknown_building":"Unknown building","err_bad_region":"Bad region",
+ "err_not_your_region":"Not your region","err_locked":"Not unlocked yet","err_era_required":"A later era is required","err_tech_required":"A technology is required",
+ "err_region_full":"No room left in the region","err_no_money":"Not enough money","err_no_manpower":"Not enough manpower",
+ "err_no_steel":"Not enough steel","err_no_oil":"Not enough oil","err_no_coal":"Not enough coal","err_no_aluminium":"Not enough aluminium","err_no_tungsten":"Not enough tungsten",
+ "err_not_available":"Not available","err_no_free_slot":"No free slot","err_already_active":"Already active","err_no_political_power":"Not enough political power","err_bad_target":"Bad target",
+ "err_already_at_war":"Already at war","err_allied":"This is an ally","err_treaty_forbids_war":"A treaty forbids this country to attack","err_not_at_war":"Not at war","err_refused":"The enemy refused peace",
+ "err_last_era":"This is the last era","err_need_techs":"More technologies of the current era are needed","err_not_possible":"Not possible","err_relations_too_low":"Relations are too low (50+ needed)",
+ # supply points, closed borders
+ "ui_supply_point":"Supply point","ui_build_supply_point":"Build supply point","ui_remove_supply_point":"Remove supply point",
+ "ui_supply_range":"Supply range","ui_under_construction":"under construction","ui_supply_active":"active",
+ "ui_supply_limits":"Supply points: region {0}/{1} · country {2}/{3}",
+ "ui_supply_point_built":"Supply point built","ui_supply_point_captured":"Supply point destroyed: tile captured",
+ "ui_supply_point_removed":"Supply point removed","ui_supply_point_defeated":"Supply point destroyed: country fell",
+ "err_not_your_tile":"This tile is not yours or not under your control","err_already_has_point":"A supply point is already here",
+ "err_region_limit":"Supply point limit of the region reached","err_country_limit":"Supply point limit of the country reached",
+ "err_no_supply_point":"No supply point here","err_no_access":"Closed border: the division cannot take a single step",
+}
 en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpower","ui_science":"Science/day","ui_stability":"Stability","ui_era":"Era",
  "ui_construction":"Construction/day","ui_military":"Mil. production/day","ui_food":"Food","ui_paused":"PAUSED","ui_speed":"Speed",
  "ui_map_political":"Political","ui_map_terrain":"Terrain","ui_map_regions":"Regions","ui_map_supply":"Supply","ui_map_resources":"Resources",
@@ -279,5 +334,8 @@ en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpow
  "err_bad_mode":"Bad mode","err_main_too_narrow":"Main operation: segment too narrow","err_main_too_few_enemies":"Main operation: too few enemy divisions","err_main_already_set":"This front already has a main operation",
  "err_no_link":"No link between regions","err_already_building":"Already building","err_max_level":"Max level","err_need_road":"Road level 2 first","err_bad_kind":"Bad kind",
  "ui_hint":"LMB select, RMB move order, Space pause, 1-5 speed, WASD/wheel camera, F5/F9 save/load"})
+import re as _re
+assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
+assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"
 w("localization/en.json", en)
 print("ok")

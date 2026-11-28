@@ -115,6 +115,14 @@ namespace GS.Core
                     if (dist[start] == int.MaxValue || -dist[start] < remaining) { dist[start] = -remaining; queue.Enqueue(start); }
                 }
 
+                // sources: finished supply points on tiles we still control (list order = ascending Id, so the result is deterministic)
+                foreach (var sp in s.SupplyPoints)
+                {
+                    if (sp.Owner != c.Index || sp.DaysLeft > 0 || s.Tiles[sp.Tile].Controller != c.Index) continue;
+                    int remaining = SupplyPointSystem.EffectiveRange(sim, sp) * 1000;
+                    if (dist[sp.Tile] == int.MaxValue || -dist[sp.Tile] < remaining) { dist[sp.Tile] = -remaining; queue.Enqueue(sp.Tile); }
+                }
+
                 while (queue.Count > 0)
                 {
                     int cur = queue.Dequeue();

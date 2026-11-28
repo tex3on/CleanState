@@ -118,6 +118,147 @@ public static class FoundationTest {
       Check(city.Tiles.All(t => st.Tiles[t].Controller == a || st.Tiles[t].Controller != b), "whole region flipped with the city");
     } else Console.WriteLine("  (besieger was destroyed by the defenders: acceptable)");
 
+    Console.WriteLine("[supply points]");
+    var stS = ScenarioBuilder.Build(db, sc, map); var simS = ScenarioBuilder.StartGame(db, stS, sc);
+    var rl = db.Rules; long spCost = Fx.FromDouble(rl.SupplyPointCostMoney);
+    Check(stS.SupplyPoints.Count == 0 && !db.BuildingById.ContainsKey("supply_hub"), "no starting points, no supply_hub building");
+    simS.Tick();
+    // a country with own land that is out of supply and "deep" (all tiles within 5 steps are its own land): the point there changes the supply picture
+    Func<int, int, int, bool> deep = (cnt, t0, radius) => {
+      var seen = new HashSet<int> { t0 }; var frontier = new List<int> { t0 };
+      for (int r = 0; r < radius; r++) {
+        var next = new List<int>();
+        foreach (int t in frontier) for (int d = 0; d < TileGraph.MaxDegree; d++) {
+          int nb = simS.Graph.Neighbor(t, d); if (nb < 0 || !seen.Add(nb)) continue;
+          if (stS.Tiles[nb].Controller != cnt || db.Terrains[stS.Tiles[nb].Terrain].IsWater) return false;
+          next.Add(nb);
+        }
+        frontier = next;
+      }
+      return true;
+    };
+    int X = -1, pt = -1;
+    foreach (int cIdx in Enumerable.Range(0, stS.Countries.Count).OrderByDescending(i => stS.Tiles.Count(t => t.Controller == i))) {
+      for (int t = 0; t < stS.Tiles.Length && pt < 0; t++) {
+        if (stS.Tiles[t].Controller != cIdx || stS.Tiles[t].Owner != cIdx || db.Terrains[stS.Tiles[t].Terrain].IsWater || simS.Cache.IsSupplied(cIdx, t)) continue;
+        int rg = stS.Tiles[t].Region; if (rg < 0 || stS.Regions[rg].CityTile == t || rg == stS.Countries[cIdx].CapitalRegion) continue;
+        if (deep(cIdx, t, 5)) pt = t;
+      }
+      if (pt >= 0) { X = cIdx; break; }
+    }
+    Check(pt >= 0, "found an unsupplied deep inland tile for a supply point (country " + (X >= 0 ? stS.Countries[X].Tag : "?") + ")");
+    var cxs = stS.Countries[X]; cxs.Money = 100000 * Fx.One;
+    var regS = stS.Regions[stS.Tiles[pt].Region];
+    Func<int> suppliedCount = () => Enumerable.Range(0, stS.Tiles.Length).Count(t => simS.Cache.IsSupplied(X, t));
+    long m0 = cxs.Money;
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = pt });
+    Check(err == null && stS.SupplyPoints.Count == 1 && simS.Cache.SupplyPointAt(pt) != null, "supply point ordered: " + err);
+    Check(m0 - cxs.Money == spCost && spCost > 0, "money spent: " + Fx.Format(m0 - cxs.Money));
+    Check(stS.SupplyPoints[0].DaysLeft == rl.SupplyPointBuildDays && rl.SupplyPointBuildDays > 1, "construction days: " + stS.SupplyPoints[0].DaysLeft);
+    regS.Buildings["development"] = 0;
+    simS.Tick();
+    int cBuilding = suppliedCount();
+    Check(stS.SupplyPoints[0].DaysLeft == rl.SupplyPointBuildDays - 1 && !simS.Cache.IsSupplied(X, pt), "DaysLeft counts down; an unfinished point supplies nothing");
+    bool built = false;
+    for (int i = 0; i < rl.SupplyPointBuildDays + 2 && stS.SupplyPoints[0].DaysLeft > 0; i++) { simS.Tick(); foreach (var e in simS.Events) if (e.Type == SimEventType.SupplyPointBuilt && e.Other == pt) built = true; }
+    Check(stS.SupplyPoints[0].DaysLeft == 0 && built, "point finishes after " + rl.SupplyPointBuildDays + " days (event emitted)");
+    int cActive0 = suppliedCount();
+    Check(simS.Cache.IsSupplied(X, pt) && cActive0 > cBuilding, "finished point supplies its tile and surroundings: " + cBuilding + " -> " + cActive0 + " tiles");
+    regS.Buildings["development"] = 5; simS.Tick(); int cActive5 = suppliedCount();
+    int expect5 = rl.SupplyPointBaseRange + Math.Min(5 * rl.SupplyPointRangePerDevelopment, rl.SupplyPointMaxDevelopmentBonus);
+    Check(SupplyPointSystem.Range(simS, stS.SupplyPoints[0]) == expect5 && expect5 > rl.SupplyPointBaseRange, "range at development 5 = " + expect5);
+    Check(cActive5 > cActive0, "range grows with development: " + cActive0 + " -> " + cActive5 + " supplied tiles");
+    regS.Buildings["development"] = 0; simS.Tick();
+    Check(SupplyPointSystem.Range(simS, stS.SupplyPoints[0]) == rl.SupplyPointBaseRange && suppliedCount() == cActive0, "range back to base at development 0");
+
+    // validation
+    int sameReg = regS.Tiles.First(t => t != pt && stS.Tiles[t].Controller == X && !db.Terrains[stS.Tiles[t].Terrain].IsWater);
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = pt }); Check(err == "already_has_point", "second point on a tile rejected: " + err);
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = sameReg }); Check(err == null, "second point in the region ok (limit " + rl.SupplyPointMaxPerRegion + "): " + err);
+    int thirdReg = regS.Tiles.First(t => t != pt && t != sameReg && stS.Tiles[t].Controller == X && !db.Terrains[stS.Tiles[t].Terrain].IsWater);
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = thirdReg }); Check(err == "region_limit", "region limit: " + err);
+    int otherRegTile = -1; foreach (var rr in stS.Regions) if (rr != regS && rr.Owner == X && rr.Controller == X) { otherRegTile = rr.Tiles.First(t => stS.Tiles[t].Controller == X && !db.Terrains[stS.Tiles[t].Terrain].IsWater); break; }
+    int oldMax = rl.SupplyPointMaxPerCountry; rl.SupplyPointMaxPerCountry = SupplyPointSystem.CountOf(simS, X);
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = otherRegTile }); Check(err == "country_limit", "country limit: " + err);
+    rl.SupplyPointMaxPerCountry = oldMax;
+    long keepMoney = cxs.Money; cxs.Money = spCost - 1;
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = otherRegTile }); Check(err == "no_money", "not enough money: " + err);
+    cxs.Money = keepMoney;
+    int foreignTile = Enumerable.Range(0, stS.Tiles.Length).First(t => stS.Tiles[t].Owner >= 0 && stS.Tiles[t].Owner != X && !db.Terrains[stS.Tiles[t].Terrain].IsWater);
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = foreignTile }); Check(err == "not_your_tile", "foreign tile rejected: " + err);
+    int waterTile = Enumerable.Range(0, stS.Tiles.Length).FirstOrDefault(t => db.Terrains[stS.Tiles[t].Terrain].IsWater);
+    if (db.Terrains[stS.Tiles[waterTile].Terrain].IsWater) { err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = waterTile }); Check(err == "not_your_tile", "water tile rejected: " + err); }
+
+    // capture destroys the point
+    int enemyC = X == 0 ? 1 : 0;
+    simS.Events.Clear();
+    simS.SetController(pt, enemyC);
+    Check(simS.Cache.SupplyPointAt(pt) == null && stS.SupplyPoints.All(p => p.Tile != pt), "capture of the tile destroys the point");
+    Check(simS.Events.Any(e => e.Type == SimEventType.SupplyPointDestroyed && e.Country == X && e.Other == pt && e.Text == "captured"), "destroy event emitted for the log");
+    simS.SetController(pt, X);
+    Check(simS.Cache.SupplyPointAt(pt) == null, "liberating the tile does not bring the point back");
+    // removal
+    int sameP = stS.SupplyPoints.First().Tile;
+    err = simS.ExecuteNow(new RemoveSupplyPointCommand { CountryIndex = enemyC, Tile = sameP }); Check(err == "no_supply_point", "others cannot remove my point: " + err);
+    err = simS.ExecuteNow(new RemoveSupplyPointCommand { CountryIndex = X, Tile = sameP }); Check(err == null && simS.Cache.SupplyPointAt(sameP) == null, "own removal: " + err);
+    err = simS.ExecuteNow(new RemoveSupplyPointCommand { CountryIndex = X, Tile = sameP }); Check(err == "no_supply_point", "removing twice rejected: " + err);
+
+    // save/load with a point under construction
+    cxs.Money = 100000 * Fx.One;
+    err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = pt });
+    Check(err == null, "new point for the save/load test: " + err);
+    for (int i = 0; i < 5; i++) simS.Tick();
+    var loadedS = SaveSystem.FromJson(SaveSystem.ToJson(stS)); var simL = new Simulation(db, loadedS);
+    Check(loadedS.SupplyPoints.Count == stS.SupplyPoints.Count && simL.Cache.SupplyPointAt(pt) != null && simL.Cache.SupplyPointAt(pt).DaysLeft == rl.SupplyPointBuildDays - 5, "loaded game keeps the unfinished point (DaysLeft " + simL.Cache.SupplyPointAt(pt).DaysLeft + ")");
+    for (int i = 0; i < rl.SupplyPointBuildDays + 10; i++) { simS.Tick(); simL.Tick(); }
+    Check(SaveSystem.Checksum(stS) == SaveSystem.Checksum(loadedS) && simL.Cache.SupplyPointAt(pt).DaysLeft == 0, "save/load with a point under construction -> identical result, point finished");
+    Check(Enumerable.Range(0, stS.Tiles.Length).All(t => simS.Cache.IsSupplied(X, t) == simL.Cache.IsSupplied(X, t)), "supply picture identical after load");
+
+    Console.WriteLine("[AI supply points]");
+    var stI = ScenarioBuilder.Build(db, sc, map); var simI = ScenarioBuilder.StartGame(db, stI, sc);
+    stI.Countries[a].Money = 100000 * Fx.One; stI.Countries[a].PoliticalPower = 500 * Fx.One;
+    stI.Countries[a].IsAI = true;
+    err = simI.ExecuteNow(new DeclareWarCommand { CountryIndex = a, Target = b });
+    Check(err == null, "country declares war: " + err);
+    for (int i = 0; i < 25; i++) simI.Tick();
+    var aiPts = stI.SupplyPoints.Where(p => p.Owner == a).ToList();
+    Check(aiPts.Count > 0 && aiPts.All(p => stI.Regions[stI.Tiles[p.Tile].Region].CityTile == p.Tile), "AI at war builds supply points on city tiles of border regions: " + aiPts.Count);
+
+    Console.WriteLine("[move onto a closed border]");
+    var stM = ScenarioBuilder.Build(db, sc, map); var simM = ScenarioBuilder.StartGame(db, stM, sc);
+    int tA = -1, tB = -1, n1 = -1, s0 = -1, owner = -1, neigh = -1;
+    for (int t = 0; t < stM.Tiles.Length && s0 < 0; t++) {
+      var T0 = stM.Tiles[t]; if (T0.Controller < 0 || db.Terrains[T0.Terrain].IsWater || !db.Terrains[T0.Terrain].Passable) continue;
+      for (int d = 0; d < TileGraph.MaxDegree && s0 < 0; d++) {
+        int nb = simM.Graph.Neighbor(t, d); if (nb < 0) continue;
+        var T1 = stM.Tiles[nb]; if (T1.Controller < 0 || T1.Controller == T0.Controller || db.Terrains[T1.Terrain].IsWater) continue;
+        if (simM.AtWar(T0.Controller, T1.Controller) || simM.Allied(T0.Controller, T1.Controller) || simM.CanEnter(T0.Controller, nb)) continue;
+        for (int d2 = 0; d2 < TileGraph.MaxDegree && s0 < 0; d2++) {
+          int m1 = simM.Graph.Neighbor(t, d2); if (m1 < 0 || m1 == nb || stM.Tiles[m1].Controller != T0.Controller || !simM.CanEnter(T0.Controller, m1)) continue;
+          for (int d3 = 0; d3 < TileGraph.MaxDegree; d3++) {
+            int m2 = simM.Graph.Neighbor(m1, d3); if (m2 < 0 || m2 == t || stM.Tiles[m2].Controller != T0.Controller || !simM.CanEnter(T0.Controller, m2) || simM.Graph.IsAdjacent(m2, nb)) continue;
+            tA = t; tB = nb; n1 = m1; s0 = m2; owner = T0.Controller; neigh = T1.Controller; break;
+          }
+        }
+      }
+    }
+    Check(s0 >= 0, "found a peaceful border with room to walk: " + (owner >= 0 ? stM.Countries[owner].Tag + " / " + stM.Countries[neigh].Tag : "?"));
+    var cm = stM.Countries[owner];
+    Check(!simM.CanEnter(owner, tB), "CanEnter unchanged: the neighbour's tile stays closed");
+    var walker = simM.SpawnUnit(owner, cm.Templates[0].Id, s0);
+    err = simM.ExecuteNow(new MoveUnitsCommand { CountryIndex = owner, UnitIds = new List<int> { walker.Id }, TargetTile = tB });
+    Check(err == null && walker.Path.Count > 0, "order onto a foreign tile is accepted, path " + walker.Path.Count + " steps");
+    int last = walker.Path.Count > 0 ? walker.Path[walker.Path.Count - 1] : -1;
+    Check(walker.Path.All(t => simM.CanEnter(owner, t)) && simM.Graph.IsAdjacent(last, tB) && stM.Tiles[last].Controller == owner, "path ends on the last open tile before the border");
+    for (int i = 0; i < 60 && walker.Path.Count > 0; i++) simM.Tick();
+    Check(walker.Tile == last && stM.Tiles[tB].Controller == neigh && stM.Tiles[last].Controller == owner, "division stops at the border, nothing is captured");
+    var edge = simM.SpawnUnit(owner, cm.Templates[0].Id, last);
+    err = simM.ExecuteNow(new MoveUnitsCommand { CountryIndex = owner, UnitIds = new List<int> { edge.Id }, TargetTile = tB });
+    Check(err == "no_access" && edge.Path.Count == 0, "first step closed -> no_access: " + err);
+    Check(simM.Paths.FindPathToward(owner, last, tB) == null && simM.Paths.FindPathToward(owner, s0, tB) != null, "FindPathToward: null at the border, a path from inside");
+    err = simM.ExecuteNow(new MoveUnitsCommand { CountryIndex = owner, UnitIds = new List<int> { edge.Id }, TargetTile = s0 });
+    Check(err == null && edge.Path.Count > 0, "orders onto own land work as before: " + err);
+
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);
     Check(h1 == h2, "same commands -> same checksum " + h1);
@@ -133,6 +274,7 @@ public static class FoundationTest {
     var st = ScenarioBuilder.Build(db, sc, map); var sim = ScenarioBuilder.StartGame(db, st, sc);
     for (int i = 0; i < 200; i++) {
       if (i == 20) { var c = st.Countries[0]; c.Money = 50000 * Fx.One; sim.Enqueue(new SaveTemplateCommand { CountryIndex = 0, Name = "X", Battalions = Enumerable.Repeat(c.Templates[0].Battalions[0], 6).ToList() }); }
+      if (i == 25) sim.Enqueue(new BuildSupplyPointCommand { CountryIndex = 0, Tile = st.Regions[st.Countries[0].CapitalRegion].CityTile });
       sim.Tick();
     }
     return SaveSystem.Checksum(st);

@@ -52,6 +52,50 @@ namespace GS.Core
             return null;
         }
 
+        /// <summary>
+        /// Walks as far as `country` may go toward `goal`. Same A* and costs as FindPath, but tiles the country cannot enter
+        /// (foreign land without war/alliance, water) are allowed in the search as "walls": the shortest path to the goal is found
+        /// through them and then cut before the first closed tile. Returns tiles from (excluding) start to the last enterable tile,
+        /// or null when even the first step is closed (or the goal is unreachable). Does not change CanEnter anywhere.
+        /// </summary>
+        public List<int> FindPathToward(int country, int start, int goal, int maxNodes = 20000)
+        {
+            var grid = sim.Graph;
+            Ensure(grid.Count);
+            if (start == goal) return new List<int>();
+            currentStamp++;
+            open.Clear();
+            gCost[start] = 0; parent[start] = -1; stamp[start] = currentStamp;
+            open.Push(start, Heuristic(start, goal));
+            int expanded = 0;
+
+            while (open.Count > 0)
+            {
+                int cur = open.Pop();
+                if (cur == goal)
+                {
+                    var full = Build(goal);
+                    int keep = 0;
+                    while (keep < full.Count && sim.CanEnter(country, full[keep])) keep++;
+                    if (keep == 0) return null;
+                    full.RemoveRange(keep, full.Count - keep);
+                    return full;
+                }
+                if (++expanded > maxNodes) return null;
+                for (int d = 0; d < TileGraph.MaxDegree; d++)
+                {
+                    int nb = grid.Neighbor(cur, d);
+                    if (nb < 0) continue;
+                    long step = Logistics.StepCost(sim, cur, nb) * Logistics.StepLength(sim, cur, nb) / Fx.One;
+                    long g = gCost[cur] + step;
+                    if (stamp[nb] == currentStamp && g >= gCost[nb]) continue;
+                    stamp[nb] = currentStamp; gCost[nb] = g; parent[nb] = cur;
+                    open.Push(nb, g + Heuristic(nb, goal));
+                }
+            }
+            return null;
+        }
+
         long Heuristic(int a, int b) { return sim.Graph.DistFx(a, b) * 400L / 1000L; } // StepCost never goes below 0.4 per standard spacing
 
         List<int> Build(int goal)

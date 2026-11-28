@@ -70,6 +70,8 @@ namespace GS.Core
                 sim.ExecuteNow(new BuildCommand { CountryIndex = c.Index, Region = region, Building = building });
             }
 
+            if (war) ThinkSupplyPoints(sim, c);
+
             // army size target grows with territory, doubles at war
             int regions = 0; foreach (var r in s.Regions) if (r.Owner == c.Index) regions++;
             int target = 2 + regions / 2;
@@ -91,6 +93,31 @@ namespace GS.Core
                     var path = sim.Paths.FindNearest(c.Index, u.Tile, t => s.Tiles[t].Controller == c.Index && IsBorder(sim, c.Index, t) && sim.Cache.UnitsAt(t).Count == 0, 25);
                     if (path != null) u.Path = path;
                 }
+        }
+
+        /// <summary>At war: one supply point on the city tile of every own border region (a region with a tile next to an enemy-held tile), only while money >= 2 x cost.</summary>
+        static void ThinkSupplyPoints(Simulation sim, CountryState c)
+        {
+            var s = sim.State;
+            long reserve = SupplyPointSystem.CostMoney(sim) * 2;
+            for (int ri = 0; ri < s.Regions.Count; ri++)
+            {
+                if (c.Money < reserve) return;
+                var r = s.Regions[ri];
+                if (r.Owner != c.Index || r.Controller != c.Index || r.CityTile < 0 || !IsWarBorderRegion(sim, c.Index, r)) continue;
+                sim.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = c.Index, Tile = r.CityTile });   // validation rejects duplicates and limits
+            }
+        }
+
+        static bool IsWarBorderRegion(Simulation sim, int country, RegionState r)
+        {
+            foreach (int t in r.Tiles)
+                for (int d = 0; d < TileGraph.MaxDegree; d++)
+                {
+                    int nb = sim.Graph.Neighbor(t, d);
+                    if (nb >= 0 && sim.State.Tiles[nb].Controller >= 0 && sim.AtWar(country, sim.State.Tiles[nb].Controller)) return true;
+                }
+            return false;
         }
 
         static int BestRegionFor(Simulation sim, CountryState c, string building)

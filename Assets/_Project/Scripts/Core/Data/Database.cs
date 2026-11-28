@@ -232,6 +232,10 @@ namespace GS.Core
             foreach (var sp in db.Spirits) ValidateEffects(db, "spirit " + sp.Id, sp.Effects, errors);
             var groups = new HashSet<string>();
             foreach (var l in db.Laws) { if (l.Default) check(groups.Add(l.Group), "laws: two defaults in group " + l.Group); ValidateEffects(db, "law " + l.Id, l.Effects, errors); }
+            var rl = db.Rules;
+            check(rl.SupplyPointCostMoney >= 0 && rl.SupplyPointBuildDays >= 0, "rules: supply point cost/days must be >= 0");
+            check(rl.SupplyPointMaxPerRegion >= 1 && rl.SupplyPointMaxPerCountry >= 1, "rules: supply point limits must be >= 1");
+            check(rl.SupplyPointBaseRange >= 0 && rl.SupplyPointRangePerDevelopment >= 0 && rl.SupplyPointMaxDevelopmentBonus >= 0, "rules: supply point ranges must be >= 0");
             for (int i = 0; i < db.Eras.Count; i++) check(db.Eras[i].Index == i, "eras: indexes must be 0..N-1 without gaps");
 
             if (scenario != null)

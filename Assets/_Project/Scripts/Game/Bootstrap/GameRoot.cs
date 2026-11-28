@@ -17,7 +17,7 @@ namespace GS.Game
         public enum Phase { MainMenu, PickCountry, Playing }
 
         public string ScenarioId = "zemlya";
-        public string Language = "ru";
+        public string Language = "en";
 
         public Database Db;
         public ScenarioDef Scenario;
@@ -244,10 +244,24 @@ namespace GS.Game
                     case SimEventType.CountryDefeated: AddLog(Loc.T(e.Text) + ": " + Loc.T("ui_capitulated")); mapDirty = true; break;
                     case SimEventType.TechResearched: if (e.Country == me) AddLog(Loc.T("ui_research") + ": " + Loc.T(e.Text)); break;
                     case SimEventType.FocusCompleted: if (e.Country == me) AddLog(Loc.T("ui_focus") + ": " + Loc.T(e.Text)); break;
+                    case SimEventType.SupplyPointBuilt:
+                        mapDirty = true;
+                        if (e.Country == me) AddLog(Loc.T("ui_supply_point_built") + ": " + RegionIdOfTile(e.Other));
+                        break;
+                    case SimEventType.SupplyPointDestroyed:
+                        mapDirty = true;
+                        if (e.Country == me) AddLog(Loc.T("ui_supply_point_" + e.Text) + ": " + RegionIdOfTile(e.Other));
+                        break;
                     case SimEventType.BuildingCompleted: if (e.Country == me) AddLog(Loc.T("ui_built") + ": " + Loc.T(e.Text)); break;
                     case SimEventType.EraAdvanced: if (e.Country == me) AddLog(Loc.T("ui_era") + ": " + Loc.T(e.Text)); break;
                 }
             }
+        }
+
+        string RegionIdOfTile(int tile)
+        {
+            int r = tile >= 0 && tile < Sim.State.Tiles.Length ? Sim.State.Tiles[tile].Region : -1;
+            return r >= 0 ? Sim.State.Regions[r].Id : "#" + tile;
         }
 
         public void AddLog(string line)
@@ -260,8 +274,14 @@ namespace GS.Game
         public bool Issue(ICommand cmd)
         {
             string err = Sim.ExecuteNow(cmd);
-            if (err != null) { Hud.Toast(Loc.T("err_" + err)); return false; }
+            if (err != null)
+            {
+                Hud.Toast(Loc.T("err_" + err));
+                if (err == "no_access") AddLog(Loc.T("err_no_access"));   // a closed border is worth a line in the log, not just a toast
+                return false;
+            }
             mapDirty = true;
+            if (cmd is BuildSupplyPointCommand || cmd is RemoveSupplyPointCommand) Map.RebuildCities();   // markers update at once, also while paused
             return true;
         }
 

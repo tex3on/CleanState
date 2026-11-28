@@ -31,17 +31,27 @@ namespace GS.Core
         public override string Validate(Simulation sim)
         {
             if (TargetTile < 0 || TargetTile >= sim.State.Tiles.Length) return "bad_tile";
-            if (!sim.CanEnter(CountryIndex, TargetTile)) return "cannot_enter";
-            return null;
-        }
-
-        public override void Execute(Simulation sim)
-        {
+            if (sim.CanEnter(CountryIndex, TargetTile)) return null;
+            // closed target (foreign land, no war/alliance; water): the division walks to the border, so at least one must have a first step
             foreach (int id in UnitIds)
             {
                 UnitState u;
                 if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex) continue;
-                var path = sim.Paths.FindPath(CountryIndex, u.Tile, TargetTile);
+                if (u.Tile == TargetTile || sim.Paths.FindPathToward(CountryIndex, u.Tile, TargetTile) != null) return null;
+            }
+            return "no_access";
+        }
+
+        public override void Execute(Simulation sim)
+        {
+            bool open = sim.CanEnter(CountryIndex, TargetTile);
+            foreach (int id in UnitIds)
+            {
+                UnitState u;
+                if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex) continue;
+                // enterable target: normal path (if unreachable by open ground, go as far as possible); closed target: stop before the border
+                var path = open ? sim.Paths.FindPath(CountryIndex, u.Tile, TargetTile) : null;
+                if (path == null) path = sim.Paths.FindPathToward(CountryIndex, u.Tile, TargetTile);
                 if (path == null) continue;
                 // leaving a battle you started cancels your part in it
                 if (u.BattleId != 0)
@@ -237,6 +247,7 @@ namespace GS.Core
                 if (al.Contains(Target)) foreach (int m in al) if (!war.Defenders.Contains(m) && !war.Attackers.Contains(m) && sim.State.Countries[m].Alive) war.Defenders.Add(m);
             }
             sim.State.Wars.Add(war);
+            sim.Cache.FrontsDirty = true;
             sim.AddRelation(CountryIndex, Target, -50);
             sim.Emit(SimEventType.WarDeclared, CountryIndex, Target, null);
         }

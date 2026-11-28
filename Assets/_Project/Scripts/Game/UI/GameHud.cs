@@ -26,7 +26,7 @@ namespace GS.Game
         Vector2 scroll, logScroll;
         readonly List<Rect> uiRects = new List<Rect>();
         float scale = 1f;
-        GUIStyle box, title, label, small, button, buttonBig, wrap;
+        GUIStyle box, title, label, small, button, buttonWrap, buttonBig, wrap;
         Texture2D bg, bgDark, bgAccent;
 
         void Update()
@@ -70,6 +70,7 @@ namespace GS.Game
             small.normal.textColor = new Color(0.75f, 0.76f, 0.8f);
             wrap = new GUIStyle(small) { wordWrap = true };
             button = new GUIStyle(GUI.skin.button) { fontSize = 16, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 10, 4, 4), richText = true };
+            buttonWrap = new GUIStyle(button) { wordWrap = true };   // long captions grow the button instead of overflowing
             buttonBig = new GUIStyle(GUI.skin.button) { fontSize = 24, fixedHeight = 56 };
         }
 
@@ -84,7 +85,7 @@ namespace GS.Game
             if (Event.current.type == EventType.Layout) uiRects.Clear();
             float W = Screen.width / scale, H = 1080f;
 
-            if (Root.LoadError != null) { Area(new Rect(40, 40, W - 80, 200)); GUI.Label(new Rect(60, 60, W - 120, 160), "Ошибка загрузки данных:\n" + Root.LoadError, label); return; }
+            if (Root.LoadError != null) { Area(new Rect(40, 40, W - 80, 200)); GUI.Label(new Rect(60, 60, W - 120, 160), "Data loading error:\n" + Root.LoadError, label); return; }
             if (Root.Sim == null) return;
 
             switch (Root.Current)
@@ -268,8 +269,10 @@ namespace GS.Game
                 }
 
                 scroll = GUILayout.BeginScrollView(scroll);
+                DrawSupplyPoint(sim, Root.SelectedTile);
                 if (reg.Owner == s.PlayerCountry && reg.Controller == s.PlayerCountry)
                 {
+                    GUILayout.Space(8);
                     GUILayout.Label("<b>" + Loc.T("ui_build") + "</b>", label);
                     foreach (var bd in sim.Db.Buildings)
                     {
@@ -325,6 +328,45 @@ namespace GS.Game
                 GUILayout.EndScrollView();
             }
             GUILayout.EndArea();
+        }
+
+        /// <summary>Supply point of the selected tile: status + remove, or the build button (cost and days) with the limits. Every line is its own layout row, so nothing overlaps.</summary>
+        void DrawSupplyPoint(Simulation sim, int tileIndex)
+        {
+            var s = sim.State; var rules = sim.Db.Rules;
+            var tile = s.Tiles[tileIndex];
+            int me = s.PlayerCountry;
+            var sp = sim.Cache.SupplyPointAt(tileIndex);
+            bool mine = me >= 0 && tile.Owner == me && tile.Controller == me && !sim.Db.Terrains[tile.Terrain].IsWater;
+            if (sp == null && !mine) return;
+
+            GUILayout.Space(6);
+            GUILayout.Label("<b>" + Loc.T("ui_supply_point") + "</b>", label);
+            if (sp != null)
+            {
+                string state = sp.DaysLeft > 0
+                    ? "<color=#ffcc55>" + Loc.T("ui_under_construction") + " · " + sp.DaysLeft + " " + Loc.T("ui_days") + "</color>"
+                    : "<color=#8fd18f>" + Loc.T("ui_supply_active") + "</color>";
+                int range = SupplyPointSystem.EffectiveRange(sim, sp);
+                GUILayout.Label(Loc.T(s.Countries[sp.Owner].Tag) + " · " + state + " · " + Loc.T("ui_supply_range") + ": " + range, wrap);
+                if (sp.Owner == me && GUILayout.Button(Loc.T("ui_remove_supply_point"), buttonWrap))
+                    Root.Issue(new RemoveSupplyPointCommand { CountryIndex = me, Tile = tileIndex });
+            }
+            else
+            {
+                var cmd = new BuildSupplyPointCommand { CountryIndex = me, Tile = tileIndex };
+                string err = cmd.Validate(sim);
+                GUI.enabled = err == null;
+                if (GUILayout.Button(Loc.T("ui_build_supply_point") + "  <color=#aaaaaa>$" + Fx.Format(SupplyPointSystem.CostMoney(sim), 0) + " · " + rules.SupplyPointBuildDays + " " + Loc.T("ui_days") + "</color>", buttonWrap))
+                    Root.Issue(cmd);
+                GUI.enabled = true;
+                if (err != null) GUILayout.Label("<color=#ff8a7a>" + Loc.T("err_" + err) + "</color>", wrap);
+            }
+            if (mine)
+            {
+                int inRegion = tile.Region >= 0 ? SupplyPointSystem.CountInRegion(sim, tile.Region) : 0;
+                GUILayout.Label(string.Format(Loc.T("ui_supply_limits"), inRegion, rules.SupplyPointMaxPerRegion, SupplyPointSystem.CountOf(sim, me), rules.SupplyPointMaxPerCountry), wrap);
+            }
         }
 
         Rect PanelRect() { return new Rect(20, 60, 640, 700); }

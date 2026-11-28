@@ -22,3 +22,6 @@
 - Генерируемые файлы (`defs/*.json`, `scenarios/zemlya/*`, `localization/*`) не править руками: править `Tools/gen_data.py` / `Tools/build_world.py` / `Tools/lore.py` и перегенерировать.
 - Неясно — спроси Даниила цепочкой вопросов (`AskUserQuestion`), не додумывай. Общение на русском, код на английском, тон советника (Bible, раздел 12).
 - Не делать без запроса: доктрины, погоду/сезоны, контент духов, флот/авиацию, полный туман, UI-полировку (O7).
+
+## Language
+Prompts and code comments are English. The game's default language is English, Russian is the translation; new strings go to both languages in Tools/gen_data.py, English first.

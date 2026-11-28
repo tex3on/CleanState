@@ -30,8 +30,7 @@ namespace GS.Core
             for (int i = s.Wars.Count - 1; i >= 0; i--)
             {
                 var w = s.Wars[i];
-                w.Attackers.RemoveAll(x => !s.Countries[x].Alive);
-                w.Defenders.RemoveAll(x => !s.Countries[x].Alive);
+                if (w.Attackers.RemoveAll(x => !s.Countries[x].Alive) + w.Defenders.RemoveAll(x => !s.Countries[x].Alive) > 0) sim.Cache.FrontsDirty = true;
                 if (w.Attackers.Count == 0 || w.Defenders.Count == 0)
                 {
                     s.Wars.RemoveAt(i);
@@ -53,6 +52,7 @@ namespace GS.Core
             for (int i = s.Units.Count - 1; i >= 0; i--) if (s.Units[i].Owner == c.Index) sim.DestroyUnit(s.Units[i]);
             c.Alive = false;
             c.Construction.Clear(); c.Recruitment.Clear();
+            for (int i = s.SupplyPoints.Count - 1; i >= 0; i--) if (s.SupplyPoints[i].Owner == c.Index) sim.RemoveSupplyPoint(s.SupplyPoints[i], "defeated");
             sim.Emit(SimEventType.CountryDefeated, c.Index, -1, c.Tag);
         }
 
@@ -83,6 +83,7 @@ namespace GS.Core
                 // the two leave the war; if a side becomes empty the war ends
                 w.Attackers.Remove(aAtt ? a : b);
                 w.Defenders.Remove(aDef ? a : b);
+                sim.Cache.FrontsDirty = true;
                 if (w.Attackers.Count == 0 || w.Defenders.Count == 0) s.Wars.RemoveAt(i);
             }
             for (int t = 0; t < s.Tiles.Length; t++)
