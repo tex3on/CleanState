@@ -1,0 +1,24 @@
+# Clean State — правила проекта для Claude Code
+
+**Потерялся? Забыл решение? Читай `Docs/PROJECT_BIBLE.md`** — там все механики, решения Даниила, статус работ, скиллы, команды проверки. Стартовый промпт: `Docs/CLAUDE_CODE_PROMPT.md`.
+
+Порядок в начале каждой сессии: этот файл → `Docs/PROJECT_BIBLE.md` разделы 3, 9, 12 → только потом код.
+
+- Симуляция = `Assets/_Project/Scripts/Core` (asmdef `GS.Core`, noEngineReferences). Никакого UnityEngine, никаких float в логике — только `long` в формате Fx (1.0 = 1000), рандом только `GameState.Rng`.
+- Всё, что меняет игру, — через `ICommand` (`Core/Commands`). UI никогда не пишет в `GameState` напрямую. Это основа мультиплеера (Photon: шлём команды, не состояние).
+- Состояние (`State/GameState.cs`) — только данные: публичные поля, индексы вместо ссылок. Всё, что не сохраняется, не должно влиять на симуляцию (иначе ломаются сейвы и синхронизация).
+- Числа баланса — в JSON (`StreamingAssets/Data/defs`), не в коде. Новые типы эффектов: `Sim/Effects.cs` + `DataValidator`.
+- Проверка после правок ядра: тесты EditMode (`GS.Tests`) — детерминизм и сейв/лоад должны оставаться зелёными.
+- Лор: `Data/lore/zemlya_lore.json` — текст автора, не переписывать без запроса.
+
+## Skills (.claude/skills)
+Установлены 6 скиллов из Nice-Wolf-Studio/unity-claude-skills (MIT, только markdown, проверено; globs убраны, чтобы не грузились на каждый .cs): unity-game-architecture, unity-2d, unity-data-driven, unity-state-machines, unity-testing, unity-save-system.
+Важно: ядро GS.Core остаётся чистым C# без UnityEngine, поэтому из unity-game-architecture берём только то, что не требует MonoBehaviour/синглтонов в симуляции.
+
+## Ритуалы
+- Перед работой: раздел 9 Bible (статус) и `git status`/`git log -5`. После работы: обновить раздел 9 и 10, закоммитить.
+- После каждой правки ядра: `bash Tools/headless/run_tests.sh` (нужен .NET SDK 8 или mono; подробности — Bible, раздел 8). Хук Stop проверяет компиляцию Unity-проектов сам. Красное не оставлять; должно быть `ALL OK`, `VIEW OK` и `determinism OK`.
+- Порядок генерации данных: `python3 Tools/gen_data.py`, затем `python3 Tools/build_world.py [uniform]` (второй дописывает названия стран и морей в локализацию и генерирует тайлы: `Tools/make_tiles.py`; без аргумента — тайлы разного размера, `uniform` — почти равные; нужен `pip install mapbox-earcut opencv-python`).
+- Генерируемые файлы (`defs/*.json`, `scenarios/zemlya/*`, `localization/*`) не править руками: править `Tools/gen_data.py` / `Tools/build_world.py` / `Tools/lore.py` и перегенерировать.
+- Неясно — спроси Даниила цепочкой вопросов (`AskUserQuestion`), не додумывай. Общение на русском, код на английском, тон советника (Bible, раздел 12).
+- Не делать без запроса: доктрины, погоду/сезоны, контент духов, флот/авиацию, полный туман, UI-полировку (O7).

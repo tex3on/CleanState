@@ -1,0 +1,12 @@
+[
+  {
+    "id": "spirit_lat_homeland",
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "home_defense",
+        "value": 0.2
+      }
+    ]
+  }
+]

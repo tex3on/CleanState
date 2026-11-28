@@ -1,0 +1,53 @@
+[
+  {
+    "id": "steel",
+    "color": "#9aa3ad",
+    "amountPerTile": 1.0,
+    "genChance": 0.1,
+    "genTerrains": [
+      "hills",
+      "mountains"
+    ]
+  },
+  {
+    "id": "coal",
+    "color": "#3a3a3a",
+    "amountPerTile": 1.0,
+    "genChance": 0.06,
+    "genTerrains": [
+      "hills",
+      "forest"
+    ]
+  },
+  {
+    "id": "oil",
+    "color": "#1c1c28",
+    "amountPerTile": 1.0,
+    "genChance": 0.08,
+    "genTerrains": [
+      "desert",
+      "marsh",
+      "tundra"
+    ]
+  },
+  {
+    "id": "aluminium",
+    "color": "#d9dde3",
+    "amountPerTile": 1.0,
+    "genChance": 0.04,
+    "genTerrains": [
+      "plains",
+      "hills"
+    ]
+  },
+  {
+    "id": "tungsten",
+    "color": "#6b5b8a",
+    "amountPerTile": 1.0,
+    "genChance": 0.03,
+    "genTerrains": [
+      "mountains",
+      "hills"
+    ]
+  }
+]

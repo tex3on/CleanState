@@ -1,0 +1,93 @@
+{
+  "id": "placeholder",
+  "startYear": 1000,
+  "startMonth": 1,
+  "startDay": 1,
+  "seed": 20261127,
+  "map": "procedural",
+  "generator": {
+    "width": 120,
+    "height": 80,
+    "landRatio": 0.55,
+    "regionSize": 30,
+    "noiseScale": 0.06
+  },
+  "countries": [
+    {
+      "tag": "C01",
+      "color": "#c0392b",
+      "ideology": "monarchy",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C02",
+      "color": "#2980b9",
+      "ideology": "democracy",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C03",
+      "color": "#27ae60",
+      "ideology": "authoritarianism",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C04",
+      "color": "#8e44ad",
+      "ideology": "neutral",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C05",
+      "color": "#d35400",
+      "ideology": "monarchy",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C06",
+      "color": "#16a085",
+      "ideology": "democracy",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C07",
+      "color": "#f1c40f",
+      "ideology": "authoritarianism",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C08",
+      "color": "#7f8c8d",
+      "ideology": "neutral",
+      "startMoney": 150,
+      "startPoliticalPower": 50
+    },
+    {
+      "tag": "C09",
+      "color": "#e84393",
+      "ideology": "neutral",
+      "startMoney": 150,
+      "startPoliticalPower": 50,
+      "minor": true
+    },
+    {
+      "tag": "C10",
+      "color": "#6c5ce7",
+      "ideology": "neutral",
+      "startMoney": 150,
+      "startPoliticalPower": 50,
+      "minor": true
+    }
+  ],
+  "regions": [],
+  "wars": [],
+  "alliances": [],
+  "relations": {}
+}

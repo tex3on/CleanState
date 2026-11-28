@@ -1,0 +1,14 @@
+{
+    "name": "GS.Editor",
+    "rootNamespace": "GS.EditorTools",
+    "references": ["GS.Core", "GS.Game"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["Newtonsoft.Json.dll"],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

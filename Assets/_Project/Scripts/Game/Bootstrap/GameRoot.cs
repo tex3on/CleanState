@@ -1,0 +1,293 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using GS.Core;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace GS.Game
+{
+    /// <summary>
+    /// The only MonoBehaviour that owns the game. Loads data, runs the simulation clock, routes input to commands,
+    /// and tells the views what changed. Works without any scene setup: press Play in an empty scene.
+    /// </summary>
+    public sealed class GameRoot : MonoBehaviour
+    {
+        public enum Phase { MainMenu, PickCountry, Playing }
+
+        public string ScenarioId = "zemlya";
+        public string Language = "ru";
+
+        public Database Db;
+        public ScenarioDef Scenario;
+        public MapData MapData;
+        public MapViewData ViewData;
+        public Simulation Sim;
+        public TileMapView Map;
+        public UnitLayer Units;
+        public FrontLayer FrontView;
+        public StrategyCamera Cam;
+        public GameHud Hud;
+        public Phase Current = Phase.MainMenu;
+
+        /// <summary>0 = paused, 1..5 like HoI4.</summary>
+        public int Speed;
+        int lastSpeed = 2;
+        float clock;
+        static readonly float[] SecondsPerDay = { 0f, 1.0f, 0.5f, 0.25f, 0.12f, 0.06f };
+
+        public int SelectedTile = -1, SelectedRegion = -1;
+        public readonly List<string> Log = new List<string>();
+        public readonly Dictionary<string, JObject> LoreByTag = new Dictionary<string, JObject>();
+        public string LoadError;
+        bool mapDirty;
+
+        public string DataRoot { get { return Path.Combine(Application.streamingAssetsPath, "Data"); } }
+        public string SavePath { get { return Path.Combine(Application.persistentDataPath, "saves", "quick.gsave"); } }
+        public CountryState Player { get { return Sim != null && Sim.State.PlayerCountry >= 0 ? Sim.State.Countries[Sim.State.PlayerCountry] : null; } }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AutoStart()
+        {
+            if (FindFirstObjectByType<GameRoot>() != null) return;
+            var scene = SceneManager.GetActiveScene();
+            // auto-start only in an empty untitled scene or the Main scene, never in other scenes you make later
+            if (!string.IsNullOrEmpty(scene.path) && scene.name != "Main") return;
+            new GameObject("GameRoot").AddComponent<GameRoot>();
+        }
+
+        void Awake()
+        {
+            Application.targetFrameRate = 120;
+            var camGo = Camera.main != null ? Camera.main.gameObject : new GameObject("Main Camera", typeof(Camera));
+            camGo.tag = "MainCamera";
+            var cam = camGo.GetComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color32(170, 205, 232, 255);
+            cam.orthographic = true; cam.orthographicSize = 30f;
+            camGo.transform.position = new Vector3(0, 0, -10);
+            Cam = camGo.GetComponent<StrategyCamera>();
+            if (Cam == null) Cam = camGo.AddComponent<StrategyCamera>();
+
+            Map = new GameObject("Map").AddComponent<TileMapView>();
+            Units = new GameObject("Units").AddComponent<UnitLayer>();
+            FrontView = new GameObject("Fronts").AddComponent<FrontLayer>();
+            Hud = gameObject.AddComponent<GameHud>();
+            Hud.Root = this;
+        }
+
+        void Start()
+        {
+            try
+            {
+                var mods = new List<string>();
+                string modDir = Path.Combine(Application.persistentDataPath, "Mods");
+                if (Directory.Exists(modDir)) mods.AddRange(Directory.GetDirectories(modDir));
+                Db = DataLoader.LoadDatabase(DataRoot, mods);
+                Loc.Set(DataLoader.LoadLocalization(DataRoot, Language), Language);
+                LoadLore();
+                Scenario = DataLoader.LoadScenario(DataRoot, ScenarioId, out MapData);
+                ViewData = MapData != null && MapData.Cx != null ? MapViewData.Load(Path.Combine(DataRoot, "scenarios/" + ScenarioId + "/view.json")) : null;   // null = synthesise hexagons
+                foreach (var e in DataValidator.Validate(Db, Scenario)) Debug.LogWarning("[Data] " + e);
+                NewGame(); // the world is visible behind the main menu
+                Current = Phase.MainMenu;
+            }
+            catch (Exception e)
+            {
+                LoadError = e.Message;
+                Debug.LogException(e);
+            }
+        }
+
+        void LoadLore()
+        {
+            LoreByTag.Clear();
+            string path = Path.Combine(DataRoot, "lore", ScenarioId + "_lore.json");
+            if (!File.Exists(path)) return;
+            var root = JObject.Parse(File.ReadAllText(path));
+            var countries = root["countries"] as JArray;
+            if (countries == null) return;
+            foreach (JObject c in countries) LoreByTag[(string)c["tag"]] = c;
+        }
+
+        public void NewGame()
+        {
+            var state = ScenarioBuilder.Build(Db, Scenario, MapData);
+            AttachSimulation(ScenarioBuilder.StartGame(Db, state, Scenario));
+            Current = Phase.PickCountry;
+            Speed = 0;
+        }
+
+        void AttachSimulation(Simulation sim)
+        {
+            Sim = sim;
+            Map.PlayerCountry = sim.State.PlayerCountry;
+            Map.Build(sim, ViewData);
+            Units.Init(sim);
+            FrontView.Init(sim);
+            Cam.Frame(MapSpace.Bounds(sim.Graph));
+            SelectedTile = SelectedRegion = -1;
+            Map.ShowSelection(-1, -1);
+        }
+
+        public void StartAs(int country)
+        {
+            var s = Sim.State;
+            if (country < 0 || !s.Countries[country].Alive) return;
+            s.PlayerCountry = country;
+            s.Countries[country].IsAI = false;
+            Map.PlayerCountry = country;
+            Current = Phase.Playing;
+            Speed = 0;
+            var cap = s.Countries[country].CapitalRegion;
+            if (cap >= 0) Cam.FocusOn(MapSpace.Center(Sim.Graph, s.Regions[cap].CityTile));
+            AddLog(Loc.T("ui_play_as") + ": " + Loc.T(s.Countries[country].Tag));
+        }
+
+        void Update()
+        {
+            if (Sim == null) return;
+            bool overUi = Hud.PointerOverUi();
+            Cam.Tick(overUi || Current == Phase.MainMenu);
+            Units.SetVisible(Cam.Cam.orthographicSize < 45f);
+
+            if (Current != Phase.MainMenu) HandleInput(overUi);
+            if (Current == Phase.Playing) RunClock();
+        }
+
+        void HandleInput(bool overUi)
+        {
+            if (GInput.Down(GKey.Escape))
+            {
+                if (Units.Selected.Count > 0 || SelectedTile >= 0) { Units.Selected.Clear(); Select(-1); Units.Sync(); }
+                else Current = Phase.MainMenu;
+            }
+            if (Current == Phase.Playing)
+            {
+                if (GInput.Down(GKey.Space)) { if (Speed == 0) Speed = lastSpeed; else { lastSpeed = Speed; Speed = 0; } }
+                if (GInput.Down(GKey.D1)) Speed = 1; if (GInput.Down(GKey.D2)) Speed = 2; if (GInput.Down(GKey.D3)) Speed = 3;
+                if (GInput.Down(GKey.D4)) Speed = 4; if (GInput.Down(GKey.D5)) Speed = 5;
+                if (GInput.Down(GKey.Plus)) Speed = Mathf.Min(5, Speed + 1);
+                if (GInput.Down(GKey.Minus)) Speed = Mathf.Max(0, Speed - 1);
+                if (GInput.Down(GKey.F5)) SaveGame();
+                if (GInput.Down(GKey.F9)) LoadGame();
+            }
+            if (overUi) return;
+
+            if (GInput.LeftClick)
+            {
+                Vector2 world = Cam.Cam.ScreenToWorldPoint(GInput.MousePosition);
+                int tile = MapSpace.TileAt(Sim.Graph, world);
+                Select(tile);
+                if (Current == Phase.Playing)
+                {
+                    if (!GInput.Held(GKey.Shift)) Units.Selected.Clear();
+                    if (tile >= 0) foreach (var u in Sim.Cache.UnitsAt(tile)) if (u.Owner == Sim.State.PlayerCountry) Units.Selected.Add(u.Id);
+                    Units.Sync();
+                }
+            }
+            if (GInput.RightClick && Current == Phase.Playing && Units.Selected.Count > 0)
+            {
+                Vector2 world = Cam.Cam.ScreenToWorldPoint(GInput.MousePosition);
+                int tile = MapSpace.TileAt(Sim.Graph, world);
+                if (tile >= 0) Issue(new MoveUnitsCommand { CountryIndex = Sim.State.PlayerCountry, UnitIds = new List<int>(Units.Selected), TargetTile = tile });
+                Units.Sync();
+            }
+        }
+
+        public void Select(int tile)
+        {
+            SelectedTile = tile;
+            SelectedRegion = tile >= 0 ? Sim.State.Tiles[tile].Region : -1;
+            Map.ShowSelection(SelectedRegion, tile);
+        }
+
+        void RunClock()
+        {
+            if (Speed <= 0) return;
+            clock += Time.unscaledDeltaTime;
+            int ticks = 0;
+            float spd = SecondsPerDay[Speed];
+            if (spd <= 0f) ticks = 10; // max speed: 10 days per frame
+            else while (clock >= spd && ticks < 10) { clock -= spd; ticks++; }
+            if (ticks == 0) return;
+            if (spd > 0f && clock > spd) clock = 0f;
+
+            for (int i = 0; i < ticks; i++)
+            {
+                Sim.Tick();
+                ConsumeEvents();
+                if (Player != null && !Player.Alive) { Speed = 0; break; }
+            }
+            if (mapDirty || Map.Mode == MapMode.Supply) Map.Recolor();
+            if (mapDirty) { Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; }   // borders: 20k polylines, only when something changed hands
+            Units.Sync();
+        }
+
+        void ConsumeEvents()
+        {
+            int me = Sim.State.PlayerCountry;
+            foreach (var e in Sim.Events)
+            {
+                switch (e.Type)
+                {
+                    case SimEventType.TileControllerChanged:
+                    case SimEventType.RegionOwnerChanged: mapDirty = true; break;
+                    case SimEventType.WarDeclared:
+                        AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " → " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T("ui_declare_war"));
+                        if (e.Other == me || e.Country == me) Speed = 0; // HoI4-style auto-pause on war
+                        break;
+                    case SimEventType.PeaceMade:
+                        if (e.Country >= 0 && e.Other >= 0) AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " ↔ " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T("ui_peace_made"));
+                        break;
+                    case SimEventType.CountryDefeated: AddLog(Loc.T(e.Text) + ": " + Loc.T("ui_capitulated")); mapDirty = true; break;
+                    case SimEventType.TechResearched: if (e.Country == me) AddLog(Loc.T("ui_research") + ": " + Loc.T(e.Text)); break;
+                    case SimEventType.FocusCompleted: if (e.Country == me) AddLog(Loc.T("ui_focus") + ": " + Loc.T(e.Text)); break;
+                    case SimEventType.BuildingCompleted: if (e.Country == me) AddLog(Loc.T("ui_built") + ": " + Loc.T(e.Text)); break;
+                    case SimEventType.EraAdvanced: if (e.Country == me) AddLog(Loc.T("ui_era") + ": " + Loc.T(e.Text)); break;
+                }
+            }
+        }
+
+        public void AddLog(string line)
+        {
+            Log.Add(Sim.State.Date + "  " + line);
+            if (Log.Count > 60) Log.RemoveAt(0);
+        }
+
+        /// <summary>UI -> simulation. Single player executes immediately; in multiplayer this becomes "send to host".</summary>
+        public bool Issue(ICommand cmd)
+        {
+            string err = Sim.ExecuteNow(cmd);
+            if (err != null) { Hud.Toast(Loc.T("err_" + err)); return false; }
+            mapDirty = true;
+            return true;
+        }
+
+        public void SaveGame()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SavePath));
+            SaveSystem.Save(Sim.State, SavePath);
+            Hud.Toast(Loc.T("ui_saved"));
+        }
+
+        public void LoadGame()
+        {
+            if (!File.Exists(SavePath)) { Hud.Toast(Loc.T("ui_no_save")); return; }
+            var state = SaveSystem.Load(SavePath);
+            AttachSimulation(new Simulation(Db, state));
+            Current = state.PlayerCountry >= 0 ? Phase.Playing : Phase.PickCountry;
+            Speed = 0;
+            Hud.Toast(Loc.T("ui_loaded"));
+        }
+
+        public void SetLanguage(string lang)
+        {
+            Language = lang;
+            Loc.Set(DataLoader.LoadLocalization(DataRoot, lang), lang);
+        }
+
+        public void SetMapMode(MapMode m) { Map.Mode = m; Map.Recolor(); }
+    }
+}

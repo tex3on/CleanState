@@ -1,0 +1,342 @@
+[
+  {
+    "id": "infantry_1",
+    "category": "infantry",
+    "era": 0,
+    "cost": 60,
+    "manpower": 1000,
+    "attack": 10,
+    "defense": 14,
+    "daysPerHex": 2.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.4,
+    "bonusVs": {
+      "mobile": 1.4
+    },
+    "costMoney": 30
+  },
+  {
+    "id": "cavalry_1",
+    "category": "mobile",
+    "era": 0,
+    "cost": 90,
+    "manpower": 800,
+    "attack": 14,
+    "defense": 8,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.4,
+    "requiredTech": "horsemanship_1",
+    "bonusVs": {
+      "ranged": 1.5
+    },
+    "costMoney": 45
+  },
+  {
+    "id": "archers_1",
+    "category": "ranged",
+    "era": 0,
+    "cost": 70,
+    "manpower": 800,
+    "attack": 12,
+    "defense": 8,
+    "daysPerHex": 2.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.4,
+    "requiredTech": "drill_1",
+    "bonusVs": {
+      "infantry": 1.4
+    },
+    "costMoney": 35
+  },
+  {
+    "id": "infantry_2",
+    "category": "infantry",
+    "era": 1,
+    "cost": 110,
+    "manpower": 1200,
+    "attack": 16,
+    "defense": 22,
+    "daysPerHex": 2.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.4,
+    "requiredTech": "gunpowder_2",
+    "bonusVs": {
+      "mobile": 1.4
+    },
+    "resources": {
+      "steel": 1
+    },
+    "costMoney": 55
+  },
+  {
+    "id": "cavalry_2",
+    "category": "mobile",
+    "era": 1,
+    "cost": 140,
+    "manpower": 900,
+    "attack": 22,
+    "defense": 12,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.4,
+    "requiredTech": "gunpowder_2",
+    "bonusVs": {
+      "ranged": 1.5
+    },
+    "resources": {
+      "steel": 1
+    },
+    "costMoney": 70
+  },
+  {
+    "id": "artillery_2",
+    "category": "ranged",
+    "era": 1,
+    "cost": 150,
+    "manpower": 900,
+    "attack": 24,
+    "defense": 10,
+    "daysPerHex": 2.5,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.4,
+    "requiredTech": "ballistics_2",
+    "bonusVs": {
+      "infantry": 1.4
+    },
+    "resources": {
+      "steel": 2
+    },
+    "costMoney": 75
+  },
+  {
+    "id": "infantry_3",
+    "category": "infantry",
+    "era": 2,
+    "cost": 180,
+    "manpower": 1500,
+    "attack": 24,
+    "defense": 32,
+    "daysPerHex": 2.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.8,
+    "requiredTech": "rifling_3",
+    "bonusVs": {
+      "mobile": 1.3
+    },
+    "resources": {
+      "steel": 1
+    },
+    "costMoney": 90
+  },
+  {
+    "id": "artillery_3",
+    "category": "ranged",
+    "era": 2,
+    "cost": 220,
+    "manpower": 1000,
+    "attack": 36,
+    "defense": 14,
+    "daysPerHex": 2.5,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.8,
+    "requiredTech": "rifling_3",
+    "bonusVs": {
+      "infantry": 1.4
+    },
+    "resources": {
+      "steel": 2,
+      "coal": 1
+    },
+    "costMoney": 110
+  },
+  {
+    "id": "armor_3",
+    "category": "armor",
+    "era": 2,
+    "cost": 320,
+    "manpower": 800,
+    "attack": 40,
+    "defense": 28,
+    "daysPerHex": 1.2,
+    "maxStrength": 100,
+    "maxOrganization": 50,
+    "upkeepMoney": 1.6,
+    "requiredTech": "combustion_3",
+    "bonusVs": {
+      "infantry": 1.3,
+      "ranged": 1.3
+    },
+    "resources": {
+      "steel": 2,
+      "oil": 2
+    },
+    "costMoney": 160
+  },
+  {
+    "id": "infantry_4",
+    "category": "infantry",
+    "era": 3,
+    "cost": 260,
+    "manpower": 1500,
+    "attack": 34,
+    "defense": 44,
+    "daysPerHex": 1.8,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 1.0,
+    "requiredTech": "automatic_weapons_4",
+    "bonusVs": {
+      "mobile": 1.3
+    },
+    "resources": {
+      "steel": 1
+    },
+    "costMoney": 130
+  },
+  {
+    "id": "armor_4",
+    "category": "armor",
+    "era": 3,
+    "cost": 420,
+    "manpower": 800,
+    "attack": 56,
+    "defense": 40,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 55,
+    "upkeepMoney": 2.0,
+    "requiredTech": "motorization_4",
+    "bonusVs": {
+      "infantry": 1.3,
+      "ranged": 1.3
+    },
+    "resources": {
+      "steel": 2,
+      "oil": 2,
+      "tungsten": 1
+    },
+    "costMoney": 210
+  },
+  {
+    "id": "mech_infantry_5",
+    "category": "armor",
+    "era": 4,
+    "cost": 500,
+    "manpower": 1500,
+    "attack": 60,
+    "defense": 62,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 70,
+    "upkeepMoney": 2.4,
+    "requiredTech": "mechanization_5",
+    "bonusVs": {
+      "infantry": 1.2,
+      "mobile": 1.2
+    },
+    "resources": {
+      "steel": 2,
+      "oil": 2,
+      "aluminium": 1
+    },
+    "costMoney": 250
+  },
+  {
+    "id": "support_engineers",
+    "category": "support",
+    "support": true,
+    "era": 0,
+    "cost": 50,
+    "manpower": 300,
+    "attack": 0,
+    "defense": 0,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.2,
+    "costMoney": 25,
+    "requiredTech": "masonry_1",
+    "addDefense": 0.04,
+    "addTrench": 0.5
+  },
+  {
+    "id": "support_recon",
+    "category": "support",
+    "support": true,
+    "era": 0,
+    "cost": 40,
+    "manpower": 200,
+    "attack": 0,
+    "defense": 0,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.2,
+    "costMoney": 20,
+    "requiredTech": "horsemanship_1",
+    "addSpeed": 0.06,
+    "addOrganization": 0.03
+  },
+  {
+    "id": "support_medics",
+    "category": "support",
+    "support": true,
+    "era": 0,
+    "cost": 40,
+    "manpower": 200,
+    "attack": 0,
+    "defense": 0,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.2,
+    "costMoney": 20,
+    "requiredTech": "writing_1",
+    "addOrganization": 0.06,
+    "addDefense": 0.02
+  },
+  {
+    "id": "support_artillery",
+    "category": "support",
+    "support": true,
+    "era": 1,
+    "cost": 90,
+    "manpower": 300,
+    "attack": 0,
+    "defense": 0,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.2,
+    "costMoney": 45,
+    "requiredTech": "ballistics_2",
+    "addAttack": 0.08
+  },
+  {
+    "id": "support_logistics",
+    "category": "support",
+    "support": true,
+    "era": 1,
+    "cost": 70,
+    "manpower": 300,
+    "attack": 0,
+    "defense": 0,
+    "daysPerHex": 1.0,
+    "maxStrength": 100,
+    "maxOrganization": 60,
+    "upkeepMoney": 0.2,
+    "costMoney": 35,
+    "requiredTech": "logistics_2",
+    "addSpeed": 0.04,
+    "addOrganization": 0.04
+  }
+]

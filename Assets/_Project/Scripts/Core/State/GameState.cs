@@ -1,0 +1,250 @@
+using System.Collections.Generic;
+using Newtonsoft.Json;
+
+namespace GS.Core
+{
+    // ==========================================================================================
+    //  STATE = everything that changes during a game. Serialized as-is into save files.
+    //  Rules: plain public fields, no references between objects (use indexes / ids),
+    //  fixed-point longs (Fx) instead of floats. Derived lookups live in SimCache, not here.
+    // ==========================================================================================
+
+    public sealed class GameState
+    {
+        public int Version = 1;
+        public string ScenarioId;
+        public GameDate Date;
+        public long Tick;
+        public DeterministicRandom Rng = new DeterministicRandom();
+
+        public int MapWidth, MapHeight;
+        /// <summary>Static map geometry (tile centroids, areas, adjacency). Saved with the game; the Simulation builds its TileGraph from it.</summary>
+        public MapGraph Graph;
+        public TileState[] Tiles;
+        public List<RegionState> Regions = new List<RegionState>();
+        public List<CountryState> Countries = new List<CountryState>();
+        public List<UnitState> Units = new List<UnitState>();
+        public List<WarState> Wars = new List<WarState>();
+        public List<BattleState> Battles = new List<BattleState>();
+        /// <summary>Land links between adjacent regions (roads, rails). Built from the map at start.</summary>
+        public List<RegionLink> Links = new List<RegionLink>();
+        /// <summary>Ocean zones (naval regions). Stub for the naval/air layer: graph only, no gameplay yet.</summary>
+        public List<SeaZoneState> SeaZones = new List<SeaZoneState>();
+        public List<FrontState> Fronts = new List<FrontState>();
+        public int NextFrontId = 1, NextDirectionId = 1;
+        /// <summary>Key "a|b" with a &lt; b (country indexes) -> relation -100..100.</summary>
+        public Dictionary<string, int> Relations = new Dictionary<string, int>();
+        public List<List<int>> Alliances = new List<List<int>>();
+        public int NextUnitId = 1, NextWarId = 1, NextBattleId = 1;
+        public int PlayerCountry = -1;
+
+        public static string PairKey(int a, int b) { return a < b ? a + "|" + b : b + "|" + a; }
+    }
+
+    public struct TileState
+    {
+        public int Terrain;     // index into Database.Terrains
+        public int Region;      // index into GameState.Regions, -1 = none
+        public int Resource;    // index into Database.Resources, -1 = none
+        public int Owner;       // country index (= region owner), -1 = none
+        public int Controller;  // country index that currently holds it (occupation), -1 = none
+    }
+
+    public sealed class RegionState
+    {
+        public string Id;
+        public int Owner = -1;
+        public int CityTile = -1;
+        /// <summary>Big city: city zone + oblast. See RegionSetup.BigCity.</summary>
+        public bool BigCity;
+        /// <summary>City zone tiles = city hex + its ring inside the region (only for big cities).</summary>
+        public List<int> CityZone = new List<int>();
+        /// <summary>Siege of the city hex: progress in days (Fx) and the besieger.</summary>
+        public long SiegeProgress;
+        public int SiegeBy = -1;
+        public long Population;
+        public Dictionary<string, int> Buildings = new Dictionary<string, int>();
+        public List<int> Tiles = new List<int>();
+
+        // Cached daily output, recomputed by EconomySystem (saved for UI convenience).
+        public long FoodFx, ProductionFx, MoneyFx, ScienceFx;
+        [JsonIgnore] public int Controller = -1; // derived from city tile, refreshed by SimCache
+
+        public int BuildingCount(string id) { int n; return Buildings.TryGetValue(id, out n) ? n : 0; }
+        /// <summary>Development level 0..5 (= number of "development" buildings).</summary>
+        public int Development { get { int n; return Buildings.TryGetValue("development", out n) ? (n > 5 ? 5 : n) : 0; } }
+    }
+
+    /// <summary>Road/rail between two adjacent regions (A &lt; B). Road 0..3, Rail 0..2. Upgrades take days.</summary>
+    public sealed class RegionLink
+    {
+        public int A, B;
+        public int Road, Rail;
+        public int Upgrading;   // 0 none, 1 road, 2 rail
+        public int DaysLeft;
+    }
+
+    public sealed class SeaZoneState
+    {
+        public int Id;
+        public List<int> Tiles = new List<int>();
+        public List<int> Neighbors = new List<int>();     // adjacent sea zones
+        public List<int> CoastRegions = new List<int>();  // land regions touching this zone (future ports / naval invasion)
+    }
+
+    /// <summary>A division design: up to 9 battalions + up to 3 support companies (unit def ids). Stats are computed, never stored.</summary>
+    public sealed class DivisionTemplate
+    {
+        public int Id;
+        public string Name;                 // "tpl_xxx" = localization key, anything else = custom text
+        public List<string> Battalions = new List<string>();
+        public List<string> Support = new List<string>();
+        public bool Auto;                   // created by the game / AI
+    }
+
+    public sealed class ArmyGroup { public int Id; public string Name; }
+
+    /// <summary>
+    /// A front = the war border between Owner and Enemy. Created automatically when a war has a border,
+    /// removed when it disappears. Directions are what the player draws on it.
+    /// </summary>
+    public sealed class FrontState
+    {
+        public int Id;
+        public int Owner, Enemy;
+        public int Group;                   // army group responsible for the front, 0 = all free divisions
+        public List<DirectionState> Directions = new List<DirectionState>();
+    }
+
+    /// <summary>A border segment (own hexes) + target enemy region. Mode 0 = hold, 1 = attack. At most one Main per front.</summary>
+    public sealed class DirectionState
+    {
+        public int Id;
+        public string Name;
+        public List<int> Tiles = new List<int>();   // own border hexes of the segment
+        public int TargetRegion = -1;
+        public bool Main;
+        public int Mode;
+    }
+
+    public sealed class CountryState
+    {
+        public int Index;
+        public string Tag;
+        public string Color;
+        public string Ideology;
+        public bool IsAI = true;
+        public bool Alive = true;
+        public bool Minor;
+        public bool CannotDeclareWar;
+        public int CapitalRegion = -1;
+        public int Era;
+
+        // Stockpiles (Fx)
+        public long Money, PoliticalPower, Science, Stability;
+        public long Manpower; // plain people count
+        // Daily rates (Fx), recomputed every day, shown in the top bar
+        public long MoneyRate, PoliticalPowerRate, ScienceRate, ConstructionRate, MilitaryProductionRate, FoodBalance;
+        public long ManpowerRate;
+        public Dictionary<string, long> ResourceIncome = new Dictionary<string, long>(); // per day (Fx)
+        public Dictionary<string, long> ResourceStock = new Dictionary<string, long>();  // stockpile (Fx)
+
+        public HashSet<string> Techs = new HashSet<string>();
+        public List<ResearchSlot> Research = new List<ResearchSlot>();
+        public int ResearchSlots = 3;
+
+        public string FocusTree;
+        public HashSet<string> CompletedFocuses = new HashSet<string>();
+        public string CurrentFocus;
+        public int FocusDaysLeft;
+
+        public Dictionary<string, string> Laws = new Dictionary<string, string>();
+        /// <summary>Additive modifiers, Fx. Keys listed in Modifiers.Known.</summary>
+        public Dictionary<string, long> Modifiers = new Dictionary<string, long>();
+        public HashSet<string> UnlockedUnits = new HashSet<string>();
+        public HashSet<string> UnlockedBuildings = new HashSet<string>();
+
+        public List<ConstructionItem> Construction = new List<ConstructionItem>();
+        public List<RecruitItem> Recruitment = new List<RecruitItem>();
+
+        public List<DivisionTemplate> Templates = new List<DivisionTemplate>();
+        public int NextTemplateId = 1;
+        public List<ArmyGroup> Groups = new List<ArmyGroup>();
+        public int NextGroupId = 1;
+        /// <summary>Active national spirits (ids from spirits.json). Their modifiers live in Modifiers.</summary>
+        public List<string> Spirits = new List<string>();
+
+        public long Mod(string key) { long v; return Modifiers.TryGetValue(key, out v) ? v : 0; }
+        public void AddMod(string key, long v) { Modifiers[key] = Mod(key) + v; }
+    }
+
+    public sealed class ResearchSlot { public string Tech; public long Progress; }
+    public sealed class ConstructionItem { public string Building; public int Region; public long Progress; public long Cost; }
+    public sealed class RecruitItem { public int Template; public int Region; public long Progress; }
+
+    public sealed class UnitState
+    {
+        public int Id;
+        public string Def;
+        public int Owner;
+        public int Tile;
+        public long Strength, Organization; // Fx
+        public List<int> Path = new List<int>(); // tiles still to walk, Path[0] = next
+        public long MoveProgress; // Fx days accumulated toward the next hex
+        public int BattleId; // 0 = none
+        public bool Supplied = true;
+        public long Experience;       // 0..Rules.ExperienceMax (Fx)
+        public int TemplateId;        // index into owner's Templates (by Id)
+        public int Group;             // army group id, 0 = none
+        public int Direction;         // direction id the auto-distribution put it on, 0 = none
+        public bool Pinned;           // manual orders: auto-distribution leaves it alone
+        public long Trench;           // 0..Rules.TrenchMax (Fx fraction), grows while standing still
+    }
+
+    public sealed class WarState
+    {
+        public int Id;
+        public List<int> Attackers = new List<int>();
+        public List<int> Defenders = new List<int>();
+        public GameDate Started;
+    }
+
+    public sealed class BattleState
+    {
+        public int Id;
+        public int Tile;          // the defended hex
+        public int AttackerOwner, DefenderOwner;
+        public List<int> Attackers = new List<int>(); // unit ids
+        public int Days;
+    }
+
+    /// <summary>Known modifier keys. Values are fractions in Fx: 100 = +10 %.</summary>
+    public static class Modifiers
+    {
+        public const string ProductionFactor = "production_factor";
+        public const string ConstructionSpeed = "construction_speed";
+        public const string MilitaryProductionFactor = "military_production_factor";
+        public const string ResearchSpeed = "research_speed";
+        public const string PoliticalPowerGain = "political_power_gain";
+        public const string MoneyFactor = "money_factor";
+        public const string RecruitableFactor = "recruitable_factor";
+        public const string AttackFactor = "attack_factor";
+        public const string DefenseFactor = "defense_factor";
+        public const string StabilityDaily = "stability_daily";
+        public const string PopulationGrowth = "population_growth";
+        public const string SupplyRange = "supply_range";
+        public const string MovementSpeed = "movement_speed";
+        public const string OrganizationFactor = "organization_factor";
+        public const string HomeDefense = "home_defense";
+        public const string TrenchFactor = "trench_factor";
+        public const string ExperienceGain = "experience_gain";
+        public const string SiegeSpeed = "siege_speed";
+
+        public static readonly HashSet<string> Known = new HashSet<string>
+        {
+            ProductionFactor, ConstructionSpeed, MilitaryProductionFactor, ResearchSpeed, PoliticalPowerGain,
+            MoneyFactor, RecruitableFactor, AttackFactor, DefenseFactor, StabilityDaily, PopulationGrowth, SupplyRange,
+            MovementSpeed, OrganizationFactor, HomeDefense, TrenchFactor, ExperienceGain, SiegeSpeed
+        };
+    }
+}

@@ -1,0 +1,89 @@
+[
+  {
+    "id": "neutral",
+    "color": "#9e9e9e",
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "stability_daily",
+        "value": 0.001
+      }
+    ]
+  },
+  {
+    "id": "democracy",
+    "color": "#4a7fd4",
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "stability_daily",
+        "value": 0.002
+      },
+      {
+        "type": "add_modifier",
+        "key": "money_factor",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "monarchy",
+    "color": "#b48a3c",
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "stability_daily",
+        "value": 0.001
+      },
+      {
+        "type": "add_modifier",
+        "key": "political_power_gain",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "authoritarianism",
+    "color": "#7a5c3e",
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "political_power_gain",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "socialism",
+    "color": "#b03030",
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.05
+      },
+      {
+        "type": "add_modifier",
+        "key": "political_power_gain",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "junta",
+    "color": "#3d3d3d",
+    "freeWarDeclaration": true,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "political_power_gain",
+        "value": 0.15
+      },
+      {
+        "type": "add_modifier",
+        "key": "recruitable_factor",
+        "value": 0.005
+      }
+    ]
+  }
+]

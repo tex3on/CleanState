@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Headless checks without Unity. Run from the project root:  bash Tools/headless/run_tests.sh
+# Needs EITHER .NET SDK 8 (Windows: winget install Microsoft.DotNet.SDK.8) OR mono+mcs (Linux/mac).
+# Expected end result: "ALL OK", "VIEW OK" and "determinism OK".
+set -e
+export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
+if command -v dotnet >/dev/null 2>&1 && [ -n "$(dotnet --list-sdks 2>/dev/null)" ]; then
+  echo "[dotnet] FoundationTest"; dotnet run -c Release --project Tools/headless/Foundation.csproj
+  echo "[dotnet] ViewTest (tile polygons / picking)"; dotnet run -c Release --project Tools/headless/View.csproj
+  echo "[dotnet] HeadlessTest (5 years)"; dotnet run -c Release --project Tools/headless/Headless.csproj -- 1825 zemlya
+elif command -v mcs >/dev/null 2>&1; then
+  NJ="${NJ:-/tmp/hb/Newtonsoft.Json.dll}"; OUT=/tmp/hb; mkdir -p $OUT; cp "$NJ" $OUT/ 2>/dev/null || true
+  CORE=$(find Assets/_Project/Scripts/Core -name '*.cs'); GAME=$(find Assets/_Project/Scripts/Game -name '*.cs')
+  F="-nowarn:1591,0168,0219,0414,0649,0169 -r:$OUT/Newtonsoft.Json.dll"
+  echo "[mono] build";   mcs $F -out:$OUT/f.exe $CORE Tools/headless/FoundationTest.cs; mcs $F -out:$OUT/h.exe $CORE Tools/headless/HeadlessTest.cs
+  echo "[mono] Game layer vs Core (UnityStub = type check only)"; mcs $F -target:library -out:$OUT/game_probe.dll Tools/headless/UnityStub.cs $CORE $GAME
+  mcs $F -out:$OUT/v.exe Tools/headless/UnityStub.cs $CORE $GAME Tools/headless/ViewTest.cs
+  echo "[mono] run"; (cd $OUT && mono f.exe && mono v.exe && mono h.exe 1825 zemlya)
+else
+  echo "No .NET SDK and no mono/mcs found. Install .NET SDK 8:  winget install Microsoft.DotNet.SDK.8" >&2; exit 1
+fi

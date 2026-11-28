@@ -1,0 +1,21 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.suo
+.vs/
+.idea/
+__pycache__/
+
+# headless test projects (the *.csproj rule above would hide them)
+!Tools/headless/*.csproj
+Tools/headless/bin/
+Tools/headless/obj/

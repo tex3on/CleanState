@@ -1,0 +1,290 @@
+using System.Collections.Generic;
+using Newtonsoft.Json;
+
+namespace GS.Core
+{
+    // ==========================================================================================
+    //  DEFINITIONS = static game data loaded from StreamingAssets/Data/defs/*.json.
+    //  They never change during a game. Runtime values live in State/*.cs.
+    //  Every def has a string Id; display names come from localization/<lang>.json (key = Id).
+    //  Doubles are for authoring only: Database.Bake() converts them to fixed-point longs.
+    // ==========================================================================================
+
+    /// <summary>Per-day output. Used by terrain, buildings and resources.</summary>
+    public sealed class YieldsDef
+    {
+        public double Food, Production, Money, Science, PoliticalPower;
+
+        [JsonIgnore] public long FoodFx, ProductionFx, MoneyFx, ScienceFx, PoliticalPowerFx;
+
+        public void Bake()
+        {
+            FoodFx = Fx.FromDouble(Food); ProductionFx = Fx.FromDouble(Production); MoneyFx = Fx.FromDouble(Money);
+            ScienceFx = Fx.FromDouble(Science); PoliticalPowerFx = Fx.FromDouble(PoliticalPower);
+        }
+    }
+
+    /// <summary>
+    /// One effect. Types: add_money, add_political_power, add_manpower, add_stability, add_science,
+    /// add_modifier (Key, Value), add_building (Key = building id, Value = count, in capital region),
+    /// unlock_unit (Key), unlock_building (Key), add_research_slot, set_ideology (Key).
+    /// </summary>
+    public sealed class EffectDef
+    {
+        public string Type;
+        public string Key;
+        public double Value;
+        [JsonIgnore] public long ValueFx;
+    }
+
+    public sealed class TerrainDef
+    {
+        public string Id;
+        public string Color = "#808080";
+        public bool IsWater;
+        public bool Passable = true;
+        /// <summary>Multiplier on the days a unit needs to cross this hex (1.0 = plains).</summary>
+        public double MoveCost = 1.0;
+        /// <summary>Defender bonus, e.g. 0.25 = +25 %.</summary>
+        public double DefenseBonus;
+        /// <summary>Weight used by the placeholder map generator.</summary>
+        public double GenWeight = 1.0;
+        public YieldsDef Yields = new YieldsDef();
+
+        [JsonIgnore] public long MoveCostFx, DefenseBonusFx;
+        [JsonIgnore] public int Index;
+    }
+
+    /// <summary>Strategic resource found on hexes (iron, oil...). Produced per day by the owner of the hex.</summary>
+    public sealed class ResourceDef
+    {
+        public string Id;
+        public string Color = "#ffffff";
+        public double AmountPerTile = 1.0;
+        /// <summary>Chance (0..1) that a land hex of an allowed terrain gets this resource in the generator.</summary>
+        public double GenChance = 0.02;
+        public List<string> GenTerrains = new List<string>();
+
+        [JsonIgnore] public long AmountPerTileFx;
+        [JsonIgnore] public int Index;
+    }
+
+    public sealed class BuildingDef
+    {
+        public string Id;
+        public string Category = "economy"; // economy | military | infrastructure | science
+        /// <summary>Construction points needed.</summary>
+        public double Cost = 100;
+        /// <summary>Money paid when the order is placed.</summary>
+        public double CostMoney;
+        public int MaxPerRegion = 5;
+        public int RequiredEra;
+        public string RequiredTech;
+        /// <summary>Output per building per day (before population scaling).</summary>
+        public YieldsDef Yields = new YieldsDef();
+        /// <summary>Construction points / day this building adds to the national pool (civilian industry).</summary>
+        public double Construction;
+        /// <summary>Military production points / day (military industry).</summary>
+        public double MilitaryProduction;
+        public double ManpowerPerDay;
+        public double FortLevel;
+        public bool SupplyHub;
+        public bool Unlocked = true;
+        /// <summary>Each building already in the region makes the next one this much more expensive (0.5 = +50 % per level). Used by "development".</summary>
+        public double CostGrowth;
+
+        [JsonIgnore] public long CostFx, CostMoneyFx, ConstructionFx, MilitaryProductionFx, ManpowerPerDayFx, FortLevelFx, CostGrowthFx;
+    }
+
+    /// <summary>
+    /// A BATTALION type (or a support company when Support = true). Divisions are built from these in the division editor:
+    /// up to Rules.DivisionMaxBattalions battalions + Rules.DivisionMaxSupport support companies.
+    /// </summary>
+    public sealed class UnitDef
+    {
+        public string Id;
+        public string Category = "infantry"; // infantry | mobile | ranged | armor | support
+        /// <summary>Support company: adds only the AddXxx fractions below to the division, no combat stats of its own.</summary>
+        public bool Support;
+        public double AddAttack, AddDefense, AddOrganization, AddSpeed, AddTrench;
+        public int Era;
+        public string RequiredTech;
+        public bool Unlocked = true;
+
+        public double Cost = 100;           // military production points
+        public int Manpower = 1000;
+        public double CostMoney;
+        public Dictionary<string, double> Resources = new Dictionary<string, double>(); // one-off, at order time
+
+        public double Attack = 10;
+        public double Defense = 10;
+        public double MaxStrength = 100;
+        public double MaxOrganization = 60;
+        /// <summary>Days to cross one plains hex.</summary>
+        public double DaysPerHex = 2.0;
+        /// <summary>AoE-style counters: damage multiplier vs category, e.g. { "mobile": 1.5 }.</summary>
+        public Dictionary<string, double> BonusVs = new Dictionary<string, double>();
+        public double UpkeepMoney = 0.1;
+
+        [JsonIgnore] public long CostFx, CostMoneyFx, AttackFx, DefenseFx, MaxStrengthFx, MaxOrganizationFx, DaysPerHexFx, UpkeepMoneyFx;
+        [JsonIgnore] public long AddAttackFx, AddDefenseFx, AddOrganizationFx, AddSpeedFx, AddTrenchFx;
+        [JsonIgnore] public Dictionary<string, long> BonusVsFx = new Dictionary<string, long>();
+        [JsonIgnore] public Dictionary<string, long> ResourcesFx = new Dictionary<string, long>();
+    }
+
+    public sealed class TechDef
+    {
+        public string Id;
+        public string Category = "industry"; // industry | military | society | science
+        public int Era;
+        public double Cost = 100; // research points
+        public List<string> Requires = new List<string>();
+        public List<EffectDef> Effects = new List<EffectDef>();
+        /// <summary>Position in the research screen grid.</summary>
+        public int X, Y;
+
+        [JsonIgnore] public long CostFx;
+    }
+
+    /// <summary>AoE/Civ-style age. Advancing costs money + science and requires N techs of the current era.</summary>
+    public sealed class EraDef
+    {
+        public string Id;
+        public int Index;
+        public int RequiredTechsOfPreviousEra = 3;
+        public double AdvanceMoney = 200;
+        public double AdvanceScience = 0;
+        public List<EffectDef> Effects = new List<EffectDef>();
+
+        [JsonIgnore] public long AdvanceMoneyFx, AdvanceScienceFx;
+    }
+
+    public sealed class IdeologyDef
+    {
+        public string Id;
+        public string Color = "#cccccc";
+        /// <summary>Can declare war without a justification.</summary>
+        public bool FreeWarDeclaration;
+        public List<EffectDef> Effects = new List<EffectDef>();
+    }
+
+    /// <summary>HoI4-style law. One active law per Group.</summary>
+    public sealed class LawDef
+    {
+        public string Id;
+        public string Group;          // conscription | economy | trade
+        public bool Default;
+        public double PoliticalPowerCost = 100;
+        public List<EffectDef> Effects = new List<EffectDef>();
+
+        [JsonIgnore] public long PoliticalPowerCostFx;
+    }
+
+    public sealed class FocusDef
+    {
+        public string Id;
+        public int Days = 70;
+        public List<string> Requires = new List<string>();          // all of these
+        public List<string> RequiresAny = new List<string>();       // at least one of these
+        public List<string> MutuallyExclusive = new List<string>();
+        public List<EffectDef> Effects = new List<EffectDef>();
+        public int X, Y; // tree layout
+    }
+
+    public sealed class FocusTreeDef
+    {
+        public string Id;
+        /// <summary>Country tags that use this tree. Empty + Generic = fallback tree.</summary>
+        public List<string> Countries = new List<string>();
+        public bool Generic;
+        public List<FocusDef> Focuses = new List<FocusDef>();
+    }
+
+    /// <summary>
+    /// National spirit: a permanent (or conditional) national trait made of modifiers. This is the FOUNDATION only:
+    /// effects are plain add_modifier entries applied while the spirit is active. Content comes later.
+    /// </summary>
+    public sealed class SpiritDef
+    {
+        public string Id;
+        public List<EffectDef> Effects = new List<EffectDef>();
+    }
+
+    /// <summary>Global tuning numbers (defines), like Paradox's defines file.</summary>
+    public sealed class RulesDef
+    {
+        public double BasePoliticalPowerPerDay = 2.0;
+        public double BaseSciencePerDay = 1.0;
+        public double BaseConstructionPerDay = 5.0;
+        public double BaseMilitaryProductionPerDay = 3.0;
+        public int ResearchSlots = 3;
+        public int MaxConstructionItemsInProgress = 5;
+        public double FoodPerMillionPeople = 4.0;           // food eaten per day per 1M inhabitants
+        public double PeoplePerFoodSurplus = 40.0;          // daily growth per point of food surplus
+        public long PopulationPerWorkedTile = 20000;        // Civ5 idea: more people = more hexes worked
+        public double ProductionToIndustry = 0.5;           // share of tile production that feeds construction / military industry
+        public double RecruitableFraction = 0.02;           // of population per year, scaled by conscription law
+        public int SupplyRangeHexes = 8;
+        public int SupplyHubRangeHexes = 6;
+        public double OutOfSupplyOrgLossPerDay = 3.0;
+        public double OutOfSupplyStrengthLossPerDay = 0.5;
+        public double OrgRecoveryPerDay = 4.0;
+        public double StrengthRecoveryPerDay = 1.0;
+        // Soft stack limit per tile (scaled by tile size: limit x sqrt(area)). Above the soft limit every extra division costs organization
+        // each day; the hard limit (also scaled) blocks entering.
+        public int StackSoftLimit = 3;
+        public int StackHardLimit = 6;
+        public double StackOrgLossPerDay = 2.0;
+        public double DeclareWarPoliticalPower = 50;
+        public double BattleDamageScale = 0.08;
+        public double OrgDamageMultiplier = 1.5;
+        public int AiThinkIntervalDays = 7;
+        public double StartingStability = 0.6;
+
+        // ---- divisions
+        public int DivisionMaxBattalions = 9;
+        public int DivisionMaxSupport = 3;
+        /// <summary>Division cost = sum of its parts × this (so 9 battalions cost about one old "unit").</summary>
+        public double DivisionCostFactor = 0.12;
+
+        // ---- development (building "development", level 0..5 per region)
+        public double DevMoneyPerLevel = 0.15;
+        public double DevProductionPerLevel = 0.05;
+        public double DevPopGrowthPerLevel = 0.10;
+        public double DevStabilityPerLevel = 0.02;      // country stability target, per average level
+        public double DevTerrainPenaltyCutPerLevel = 0.15; // share of the terrain move penalty removed per level
+        public int DevEasySupplyLevel = 3;              // from this level hard terrain costs no extra supply range
+
+        // ---- links between regions
+        public double RoadMoveBonusPerLevel = 0.12;
+        public double RailMoveBonusPerLevel = 0.15;
+        public int MaxRoadLevel = 3;
+        public int MaxRailLevel = 2;
+        public double RoadCostMoney = 80;
+        public double RailCostMoney = 160;
+        public int LinkBuildDays = 30;
+
+        // ---- cities
+        public double CityZoneDefenseBonus = 0.35;
+        public double SiegeBaseDays = 4;
+        public double SiegeDaysPerFort = 2;
+        public double SiegeDaysPerDevelopment = 1;
+        public double SiegePerDivisionPerDay = 1.0;
+
+        // ---- fronts, fog
+        public int VisionRange = 2;
+        public double EstimateError = 0.3;
+        public int MainOpMinWidth = 3;
+        public int MainOpMinEnemyDivisions = 2;
+        public double MainOpAttackBonus = 0.10;
+        public int FrontRefreshDays = 5;
+        public int FrontOrderDays = 3;
+
+        // ---- combat channels
+        public double TrenchPerDay = 0.004;       // defense bonus gained per day standing still (fraction)
+        public double TrenchMax = 0.20;
+        public double ExperiencePerBattleDay = 0.5;
+        public double ExperienceMax = 100;
+        public double ExperienceBonusMax = 0.15;
+    }
+}

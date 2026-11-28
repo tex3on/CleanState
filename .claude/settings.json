@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Edit(Assets/**)",
+      "Edit(Docs/**)",
+      "Edit(Tools/**)",
+      "Edit(CLAUDE.md)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(ls *)",
+      "Bash(dir *)",
+      "Bash(dotnet build*)",
+      "Bash(dotnet run*)",
+      "Bash(bash Tools/headless/run_tests.sh*)",
+      "Bash(python Tools/*)",
+      "Bash(python3 Tools/*)",
+      "Bash(py Tools/*)"
+    ],
+    "deny": [
+      "Edit(Library/**)",
+      "Edit(Temp/**)",
+      "Edit(obj/**)",
+      "Edit(.vs/**)",
+      "Bash(rm -rf *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -f*)",
+      "Bash(sudo *)",
+      "Read(**/.env*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "bash .claude/hooks/unity-compile-check.sh", "timeout": 240, "statusMessage": "Typechecking Unity C# projects..." }
+        ]
+      }
+    ]
+  }
+}

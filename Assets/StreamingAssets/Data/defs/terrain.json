@@ -1,0 +1,92 @@
+[
+  {
+    "id": "ocean",
+    "color": "#2b4a6f",
+    "isWater": true,
+    "passable": false,
+    "moveCost": 1.0,
+    "yields": {
+      "food": 0.1,
+      "money": 0.05
+    }
+  },
+  {
+    "id": "plains",
+    "color": "#b8c47a",
+    "moveCost": 1.0,
+    "yields": {
+      "food": 0.3,
+      "production": 0.2,
+      "money": 0.1
+    }
+  },
+  {
+    "id": "grassland",
+    "color": "#7fb35a",
+    "moveCost": 1.0,
+    "yields": {
+      "food": 0.4,
+      "production": 0.1,
+      "money": 0.1
+    }
+  },
+  {
+    "id": "forest",
+    "color": "#3f7a3a",
+    "moveCost": 1.5,
+    "defenseBonus": 0.25,
+    "yields": {
+      "food": 0.1,
+      "production": 0.3,
+      "money": 0.05
+    }
+  },
+  {
+    "id": "hills",
+    "color": "#a58d5a",
+    "moveCost": 1.5,
+    "defenseBonus": 0.35,
+    "yields": {
+      "food": 0.1,
+      "production": 0.4,
+      "money": 0.05
+    }
+  },
+  {
+    "id": "mountains",
+    "color": "#8a8580",
+    "moveCost": 3.0,
+    "defenseBonus": 0.75,
+    "yields": {
+      "production": 0.3
+    }
+  },
+  {
+    "id": "desert",
+    "color": "#e0cc8a",
+    "moveCost": 1.25,
+    "yields": {
+      "money": 0.05
+    }
+  },
+  {
+    "id": "marsh",
+    "color": "#5f7f6a",
+    "moveCost": 2.0,
+    "defenseBonus": 0.2,
+    "yields": {
+      "food": 0.15,
+      "production": 0.05
+    }
+  },
+  {
+    "id": "tundra",
+    "color": "#c9d6d8",
+    "moveCost": 1.5,
+    "defenseBonus": 0.1,
+    "yields": {
+      "food": 0.05,
+      "production": 0.1
+    }
+  }
+]

@@ -1,0 +1,265 @@
+[
+  {
+    "id": "generic",
+    "generic": true,
+    "focuses": [
+      {
+        "id": "f_industry_1",
+        "days": 70,
+        "x": 0,
+        "y": 0,
+        "requires": [],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_building",
+            "key": "civilian_industry",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "f_industry_2",
+        "days": 70,
+        "x": 0,
+        "y": 1,
+        "requires": [
+          "f_industry_1"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_building",
+            "key": "civilian_industry",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "f_industry_3",
+        "days": 70,
+        "x": 0,
+        "y": 2,
+        "requires": [
+          "f_industry_2"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_modifier",
+            "key": "production_factor",
+            "value": 0.1
+          }
+        ]
+      },
+      {
+        "id": "f_army_1",
+        "days": 70,
+        "x": 1,
+        "y": 0,
+        "requires": [],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_building",
+            "key": "military_industry",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "f_army_2",
+        "days": 70,
+        "x": 1,
+        "y": 1,
+        "requires": [
+          "f_army_1"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_modifier",
+            "key": "attack_factor",
+            "value": 0.05
+          },
+          {
+            "type": "add_modifier",
+            "key": "defense_factor",
+            "value": 0.05
+          }
+        ]
+      },
+      {
+        "id": "f_army_3",
+        "days": 35,
+        "x": 1,
+        "y": 2,
+        "requires": [
+          "f_army_2"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_manpower",
+            "value": 20000
+          }
+        ]
+      },
+      {
+        "id": "f_science_1",
+        "days": 70,
+        "x": 2,
+        "y": 0,
+        "requires": [],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_research_slot",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "f_science_2",
+        "days": 70,
+        "x": 2,
+        "y": 1,
+        "requires": [
+          "f_science_1"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_modifier",
+            "key": "research_speed",
+            "value": 0.1
+          }
+        ]
+      },
+      {
+        "id": "f_politics",
+        "days": 35,
+        "x": 4,
+        "y": 0,
+        "requires": [],
+        "requiresAny": [],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_political_power",
+            "value": 100
+          }
+        ]
+      },
+      {
+        "id": "f_path_democracy",
+        "days": 70,
+        "x": 3,
+        "y": 1,
+        "requires": [
+          "f_politics"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [
+          "f_path_monarchy",
+          "f_path_dictatorship"
+        ],
+        "effects": [
+          {
+            "type": "set_ideology",
+            "key": "democracy"
+          },
+          {
+            "type": "add_stability",
+            "value": 0.1
+          }
+        ]
+      },
+      {
+        "id": "f_path_monarchy",
+        "days": 70,
+        "x": 4,
+        "y": 1,
+        "requires": [
+          "f_politics"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [
+          "f_path_democracy",
+          "f_path_dictatorship"
+        ],
+        "effects": [
+          {
+            "type": "set_ideology",
+            "key": "monarchy"
+          },
+          {
+            "type": "add_modifier",
+            "key": "political_power_gain",
+            "value": 0.05
+          },
+          {
+            "type": "add_stability",
+            "value": 0.05
+          }
+        ]
+      },
+      {
+        "id": "f_path_dictatorship",
+        "days": 70,
+        "x": 5,
+        "y": 1,
+        "requires": [
+          "f_politics"
+        ],
+        "requiresAny": [],
+        "mutuallyExclusive": [
+          "f_path_democracy",
+          "f_path_monarchy"
+        ],
+        "effects": [
+          {
+            "type": "set_ideology",
+            "key": "authoritarianism"
+          },
+          {
+            "type": "add_modifier",
+            "key": "political_power_gain",
+            "value": 0.15
+          }
+        ]
+      },
+      {
+        "id": "f_national_unity",
+        "days": 70,
+        "x": 4,
+        "y": 2,
+        "requires": [],
+        "requiresAny": [
+          "f_path_democracy",
+          "f_path_monarchy",
+          "f_path_dictatorship"
+        ],
+        "mutuallyExclusive": [],
+        "effects": [
+          {
+            "type": "add_stability",
+            "value": 0.1
+          },
+          {
+            "type": "add_political_power",
+            "value": 50
+          }
+        ]
+      }
+    ]
+  }
+]

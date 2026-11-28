@@ -1,0 +1,341 @@
+[
+  {
+    "id": "agriculture_1",
+    "category": "society",
+    "era": 0,
+    "cost": 150,
+    "requires": [],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "population_growth",
+        "value": 0.1
+      }
+    ],
+    "x": 0,
+    "y": 0
+  },
+  {
+    "id": "tools_1",
+    "category": "industry",
+    "era": 0,
+    "cost": 180,
+    "requires": [],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.05
+      }
+    ],
+    "x": 0,
+    "y": 1
+  },
+  {
+    "id": "drill_1",
+    "category": "military",
+    "era": 0,
+    "cost": 180,
+    "requires": [],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "attack_factor",
+        "value": 0.05
+      }
+    ],
+    "x": 0,
+    "y": 2
+  },
+  {
+    "id": "writing_1",
+    "category": "science",
+    "era": 0,
+    "cost": 150,
+    "requires": [],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "research_speed",
+        "value": 0.05
+      }
+    ],
+    "x": 0,
+    "y": 3
+  },
+  {
+    "id": "horsemanship_1",
+    "category": "military",
+    "era": 0,
+    "cost": 150,
+    "requires": [],
+    "effects": [],
+    "x": 0,
+    "y": 4
+  },
+  {
+    "id": "masonry_1",
+    "category": "industry",
+    "era": 0,
+    "cost": 150,
+    "requires": [],
+    "effects": [],
+    "x": 0,
+    "y": 5
+  },
+  {
+    "id": "gunpowder_2",
+    "category": "military",
+    "era": 1,
+    "cost": 480,
+    "requires": [
+      "drill_1"
+    ],
+    "effects": [],
+    "x": 1,
+    "y": 2
+  },
+  {
+    "id": "banking_2",
+    "category": "society",
+    "era": 1,
+    "cost": 480,
+    "requires": [
+      "writing_1"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "money_factor",
+        "value": 0.1
+      }
+    ],
+    "x": 1,
+    "y": 0
+  },
+  {
+    "id": "machinery_2",
+    "category": "industry",
+    "era": 1,
+    "cost": 520,
+    "requires": [
+      "tools_1"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.1
+      }
+    ],
+    "x": 1,
+    "y": 1
+  },
+  {
+    "id": "ballistics_2",
+    "category": "military",
+    "era": 1,
+    "cost": 560,
+    "requires": [
+      "gunpowder_2"
+    ],
+    "effects": [],
+    "x": 2,
+    "y": 2
+  },
+  {
+    "id": "printing_2",
+    "category": "science",
+    "era": 1,
+    "cost": 480,
+    "requires": [
+      "writing_1"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "research_speed",
+        "value": 0.1
+      }
+    ],
+    "x": 1,
+    "y": 3
+  },
+  {
+    "id": "logistics_2",
+    "category": "military",
+    "era": 1,
+    "cost": 440,
+    "requires": [
+      "horsemanship_1"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "supply_range",
+        "value": 2
+      }
+    ],
+    "x": 1,
+    "y": 4
+  },
+  {
+    "id": "industrialization_3",
+    "category": "industry",
+    "era": 2,
+    "cost": 1100,
+    "requires": [
+      "machinery_2"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.15
+      },
+      {
+        "type": "add_modifier",
+        "key": "construction_speed",
+        "value": 0.1
+      }
+    ],
+    "x": 2,
+    "y": 1
+  },
+  {
+    "id": "rifling_3",
+    "category": "military",
+    "era": 2,
+    "cost": 1100,
+    "requires": [
+      "gunpowder_2"
+    ],
+    "effects": [],
+    "x": 3,
+    "y": 2
+  },
+  {
+    "id": "combustion_3",
+    "category": "industry",
+    "era": 2,
+    "cost": 1300,
+    "requires": [
+      "industrialization_3"
+    ],
+    "effects": [],
+    "x": 3,
+    "y": 1
+  },
+  {
+    "id": "conscription_3",
+    "category": "society",
+    "era": 2,
+    "cost": 1000,
+    "requires": [
+      "banking_2"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "recruitable_factor",
+        "value": 0.01
+      }
+    ],
+    "x": 2,
+    "y": 0
+  },
+  {
+    "id": "electricity_3",
+    "category": "science",
+    "era": 2,
+    "cost": 1200,
+    "requires": [
+      "printing_2"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "research_speed",
+        "value": 0.1
+      },
+      {
+        "type": "add_research_slot",
+        "value": 1
+      }
+    ],
+    "x": 2,
+    "y": 3
+  },
+  {
+    "id": "automatic_weapons_4",
+    "category": "military",
+    "era": 3,
+    "cost": 2160,
+    "requires": [
+      "rifling_3"
+    ],
+    "effects": [],
+    "x": 4,
+    "y": 2
+  },
+  {
+    "id": "motorization_4",
+    "category": "military",
+    "era": 3,
+    "cost": 2280,
+    "requires": [
+      "combustion_3"
+    ],
+    "effects": [],
+    "x": 4,
+    "y": 1
+  },
+  {
+    "id": "mass_production_4",
+    "category": "industry",
+    "era": 3,
+    "cost": 2400,
+    "requires": [
+      "industrialization_3"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "military_production_factor",
+        "value": 0.2
+      }
+    ],
+    "x": 3,
+    "y": 0
+  },
+  {
+    "id": "computing_5",
+    "category": "science",
+    "era": 4,
+    "cost": 4200,
+    "requires": [
+      "electricity_3"
+    ],
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "research_speed",
+        "value": 0.2
+      }
+    ],
+    "x": 4,
+    "y": 3
+  },
+  {
+    "id": "mechanization_5",
+    "category": "military",
+    "era": 4,
+    "cost": 4550,
+    "requires": [
+      "motorization_4"
+    ],
+    "effects": [],
+    "x": 5,
+    "y": 1
+  }
+]

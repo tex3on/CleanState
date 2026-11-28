@@ -1,0 +1,89 @@
+[
+  {
+    "id": "volunteer_army",
+    "group": "conscription",
+    "default": true,
+    "politicalPowerCost": 0
+  },
+  {
+    "id": "limited_conscription",
+    "group": "conscription",
+    "politicalPowerCost": 100,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "recruitable_factor",
+        "value": 0.015
+      },
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": -0.03
+      }
+    ]
+  },
+  {
+    "id": "extensive_conscription",
+    "group": "conscription",
+    "politicalPowerCost": 150,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "recruitable_factor",
+        "value": 0.035
+      },
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": -0.08
+      }
+    ]
+  },
+  {
+    "id": "civilian_economy",
+    "group": "economy",
+    "default": true,
+    "politicalPowerCost": 0,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "military_production_factor",
+        "value": -0.2
+      }
+    ]
+  },
+  {
+    "id": "partial_mobilization",
+    "group": "economy",
+    "politicalPowerCost": 100,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "construction_speed",
+        "value": -0.05
+      }
+    ]
+  },
+  {
+    "id": "war_economy",
+    "group": "economy",
+    "politicalPowerCost": 150,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "military_production_factor",
+        "value": 0.2
+      },
+      {
+        "type": "add_modifier",
+        "key": "construction_speed",
+        "value": -0.15
+      },
+      {
+        "type": "add_modifier",
+        "key": "stability_daily",
+        "value": -0.002
+      }
+    ]
+  }
+]

@@ -1,0 +1,283 @@
+import json, os
+import os as _os
+ROOT = _os.path.join(_os.path.dirname(__file__), "..", "Assets", "StreamingAssets", "Data")
+def w(rel, obj):
+    p = os.path.join(ROOT, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, indent=2)
+def Y(food=0, production=0, money=0, science=0, pp=0):
+    d = {}
+    if food: d["food"]=food
+    if production: d["production"]=production
+    if money: d["money"]=money
+    if science: d["science"]=science
+    if pp: d["politicalPower"]=pp
+    return d
+def mod(k, v): return {"type":"add_modifier","key":k,"value":v}
+
+rules = {
+ "basePoliticalPowerPerDay":2.0,"baseSciencePerDay":1.0,"baseConstructionPerDay":5.0,"baseMilitaryProductionPerDay":3.0,
+ "researchSlots":3,"maxConstructionItemsInProgress":5,"foodPerMillionPeople":4.0,"peoplePerFoodSurplus":5.0,
+ "populationPerWorkedTile":20000,"productionToIndustry":0.1,"recruitableFraction":0.02,"supplyRangeHexes":8,
+ "supplyHubRangeHexes":6,"outOfSupplyOrgLossPerDay":3.0,"outOfSupplyStrengthLossPerDay":0.5,"orgRecoveryPerDay":4.0,
+ "strengthRecoveryPerDay":1.0,"stackSoftLimit":3,"stackHardLimit":6,"stackOrgLossPerDay":2.0,"declareWarPoliticalPower":50,"battleDamageScale":0.08,
+ "orgDamageMultiplier":1.5,"aiThinkIntervalDays":7,"startingStability":0.6,
+ # divisions
+ "divisionMaxBattalions":9,"divisionMaxSupport":3,"divisionCostFactor":0.12,
+ # development
+ "devMoneyPerLevel":0.15,"devProductionPerLevel":0.05,"devPopGrowthPerLevel":0.10,"devStabilityPerLevel":0.02,
+ "devTerrainPenaltyCutPerLevel":0.15,"devEasySupplyLevel":3,
+ # links
+ "roadMoveBonusPerLevel":0.12,"railMoveBonusPerLevel":0.15,"maxRoadLevel":3,"maxRailLevel":2,"roadCostMoney":80,"railCostMoney":160,"linkBuildDays":30,
+ # cities
+ "cityZoneDefenseBonus":0.35,"siegeBaseDays":4,"siegeDaysPerFort":2,"siegeDaysPerDevelopment":1,"siegePerDivisionPerDay":1.0,
+ # fronts, fog
+ "visionRange":2,"estimateError":0.3,"mainOpMinWidth":3,"mainOpMinEnemyDivisions":2,"mainOpAttackBonus":0.10,"frontRefreshDays":5,"frontOrderDays":3,
+ # combat channels
+ "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15}
+w("defs/rules.json", rules)
+
+terrain = [
+ {"id":"ocean","color":"#2b4a6f","isWater":True,"passable":False,"moveCost":1.0,"yields":Y(food=0.1,money=0.05)},
+ {"id":"plains","color":"#b8c47a","moveCost":1.0,"yields":Y(food=0.3,production=0.2,money=0.1)},
+ {"id":"grassland","color":"#7fb35a","moveCost":1.0,"yields":Y(food=0.4,production=0.1,money=0.1)},
+ {"id":"forest","color":"#3f7a3a","moveCost":1.5,"defenseBonus":0.25,"yields":Y(food=0.1,production=0.3,money=0.05)},
+ {"id":"hills","color":"#a58d5a","moveCost":1.5,"defenseBonus":0.35,"yields":Y(food=0.1,production=0.4,money=0.05)},
+ {"id":"mountains","color":"#8a8580","moveCost":3.0,"defenseBonus":0.75,"yields":Y(production=0.3)},
+ {"id":"desert","color":"#e0cc8a","moveCost":1.25,"yields":Y(money=0.05)},
+ {"id":"marsh","color":"#5f7f6a","moveCost":2.0,"defenseBonus":0.2,"yields":Y(food=0.15,production=0.05)},
+ {"id":"tundra","color":"#c9d6d8","moveCost":1.5,"defenseBonus":0.1,"yields":Y(food=0.05,production=0.1)},
+]
+w("defs/terrain.json", terrain)
+
+resources = [
+ {"id":"steel","color":"#9aa3ad","amountPerTile":1.0,"genChance":0.10,"genTerrains":["hills","mountains"]},
+ {"id":"coal","color":"#3a3a3a","amountPerTile":1.0,"genChance":0.06,"genTerrains":["hills","forest"]},
+ {"id":"oil","color":"#1c1c28","amountPerTile":1.0,"genChance":0.08,"genTerrains":["desert","marsh","tundra"]},
+ {"id":"aluminium","color":"#d9dde3","amountPerTile":1.0,"genChance":0.04,"genTerrains":["plains","hills"]},
+ {"id":"tungsten","color":"#6b5b8a","amountPerTile":1.0,"genChance":0.03,"genTerrains":["mountains","hills"]},
+]
+w("defs/resources.json", resources)
+
+buildings = [
+ {"id":"civilian_industry","category":"economy","cost":200,"costMoney":120,"maxPerRegion":6,"construction":3,"yields":Y(money=0.3)},
+ {"id":"military_industry","category":"military","cost":180,"costMoney":120,"maxPerRegion":6,"militaryProduction":3,"yields":Y(money=-0.3)},
+ {"id":"farm","category":"economy","cost":80,"costMoney":40,"maxPerRegion":4,"yields":Y(food=3)},
+ {"id":"market","category":"economy","cost":120,"costMoney":80,"maxPerRegion":3,"yields":Y(money=1.0)},
+ {"id":"university","category":"science","cost":160,"costMoney":150,"maxPerRegion":2,"requiredTech":"writing_1","yields":Y(science=0.25,money=-0.3)},
+ {"id":"barracks","category":"military","cost":100,"costMoney":60,"maxPerRegion":2,"manpowerPerDay":30,"yields":Y(money=-0.2)},
+ {"id":"fortress","category":"military","cost":150,"costMoney":100,"maxPerRegion":3,"requiredTech":"masonry_1","fortLevel":1,"yields":Y(money=-0.2)},
+ {"id":"supply_hub","category":"infrastructure","cost":200,"costMoney":150,"maxPerRegion":1,"requiredTech":"logistics_2","supplyHub":True},
+ {"id":"government_office","category":"economy","cost":250,"costMoney":200,"maxPerRegion":1,"requiredEra":1,"yields":Y(pp=0.3)},
+ # development level 0..5: roads, bridges, settlements. Each level costs +60 % more than the previous one.
+ {"id":"development","category":"infrastructure","cost":160,"costMoney":100,"maxPerRegion":5,"costGrowth":0.6},
+]
+w("defs/buildings.json", buildings)
+
+def U(id, cat, era, cost, mp, atk, dfn, days, tech=None, bonus=None, res=None, money=0, strength=100, org=60, upkeep=0.1):
+    upkeep = upkeep * 4
+    d = {"id":id,"category":cat,"era":era,"cost":cost,"manpower":mp,"attack":atk,"defense":dfn,"daysPerHex":days,
+         "maxStrength":strength,"maxOrganization":org,"upkeepMoney":upkeep}
+    if tech: d["requiredTech"]=tech
+    if bonus: d["bonusVs"]=bonus
+    if res: d["resources"]=res
+    d["costMoney"]=money or round(cost*0.5)
+    return d
+units = [
+ U("infantry_1","infantry",0,60,1000,10,14,2.0,bonus={"mobile":1.4}),
+ U("cavalry_1","mobile",0,90,800,14,8,1.0,tech="horsemanship_1",bonus={"ranged":1.5},res=None),
+ U("archers_1","ranged",0,70,800,12,8,2.0,tech="drill_1",bonus={"infantry":1.4}),
+ U("infantry_2","infantry",1,110,1200,16,22,2.0,tech="gunpowder_2",bonus={"mobile":1.4},res={"steel":1}),
+ U("cavalry_2","mobile",1,140,900,22,12,1.0,tech="gunpowder_2",bonus={"ranged":1.5},res={"steel":1}),
+ U("artillery_2","ranged",1,150,900,24,10,2.5,tech="ballistics_2",bonus={"infantry":1.4},res={"steel":2}),
+ U("infantry_3","infantry",2,180,1500,24,32,2.0,tech="rifling_3",bonus={"mobile":1.3},res={"steel":1},upkeep=0.2),
+ U("artillery_3","ranged",2,220,1000,36,14,2.5,tech="rifling_3",bonus={"infantry":1.4},res={"steel":2,"coal":1},upkeep=0.2),
+ U("armor_3","armor",2,320,800,40,28,1.2,tech="combustion_3",bonus={"infantry":1.3,"ranged":1.3},res={"steel":2,"oil":2},upkeep=0.4,org=50),
+ U("infantry_4","infantry",3,260,1500,34,44,1.8,tech="automatic_weapons_4",bonus={"mobile":1.3},res={"steel":1},upkeep=0.25),
+ U("armor_4","armor",3,420,800,56,40,1.0,tech="motorization_4",bonus={"infantry":1.3,"ranged":1.3},res={"steel":2,"oil":2,"tungsten":1},upkeep=0.5,org=55),
+ U("mech_infantry_5","armor",4,500,1500,60,62,1.0,tech="mechanization_5",bonus={"infantry":1.2,"mobile":1.2},res={"steel":2,"oil":2,"aluminium":1},upkeep=0.6,org=70),
+]
+# support companies: no combat stats, only additions to the division (fractions)
+def S(id, era, cost, mp, tech=None, **adds):
+    d = {"id":id,"category":"support","support":True,"era":era,"cost":cost,"manpower":mp,"attack":0,"defense":0,"daysPerHex":1.0,
+         "maxStrength":100,"maxOrganization":60,"upkeepMoney":0.2,"costMoney":round(cost*0.5)}
+    if tech: d["requiredTech"]=tech
+    d.update(adds)
+    return d
+units += [
+ S("support_engineers",0,50,300,"masonry_1",addDefense=0.04,addTrench=0.5),
+ S("support_recon",0,40,200,"horsemanship_1",addSpeed=0.06,addOrganization=0.03),
+ S("support_medics",0,40,200,"writing_1",addOrganization=0.06,addDefense=0.02),
+ S("support_artillery",1,90,300,"ballistics_2",addAttack=0.08),
+ S("support_logistics",1,70,300,"logistics_2",addSpeed=0.04,addOrganization=0.04),
+]
+w("defs/units.json", units)
+
+# spirits: FOUNDATION ONLY. One example so the system can be tested; content comes later.
+spirits = [
+ {"id":"spirit_lat_homeland","effects":[mod("home_defense",0.2)]},
+]
+w("defs/spirits.json", spirits)
+
+def T(id, cat, era, cost, req=(), eff=(), x=0, y=0):
+    return {"id":id,"category":cat,"era":era,"cost":cost*[3,4,5,6,7][era],"requires":list(req),"effects":list(eff),"x":x,"y":y}
+techs = [
+ T("agriculture_1","society",0,50,eff=[mod("population_growth",0.1)],x=0,y=0),
+ T("tools_1","industry",0,60,eff=[mod("production_factor",0.05)],x=0,y=1),
+ T("drill_1","military",0,60,eff=[mod("attack_factor",0.05)],x=0,y=2),
+ T("writing_1","science",0,50,eff=[mod("research_speed",0.05)],x=0,y=3),
+ T("horsemanship_1","military",0,50,x=0,y=4),
+ T("masonry_1","industry",0,50,x=0,y=5),
+ T("gunpowder_2","military",1,120,["drill_1"],x=1,y=2),
+ T("banking_2","society",1,120,["writing_1"],[mod("money_factor",0.1)],x=1,y=0),
+ T("machinery_2","industry",1,130,["tools_1"],[mod("production_factor",0.1)],x=1,y=1),
+ T("ballistics_2","military",1,140,["gunpowder_2"],x=2,y=2),
+ T("printing_2","science",1,120,["writing_1"],[mod("research_speed",0.1)],x=1,y=3),
+ T("logistics_2","military",1,110,["horsemanship_1"],[mod("supply_range",2)],x=1,y=4),
+ T("industrialization_3","industry",2,220,["machinery_2"],[mod("production_factor",0.15),mod("construction_speed",0.1)],x=2,y=1),
+ T("rifling_3","military",2,220,["gunpowder_2"],x=3,y=2),
+ T("combustion_3","industry",2,260,["industrialization_3"],x=3,y=1),
+ T("conscription_3","society",2,200,["banking_2"],[mod("recruitable_factor",0.01)],x=2,y=0),
+ T("electricity_3","science",2,240,["printing_2"],[mod("research_speed",0.1),{"type":"add_research_slot","value":1}],x=2,y=3),
+ T("automatic_weapons_4","military",3,360,["rifling_3"],x=4,y=2),
+ T("motorization_4","military",3,380,["combustion_3"],x=4,y=1),
+ T("mass_production_4","industry",3,400,["industrialization_3"],[mod("military_production_factor",0.2)],x=3,y=0),
+ T("computing_5","science",4,600,["electricity_3"],[mod("research_speed",0.2)],x=4,y=3),
+ T("mechanization_5","military",4,650,["motorization_4"],x=5,y=1),
+]
+w("defs/techs.json", techs)
+
+eras = [
+ {"id":"era_1","index":0,"requiredTechsOfPreviousEra":0,"advanceMoney":0},
+ {"id":"era_2","index":1,"requiredTechsOfPreviousEra":3,"advanceMoney":300,"effects":[mod("production_factor",0.05)]},
+ {"id":"era_3","index":2,"requiredTechsOfPreviousEra":4,"advanceMoney":800,"effects":[mod("production_factor",0.05)]},
+ {"id":"era_4","index":3,"requiredTechsOfPreviousEra":3,"advanceMoney":1500,"effects":[mod("production_factor",0.05)]},
+ {"id":"era_5","index":4,"requiredTechsOfPreviousEra":2,"advanceMoney":3000,"effects":[mod("production_factor",0.05)]},
+]
+w("defs/eras.json", eras)
+
+ideologies = [
+ {"id":"neutral","color":"#9e9e9e","effects":[mod("stability_daily",0.001)]},
+ {"id":"democracy","color":"#4a7fd4","effects":[mod("stability_daily",0.002),mod("money_factor",0.05)]},
+ {"id":"monarchy","color":"#b48a3c","effects":[mod("stability_daily",0.001),mod("political_power_gain",0.05)]},
+ {"id":"authoritarianism","color":"#7a5c3e","effects":[mod("political_power_gain",0.1)]},
+ {"id":"socialism","color":"#b03030","effects":[mod("production_factor",0.05),mod("political_power_gain",0.05)]},
+ {"id":"junta","color":"#3d3d3d","freeWarDeclaration":True,"effects":[mod("political_power_gain",0.15),mod("recruitable_factor",0.005)]},
+]
+w("defs/ideologies.json", ideologies)
+
+laws = [
+ {"id":"volunteer_army","group":"conscription","default":True,"politicalPowerCost":0},
+ {"id":"limited_conscription","group":"conscription","politicalPowerCost":100,"effects":[mod("recruitable_factor",0.015),mod("production_factor",-0.03)]},
+ {"id":"extensive_conscription","group":"conscription","politicalPowerCost":150,"effects":[mod("recruitable_factor",0.035),mod("production_factor",-0.08)]},
+ {"id":"civilian_economy","group":"economy","default":True,"politicalPowerCost":0,"effects":[mod("military_production_factor",-0.2)]},
+ {"id":"partial_mobilization","group":"economy","politicalPowerCost":100,"effects":[mod("construction_speed",-0.05)]},
+ {"id":"war_economy","group":"economy","politicalPowerCost":150,"effects":[mod("military_production_factor",0.2),mod("construction_speed",-0.15),mod("stability_daily",-0.002)]},
+]
+w("defs/laws.json", laws)
+
+def F(id, days, x, y, req=(), any_=(), ex=(), eff=()):
+    return {"id":id,"days":days,"x":x,"y":y,"requires":list(req),"requiresAny":list(any_),"mutuallyExclusive":list(ex),"effects":list(eff)}
+generic = {"id":"generic","generic":True,"focuses":[
+ F("f_industry_1",70,0,0,eff=[{"type":"add_building","key":"civilian_industry","value":1}]),
+ F("f_industry_2",70,0,1,["f_industry_1"],eff=[{"type":"add_building","key":"civilian_industry","value":2}]),
+ F("f_industry_3",70,0,2,["f_industry_2"],eff=[mod("production_factor",0.1)]),
+ F("f_army_1",70,1,0,eff=[{"type":"add_building","key":"military_industry","value":1}]),
+ F("f_army_2",70,1,1,["f_army_1"],eff=[mod("attack_factor",0.05),mod("defense_factor",0.05)]),
+ F("f_army_3",35,1,2,["f_army_2"],eff=[{"type":"add_manpower","value":20000}]),
+ F("f_science_1",70,2,0,eff=[{"type":"add_research_slot","value":1}]),
+ F("f_science_2",70,2,1,["f_science_1"],eff=[mod("research_speed",0.1)]),
+ F("f_politics",35,4,0,eff=[{"type":"add_political_power","value":100}]),
+ F("f_path_democracy",70,3,1,["f_politics"],ex=["f_path_monarchy","f_path_dictatorship"],eff=[{"type":"set_ideology","key":"democracy"},{"type":"add_stability","value":0.1}]),
+ F("f_path_monarchy",70,4,1,["f_politics"],ex=["f_path_democracy","f_path_dictatorship"],eff=[{"type":"set_ideology","key":"monarchy"},mod("political_power_gain",0.05),{"type":"add_stability","value":0.05}]),
+ F("f_path_dictatorship",70,5,1,["f_politics"],ex=["f_path_democracy","f_path_monarchy"],eff=[{"type":"set_ideology","key":"authoritarianism"},mod("political_power_gain",0.15)]),
+ F("f_national_unity",70,4,2,any_=["f_path_democracy","f_path_monarchy","f_path_dictatorship"],eff=[{"type":"add_stability","value":0.1},{"type":"add_political_power","value":50}]),
+]}
+w("defs/focus_trees.json", [generic])
+
+colors = ["#c0392b","#2980b9","#27ae60","#8e44ad","#d35400","#16a085","#f1c40f","#7f8c8d","#e84393","#6c5ce7"]
+ideo = ["monarchy","democracy","authoritarianism","neutral","monarchy","democracy","authoritarianism","neutral","neutral","neutral"]
+countries = []
+for i in range(10):
+    c = {"tag":"C%02d"%(i+1),"color":colors[i],"ideology":ideo[i],"startMoney":150,"startPoliticalPower":50}
+    if i >= 8: c["minor"] = True
+    countries.append(c)
+scenario = {"id":"placeholder","startYear":1000,"startMonth":1,"startDay":1,"seed":20261127,"map":"procedural",
+ "generator":{"width":120,"height":80,"landRatio":0.55,"regionSize":30,"noiseScale":0.06},
+ "countries":countries,"regions":[],"wars":[],"alliances":[],"relations":{}}
+w("scenarios/placeholder/scenario.json", scenario)
+
+ru = {
+ # terrain
+ "ocean":"Океан","plains":"Равнины","grassland":"Луга","forest":"Лес","hills":"Холмы","mountains":"Горы","desert":"Пустыня","marsh":"Болото",
+ "steel":"Сталь","coal":"Уголь","oil":"Нефть","aluminium":"Алюминий","tungsten":"Вольфрам","tundra":"Тундра / лёд",
+ "civilian_industry":"Гражданская промышленность","military_industry":"Военный завод","farm":"Ферма","market":"Рынок","university":"Университет",
+ "barracks":"Казармы","fortress":"Крепость","supply_hub":"Узел снабжения","government_office":"Административное здание",
+ "infantry_1":"Ополчение","cavalry_1":"Конница","archers_1":"Лучники","infantry_2":"Линейная пехота","cavalry_2":"Драгуны","artillery_2":"Пушки",
+ "infantry_3":"Стрелки","artillery_3":"Полевая артиллерия","armor_3":"Броневики","infantry_4":"Пехота","armor_4":"Танки","mech_infantry_5":"Мотопехота",
+ "agriculture_1":"Земледелие","tools_1":"Инструменты","drill_1":"Строевая подготовка","writing_1":"Письменность","horsemanship_1":"Верховая езда","masonry_1":"Каменная кладка",
+ "gunpowder_2":"Порох","banking_2":"Банковское дело","machinery_2":"Механизмы","ballistics_2":"Баллистика","printing_2":"Книгопечатание","logistics_2":"Логистика",
+ "industrialization_3":"Индустриализация","rifling_3":"Нарезное оружие","combustion_3":"Двигатель внутреннего сгорания","conscription_3":"Всеобщая воинская повинность","electricity_3":"Электричество",
+ "automatic_weapons_4":"Автоматическое оружие","motorization_4":"Моторизация","mass_production_4":"Массовое производство","computing_5":"Вычислительная техника","mechanization_5":"Механизация",
+ "era_1":"Эпоха I","era_2":"Эпоха II","era_3":"Эпоха III","era_4":"Эпоха IV","era_5":"Эпоха V",
+ "neutral":"Нейтралитет","democracy":"Демократия","monarchy":"Монархия","authoritarianism":"Авторитаризм","socialism":"Социализм","junta":"Военная хунта",
+ "volunteer_army":"Добровольная армия","limited_conscription":"Ограниченный призыв","extensive_conscription":"Расширенный призыв",
+ "civilian_economy":"Гражданская экономика","partial_mobilization":"Частичная мобилизация","war_economy":"Военная экономика",
+ "conscription":"Призыв","economy":"Экономика",
+ "f_industry_1":"Развитие промышленности","f_industry_2":"Новые заводы","f_industry_3":"Индустриальная держава",
+ "f_army_1":"Армейские заказы","f_army_2":"Военная реформа","f_army_3":"Резервы",
+ "f_science_1":"Академия наук","f_science_2":"Научный прорыв","f_politics":"Политический курс",
+ "f_path_democracy":"Путь демократии","f_path_monarchy":"Путь монархии","f_path_dictatorship":"Путь диктатуры","f_national_unity":"Национальное единство",
+ # ui
+ "ui_money":"Казна","ui_pp":"Полит. власть","ui_manpower":"Призывники","ui_science":"Наука/день","ui_stability":"Стабильность","ui_era":"Эпоха",
+ "ui_construction":"Строительство/день","ui_military":"Военпром/день","ui_food":"Еда","ui_paused":"ПАУЗА","ui_speed":"Скорость",
+ "ui_map_political":"Политическая","ui_map_terrain":"Рельеф","ui_map_regions":"Регионы","ui_map_supply":"Снабжение","ui_map_resources":"Ресурсы",
+ "ui_choose_country":"Выбери страну: кликни по карте и нажми «Играть»","ui_play_as":"Играть","ui_build":"Строить","ui_recruit":"Нанять",
+ "ui_research":"Исследования","ui_focus":"Фокусы","ui_diplomacy":"Дипломатия","ui_laws":"Законы","ui_declare_war":"Объявить войну",
+ "ui_peace":"Предложить мир","ui_improve":"Улучшить отношения (25)","ui_alliance":"Союз","ui_advance_era":"Перейти в следующую эпоху",
+ "ui_region":"Регион","ui_population":"Население","ui_owner":"Владелец","ui_controller":"Контроль","ui_terrain":"Местность","ui_resource":"Ресурс",
+ "ui_units":"Войска","ui_queue":"Очередь","ui_close":"Закрыть","ui_save":"Сохранить","ui_load":"Загрузить","ui_at_war":"В войне с",
+ "ui_peace_made":"заключён мир","ui_capitulated":"капитулировала","ui_built":"Построено","ui_saved":"Игра сохранена","ui_no_save":"Сохранения нет","ui_loaded":"Игра загружена",
+ "ui_world_subtitle":"Мир «Земля» · 19 стран · прототип","ui_continue":"Продолжить","ui_singleplayer":"Играть одному","ui_new_game":"Новая игра","ui_online":"Играть онлайн","ui_stage":"этап",
+ "ui_settings":"Настройки","ui_help":"Справка","ui_quit":"Выход","ui_language":"Язык","ui_ranks":"Места в мире","ui_rank_eco":"эк.","ui_rank_army":"арм.","ui_rank_tech":"тех.","ui_rank_area":"пл.","ui_rank_living":"ур.жизни",
+ "ui_production":"Произв.","ui_free_slot":"свободный слот","ui_days":"дн.","ui_atk":"атк","ui_def":"защ","ui_people":"чел.","ui_war_short":"война","ui_ally_short":"союз",
+ "err_bad_tile":"Сюда нельзя","err_cannot_enter":"Туда нельзя пройти (нет войны или вода)","err_unknown_building":"Неизвестное здание","err_bad_region":"Неверный регион","err_not_your_region":"Это не ваш регион","err_locked":"Ещё не открыто",
+ "err_era_required":"Нужна более поздняя эпоха","err_tech_required":"Нужна технология","err_region_full":"В регионе нет места","err_no_money":"Не хватает денег","err_no_manpower":"Не хватает призывников",
+ "err_no_steel":"Не хватает стали","err_no_oil":"Не хватает нефти","err_no_coal":"Не хватает угля","err_no_aluminium":"Не хватает алюминия","err_no_tungsten":"Не хватает вольфрама",
+ "err_not_available":"Недоступно","err_no_free_slot":"Нет свободного слота","err_already_active":"Уже действует","err_no_political_power":"Не хватает политической власти","err_bad_target":"Неверная цель",
+ "err_already_at_war":"Уже в войне","err_allied":"Это союзник","err_treaty_forbids_war":"Договор запрещает этой стране нападать","err_not_at_war":"Нет войны","err_refused":"Противник отказался от мира",
+ "err_last_era":"Это последняя эпоха","err_need_techs":"Нужно больше технологий текущей эпохи","err_not_possible":"Невозможно","err_relations_too_low":"Отношения слишком низкие (нужно 50+)",
+ "development":"Развитие","support_engineers":"Инженерная рота","support_recon":"Разведрота","support_medics":"Медицинская рота","support_artillery":"Артиллерийская рота","support_logistics":"Рота снабжения",
+ "tpl_infantry":"Пехотная дивизия","tpl_combined":"Смешанная дивизия","tpl_mobile":"Подвижная дивизия","spirit_lat_homeland":"Дух родной земли",
+ "ui_divisions":"Дивизии","ui_fronts":"Фронты","ui_templates":"Шаблоны","ui_new_template":"Новый шаблон","ui_add_defaults":"Вернуть стандартные","ui_battalions":"Батальоны","ui_support":"Поддержка","ui_click_remove":"клик — убрать","ui_category":"Тип","ui_save_template":"Сохранить шаблон","ui_delete":"Удалить","ui_development":"Развитие","ui_big_city":"Большой город","ui_siege":"Осада","ui_siege_time":"Время осады","ui_links":"Дороги к соседям","ui_road":"Дорога","ui_rail":"Рельсы","ui_trench":"Окопы","ui_groups":"Группы армий","ui_group":"Группа","ui_new_group":"Новая группа","ui_selected_in":"Выбранные → в группу","ui_release_selected":"Выбранные → в авто","ui_front":"Фронт","ui_fronts_hint":"Направления рисуются на границе войны. Главная операция — нужен широкий участок и достаточно врагов напротив.","ui_auto_directions":"Авто-направления","ui_width":"Ширина","ui_new_direction_here":"Новое направление у выбранного хекса","ui_direction":"Направление","ui_enemies":"Врагов","ui_divisions_short":"див.","ui_attack":"Атака","ui_hold":"Оборона","ui_main_op":"Главная операция","ui_unset_main":"Снять главную","ui_pin_selected":"Выбранные → сюда","ui_no_fronts":"Сейчас нет фронтов — вы ни с кем не воюете или нет общей границы.","cat_infantry":"Пехота","cat_mobile":"Мобильные","cat_ranged":"Дальнобойные","cat_armor":"Броня","cat_support":"Поддержка",
+ "err_unknown_template":"Нет такого шаблона","err_tpl_no_battalions":"В дивизии нет батальонов","err_tpl_too_many_battalions":"Слишком много батальонов","err_tpl_too_many_support":"Слишком много рот поддержки",
+ "err_tpl_bad_battalion":"Это не батальон","err_tpl_bad_support":"Это не рота поддержки","err_bad_name":"Плохое название","err_template_in_use":"Шаблон используется","err_unknown_group":"Нет такой группы",
+ "err_unknown_front":"Нет такого фронта","err_unknown_direction":"Нет такого направления","err_no_tiles":"Не выбран участок границы","err_no_border":"Нет линии фронта","err_not_border":"Участок не на границе",
+ "err_bad_mode":"Неверный режим","err_main_too_narrow":"Главная операция: участок слишком узкий","err_main_too_few_enemies":"Главная операция: слишком мало вражеских дивизий","err_main_already_set":"На фронте уже есть главная операция",
+ "err_no_link":"Нет связи между регионами","err_already_building":"Уже строится","err_max_level":"Максимальный уровень","err_need_road":"Сначала дорога 2 уровня","err_bad_kind":"Неверный тип",
+ "ui_hint":"ЛКМ — выбрать, ПКМ — приказ движения, Пробел — пауза, 1–5 — скорость, WASD/колесо — камера, F5/F9 — сохранить/загрузить",
+}
+w("localization/ru.json", ru)
+en = {k: k.replace("_"," ").capitalize() for k in ru if not k.startswith("ui_")}
+en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpower","ui_science":"Science/day","ui_stability":"Stability","ui_era":"Era",
+ "ui_construction":"Construction/day","ui_military":"Mil. production/day","ui_food":"Food","ui_paused":"PAUSED","ui_speed":"Speed",
+ "ui_map_political":"Political","ui_map_terrain":"Terrain","ui_map_regions":"Regions","ui_map_supply":"Supply","ui_map_resources":"Resources",
+ "ui_choose_country":"Pick a country: click the map, then Play","ui_play_as":"Play","ui_build":"Build","ui_recruit":"Recruit",
+ "ui_research":"Research","ui_focus":"Focus","ui_diplomacy":"Diplomacy","ui_laws":"Laws","ui_declare_war":"Declare war","ui_peace":"Offer peace",
+ "ui_improve":"Improve relations (25)","ui_alliance":"Alliance","ui_advance_era":"Advance to next era","ui_region":"Region","ui_population":"Population",
+ "ui_owner":"Owner","ui_controller":"Controller","ui_terrain":"Terrain","ui_resource":"Resource","ui_units":"Units","ui_queue":"Queue","ui_close":"Close",
+ "ui_save":"Save","ui_load":"Load","ui_at_war":"At war with",
+ "ui_peace_made":"peace","ui_capitulated":"capitulated","ui_built":"Built","ui_saved":"Game saved","ui_no_save":"No save","ui_loaded":"Game loaded",
+ "ui_world_subtitle":"World of Zemlya · 19 nations · prototype","ui_continue":"Continue","ui_singleplayer":"Single player","ui_new_game":"New game","ui_online":"Play online","ui_stage":"stage",
+ "ui_settings":"Settings","ui_help":"Help","ui_quit":"Quit","ui_language":"Language","ui_ranks":"World ranks","ui_rank_eco":"eco","ui_rank_army":"army","ui_rank_tech":"tech","ui_rank_area":"area","ui_rank_living":"living",
+ "ui_production":"Prod.","ui_free_slot":"free slot","ui_days":"days","ui_atk":"atk","ui_def":"def","ui_people":"men","ui_war_short":"war","ui_ally_short":"ally",
+ "development":"Development","support_engineers":"Engineer company","support_recon":"Recon company","support_medics":"Medical company","support_artillery":"Artillery company","support_logistics":"Logistics company",
+ "tpl_infantry":"Infantry division","tpl_combined":"Combined division","tpl_mobile":"Mobile division","spirit_lat_homeland":"Spirit of the homeland",
+ "ui_divisions":"Divisions","ui_fronts":"Fronts","ui_templates":"Templates","ui_new_template":"New template","ui_add_defaults":"Restore defaults","ui_battalions":"Battalions","ui_support":"Support","ui_click_remove":"click to remove","ui_category":"Type","ui_save_template":"Save template","ui_delete":"Delete","ui_development":"Development","ui_big_city":"Big city","ui_siege":"Siege","ui_siege_time":"Siege time","ui_links":"Links to neighbours","ui_road":"Road","ui_rail":"Rail","ui_trench":"Trenches","ui_groups":"Army groups","ui_group":"Group","ui_new_group":"New group","ui_selected_in":"Selected → group","ui_release_selected":"Selected → auto","ui_front":"Front","ui_fronts_hint":"Directions are drawn on the war border. A main operation needs a wide segment and enough enemies opposite.","ui_auto_directions":"Auto directions","ui_width":"Width","ui_new_direction_here":"New direction at selected hex","ui_direction":"Direction","ui_enemies":"Enemies","ui_divisions_short":"div.","ui_attack":"Attack","ui_hold":"Hold","ui_main_op":"Main operation","ui_unset_main":"Unset main","ui_pin_selected":"Selected → here","ui_no_fronts":"No fronts right now — you are not at war or share no border.","cat_infantry":"Infantry","cat_mobile":"Mobile","cat_ranged":"Ranged","cat_armor":"Armor","cat_support":"Support",
+ "err_unknown_template":"Unknown template","err_tpl_no_battalions":"A division needs battalions","err_tpl_too_many_battalions":"Too many battalions","err_tpl_too_many_support":"Too many support companies",
+ "err_tpl_bad_battalion":"Not a battalion","err_tpl_bad_support":"Not a support company","err_bad_name":"Bad name","err_template_in_use":"Template is in use","err_unknown_group":"Unknown group",
+ "err_unknown_front":"Unknown front","err_unknown_direction":"Unknown direction","err_no_tiles":"No border segment selected","err_no_border":"No front line","err_not_border":"Segment is not on the border",
+ "err_bad_mode":"Bad mode","err_main_too_narrow":"Main operation: segment too narrow","err_main_too_few_enemies":"Main operation: too few enemy divisions","err_main_already_set":"This front already has a main operation",
+ "err_no_link":"No link between regions","err_already_building":"Already building","err_max_level":"Max level","err_need_road":"Road level 2 first","err_bad_kind":"Bad kind",
+ "ui_hint":"LMB select, RMB move order, Space pause, 1-5 speed, WASD/wheel camera, F5/F9 save/load"})
+w("localization/en.json", en)
+print("ok")

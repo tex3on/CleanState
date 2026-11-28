@@ -1,0 +1,107 @@
+[
+  {
+    "id": "civilian_industry",
+    "category": "economy",
+    "cost": 200,
+    "costMoney": 120,
+    "maxPerRegion": 6,
+    "construction": 3,
+    "yields": {
+      "money": 0.3
+    }
+  },
+  {
+    "id": "military_industry",
+    "category": "military",
+    "cost": 180,
+    "costMoney": 120,
+    "maxPerRegion": 6,
+    "militaryProduction": 3,
+    "yields": {
+      "money": -0.3
+    }
+  },
+  {
+    "id": "farm",
+    "category": "economy",
+    "cost": 80,
+    "costMoney": 40,
+    "maxPerRegion": 4,
+    "yields": {
+      "food": 3
+    }
+  },
+  {
+    "id": "market",
+    "category": "economy",
+    "cost": 120,
+    "costMoney": 80,
+    "maxPerRegion": 3,
+    "yields": {
+      "money": 1.0
+    }
+  },
+  {
+    "id": "university",
+    "category": "science",
+    "cost": 160,
+    "costMoney": 150,
+    "maxPerRegion": 2,
+    "requiredTech": "writing_1",
+    "yields": {
+      "money": -0.3,
+      "science": 0.25
+    }
+  },
+  {
+    "id": "barracks",
+    "category": "military",
+    "cost": 100,
+    "costMoney": 60,
+    "maxPerRegion": 2,
+    "manpowerPerDay": 30,
+    "yields": {
+      "money": -0.2
+    }
+  },
+  {
+    "id": "fortress",
+    "category": "military",
+    "cost": 150,
+    "costMoney": 100,
+    "maxPerRegion": 3,
+    "requiredTech": "masonry_1",
+    "fortLevel": 1,
+    "yields": {
+      "money": -0.2
+    }
+  },
+  {
+    "id": "supply_hub",
+    "category": "infrastructure",
+    "cost": 200,
+    "costMoney": 150,
+    "maxPerRegion": 1,
+    "requiredTech": "logistics_2",
+    "supplyHub": true
+  },
+  {
+    "id": "government_office",
+    "category": "economy",
+    "cost": 250,
+    "costMoney": 200,
+    "maxPerRegion": 1,
+    "requiredEra": 1,
+    "yields": {
+      "politicalPower": 0.3
+    }
+  },
+  {
+    "id": "development",
+    "category": "infrastructure",
+    "cost": 160,
+    "costMoney": 100,
+    "maxPerRegion": 5,
+    "costGrowth": 0.6
+  }
+]

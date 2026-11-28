@@ -1,0 +1,4013 @@
+{
+ "id": "zemlya",
+ "startYear": 1345,
+ "startMonth": 1,
+ "startDay": 1,
+ "seed": 20261127,
+ "map": "map.json",
+ "countries": [
+  {
+   "tag": "LAB",
+   "color": "#7f9a3d",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 683,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2",
+    "machinery_2"
+   ],
+   "population": 98000000,
+   "startingUnits": 9,
+   "startStability": 0.79,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 5,
+    "military_industry": 5,
+    "market": 2,
+    "farm": 1
+   },
+   "capitalRegion": "lab_01"
+  },
+  {
+   "tag": "LIT",
+   "color": "#8a63c4",
+   "ideology": "neutral",
+   "minor": false,
+   "startEra": 2,
+   "startMoney": 489,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2",
+    "machinery_2",
+    "ballistics_2",
+    "printing_2",
+    "logistics_2",
+    "industrialization_3",
+    "rifling_3",
+    "conscription_3"
+   ],
+   "population": 13000000,
+   "startingUnits": 7,
+   "startStability": 0.43,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 4,
+    "military_industry": 4,
+    "market": 2,
+    "farm": 1
+   },
+   "capitalRegion": "lit_01"
+  },
+  {
+   "tag": "FOR",
+   "color": "#e2b23c",
+   "ideology": "authoritarianism",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 333,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2"
+   ],
+   "population": 17000000,
+   "startingUnits": 9,
+   "startStability": 0.58,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 3,
+    "military_industry": 5,
+    "market": 1,
+    "farm": 1
+   },
+   "capitalRegion": "for_01"
+  },
+  {
+   "tag": "VAL",
+   "color": "#3f8f5c",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 2,
+   "startMoney": 567,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2",
+    "machinery_2",
+    "ballistics_2",
+    "printing_2",
+    "logistics_2",
+    "industrialization_3",
+    "rifling_3",
+    "conscription_3"
+   ],
+   "population": 20000000,
+   "startingUnits": 8,
+   "startStability": 0.76,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 4,
+    "military_industry": 4,
+    "market": 2,
+    "farm": 1
+   },
+   "capitalRegion": "val_01"
+  },
+  {
+   "tag": "TNR",
+   "color": "#b5383a",
+   "ideology": "socialism",
+   "minor": false,
+   "startEra": 2,
+   "startMoney": 217,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2",
+    "machinery_2",
+    "ballistics_2",
+    "printing_2",
+    "logistics_2",
+    "industrialization_3",
+    "rifling_3",
+    "conscription_3"
+   ],
+   "population": 9000000,
+   "startingUnits": 9,
+   "startStability": 0.46,
+   "cannotDeclareWar": true,
+   "capitalBuildings": {
+    "civilian_industry": 2,
+    "military_industry": 4,
+    "market": 0,
+    "farm": 1
+   },
+   "capitalRegion": "tnr_01"
+  },
+  {
+   "tag": "VER",
+   "color": "#5c4a91",
+   "ideology": "democracy",
+   "minor": true,
+   "startEra": 0,
+   "startMoney": 294,
+   "startPoliticalPower": 50,
+   "startTechs": [],
+   "population": 1000000,
+   "startingUnits": 3,
+   "startStability": 0.37,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 2,
+    "military_industry": 2,
+    "market": 1,
+    "farm": 1
+   },
+   "capitalRegion": "ver_01"
+  },
+  {
+   "tag": "TUG",
+   "color": "#c97a3c",
+   "ideology": "neutral",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 528,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2"
+   ],
+   "population": 40000000,
+   "startingUnits": 5,
+   "startStability": 0.52,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 4,
+    "military_industry": 3,
+    "market": 2,
+    "farm": 1
+   },
+   "capitalRegion": "tug_01"
+  },
+  {
+   "tag": "HOT",
+   "color": "#5fb0dc",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 606,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2"
+   ],
+   "population": 14000000,
+   "startingUnits": 5,
+   "startStability": 0.85,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 5,
+    "military_industry": 3,
+    "market": 2,
+    "farm": 1
+   },
+   "capitalRegion": "hot_01"
+  },
+  {
+   "tag": "FES",
+   "color": "#e8dd6a",
+   "ideology": "neutral",
+   "minor": false,
+   "startEra": 0,
+   "startMoney": 411,
+   "startPoliticalPower": 50,
+   "startTechs": [],
+   "population": 16000000,
+   "startingUnits": 3,
+   "startStability": 0.49,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 3,
+    "military_industry": 2,
+    "market": 1,
+    "farm": 1
+   },
+   "capitalRegion": "fes_01"
+  },
+  {
+   "tag": "GRE",
+   "color": "#2f8f8a",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 372,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2"
+   ],
+   "population": 11000000,
+   "startingUnits": 6,
+   "startStability": 0.55,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 3,
+    "military_industry": 3,
+    "market": 1,
+    "farm": 1
+   },
+   "capitalRegion": "gre_01"
+  },
+  {
+   "tag": "SOI",
+   "color": "#a1559e",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 450,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2"
+   ],
+   "population": 9000000,
+   "startingUnits": 7,
+   "startStability": 0.73,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 3,
+    "military_industry": 4,
+    "market": 2,
+    "farm": 1
+   },
+   "capitalRegion": "soi_01"
+  },
+  {
+   "tag": "TAR",
+   "color": "#3e6fb0",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 2,
+   "startMoney": 800,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2",
+    "machinery_2",
+    "ballistics_2",
+    "printing_2",
+    "logistics_2",
+    "industrialization_3",
+    "rifling_3",
+    "conscription_3",
+    "electricity_3"
+   ],
+   "population": 110000000,
+   "startingUnits": 10,
+   "startStability": 0.82,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 6,
+    "military_industry": 5,
+    "market": 3,
+    "farm": 1
+   },
+   "capitalRegion": "tar_01"
+  },
+  {
+   "tag": "LAT",
+   "color": "#7a2f3a",
+   "ideology": "junta",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 722,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2"
+   ],
+   "population": 13000000,
+   "startingUnits": 7,
+   "startStability": 0.7,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 5,
+    "military_industry": 3,
+    "market": 3,
+    "farm": 1
+   },
+   "spirits": [
+    "spirit_lat_homeland"
+   ],
+   "capitalRegion": "lat_01"
+  },
+  {
+   "tag": "IST",
+   "color": "#e08f5a",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 0,
+   "startMoney": 644,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1"
+   ],
+   "population": 7000000,
+   "startingUnits": 5,
+   "startStability": 0.67,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 5,
+    "military_industry": 3,
+    "market": 2,
+    "farm": 1
+   },
+   "capitalRegion": "ist_01"
+  },
+  {
+   "tag": "TOM",
+   "color": "#8c8c8c",
+   "ideology": "neutral",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 372,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2"
+   ],
+   "population": 5000000,
+   "startingUnits": 5,
+   "startStability": 0.55,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 3,
+    "military_industry": 3,
+    "market": 1,
+    "farm": 1
+   },
+   "capitalRegion": "tom_01"
+  },
+  {
+   "tag": "SAN",
+   "color": "#d1603a",
+   "ideology": "neutral",
+   "minor": false,
+   "startEra": 0,
+   "startMoney": 761,
+   "startPoliticalPower": 50,
+   "startTechs": [],
+   "population": 4000000,
+   "startingUnits": 2,
+   "startStability": 0.64,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 6,
+    "military_industry": 1,
+    "market": 3,
+    "farm": 1
+   },
+   "capitalRegion": "san_01"
+  },
+  {
+   "tag": "SAA",
+   "color": "#b8a12a",
+   "ideology": "authoritarianism",
+   "minor": true,
+   "startEra": 0,
+   "startMoney": 256,
+   "startPoliticalPower": 50,
+   "startTechs": [],
+   "population": 2500000,
+   "startingUnits": 3,
+   "startStability": 0.46,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 2,
+    "military_industry": 2,
+    "market": 1,
+    "farm": 1
+   },
+   "capitalRegion": "saa_01"
+  },
+  {
+   "tag": "OPA",
+   "color": "#c25a7c",
+   "ideology": "democracy",
+   "minor": false,
+   "startEra": 1,
+   "startMoney": 178,
+   "startPoliticalPower": 50,
+   "startTechs": [
+    "agriculture_1",
+    "tools_1",
+    "drill_1",
+    "writing_1",
+    "horsemanship_1",
+    "masonry_1",
+    "gunpowder_2",
+    "banking_2"
+   ],
+   "population": 11500000,
+   "startingUnits": 1,
+   "startStability": 0.61,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 2,
+    "military_industry": 1,
+    "market": 0,
+    "farm": 1
+   },
+   "capitalRegion": "opa_01"
+  },
+  {
+   "tag": "KON",
+   "color": "#8a6a4a",
+   "ideology": "neutral",
+   "minor": true,
+   "startEra": 0,
+   "startMoney": 139,
+   "startPoliticalPower": 50,
+   "startTechs": [],
+   "population": 2000000,
+   "startingUnits": 1,
+   "startStability": 0.34,
+   "cannotDeclareWar": false,
+   "capitalBuildings": {
+    "civilian_industry": 1,
+    "military_industry": 1,
+    "market": 0,
+    "farm": 1
+   },
+   "capitalRegion": "kon_01"
+  }
+ ],
+ "regions": [
+  {
+   "id": "lab_01",
+   "owner": "LAB",
+   "cityTile": 37,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "lab_02",
+   "owner": "LAB",
+   "cityTile": 60,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_03",
+   "owner": "LAB",
+   "cityTile": 69,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_04",
+   "owner": "LAB",
+   "cityTile": 89,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_05",
+   "owner": "LAB",
+   "cityTile": 135,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_06",
+   "owner": "LAB",
+   "cityTile": 158,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_07",
+   "owner": "LAB",
+   "cityTile": 174,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_08",
+   "owner": "LAB",
+   "cityTile": 187,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_09",
+   "owner": "LAB",
+   "cityTile": 199,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_10",
+   "owner": "LAB",
+   "cityTile": 247,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "lab_11",
+   "owner": "LAB",
+   "cityTile": 252,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_12",
+   "owner": "LAB",
+   "cityTile": 271,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "lab_13",
+   "owner": "LAB",
+   "cityTile": 314,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_14",
+   "owner": "LAB",
+   "cityTile": 332,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_15",
+   "owner": "LAB",
+   "cityTile": 348,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_16",
+   "owner": "LAB",
+   "cityTile": 387,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_17",
+   "owner": "LAB",
+   "cityTile": 404,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_18",
+   "owner": "LAB",
+   "cityTile": 443,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_19",
+   "owner": "LAB",
+   "cityTile": 468,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_20",
+   "owner": "LAB",
+   "cityTile": 477,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_21",
+   "owner": "LAB",
+   "cityTile": 514,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_22",
+   "owner": "LAB",
+   "cityTile": 528,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_23",
+   "owner": "LAB",
+   "cityTile": 556,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_24",
+   "owner": "LAB",
+   "cityTile": 575,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_25",
+   "owner": "LAB",
+   "cityTile": 589,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_26",
+   "owner": "LAB",
+   "cityTile": 595,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_27",
+   "owner": "LAB",
+   "cityTile": 621,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_28",
+   "owner": "LAB",
+   "cityTile": 634,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_29",
+   "owner": "LAB",
+   "cityTile": 668,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_30",
+   "owner": "LAB",
+   "cityTile": 676,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_31",
+   "owner": "LAB",
+   "cityTile": 715,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_32",
+   "owner": "LAB",
+   "cityTile": 724,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_33",
+   "owner": "LAB",
+   "cityTile": 740,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_34",
+   "owner": "LAB",
+   "cityTile": 749,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_35",
+   "owner": "LAB",
+   "cityTile": 778,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_36",
+   "owner": "LAB",
+   "cityTile": 800,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_37",
+   "owner": "LAB",
+   "cityTile": 807,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lab_38",
+   "owner": "LAB",
+   "cityTile": 819,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lit_01",
+   "owner": "LIT",
+   "cityTile": 856,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "lit_02",
+   "owner": "LIT",
+   "cityTile": 894,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_03",
+   "owner": "LIT",
+   "cityTile": 905,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_04",
+   "owner": "LIT",
+   "cityTile": 912,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_05",
+   "owner": "LIT",
+   "cityTile": 924,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_06",
+   "owner": "LIT",
+   "cityTile": 953,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_07",
+   "owner": "LIT",
+   "cityTile": 966,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_08",
+   "owner": "LIT",
+   "cityTile": 987,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_09",
+   "owner": "LIT",
+   "cityTile": 1000,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_10",
+   "owner": "LIT",
+   "cityTile": 1015,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_11",
+   "owner": "LIT",
+   "cityTile": 1047,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lit_12",
+   "owner": "LIT",
+   "cityTile": 1065,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lit_13",
+   "owner": "LIT",
+   "cityTile": 1108,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_14",
+   "owner": "LIT",
+   "cityTile": 1123,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_15",
+   "owner": "LIT",
+   "cityTile": 1131,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_16",
+   "owner": "LIT",
+   "cityTile": 1142,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_17",
+   "owner": "LIT",
+   "cityTile": 1152,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "lit_18",
+   "owner": "LIT",
+   "cityTile": 1160,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_01",
+   "owner": "FOR",
+   "cityTile": 1172,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "for_02",
+   "owner": "FOR",
+   "cityTile": 1213,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "for_03",
+   "owner": "FOR",
+   "cityTile": 1247,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_04",
+   "owner": "FOR",
+   "cityTile": 1272,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_05",
+   "owner": "FOR",
+   "cityTile": 1282,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_06",
+   "owner": "FOR",
+   "cityTile": 1293,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_07",
+   "owner": "FOR",
+   "cityTile": 1322,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_08",
+   "owner": "FOR",
+   "cityTile": 1334,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_09",
+   "owner": "FOR",
+   "cityTile": 1349,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_10",
+   "owner": "FOR",
+   "cityTile": 1373,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_11",
+   "owner": "FOR",
+   "cityTile": 1378,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_12",
+   "owner": "FOR",
+   "cityTile": 1407,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_13",
+   "owner": "FOR",
+   "cityTile": 1429,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_14",
+   "owner": "FOR",
+   "cityTile": 1463,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_15",
+   "owner": "FOR",
+   "cityTile": 1478,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_16",
+   "owner": "FOR",
+   "cityTile": 1494,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_17",
+   "owner": "FOR",
+   "cityTile": 1524,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_18",
+   "owner": "FOR",
+   "cityTile": 1539,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_19",
+   "owner": "FOR",
+   "cityTile": 1566,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "for_20",
+   "owner": "FOR",
+   "cityTile": 1585,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "for_21",
+   "owner": "FOR",
+   "cityTile": 1592,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_01",
+   "owner": "VAL",
+   "cityTile": 1633,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "val_02",
+   "owner": "VAL",
+   "cityTile": 1651,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_03",
+   "owner": "VAL",
+   "cityTile": 1693,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "val_04",
+   "owner": "VAL",
+   "cityTile": 1704,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_05",
+   "owner": "VAL",
+   "cityTile": 1713,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_06",
+   "owner": "VAL",
+   "cityTile": 1740,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_07",
+   "owner": "VAL",
+   "cityTile": 1787,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "val_08",
+   "owner": "VAL",
+   "cityTile": 1796,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_09",
+   "owner": "VAL",
+   "cityTile": 1809,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_10",
+   "owner": "VAL",
+   "cityTile": 1820,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_11",
+   "owner": "VAL",
+   "cityTile": 1843,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_12",
+   "owner": "VAL",
+   "cityTile": 1860,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_13",
+   "owner": "VAL",
+   "cityTile": 1883,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_14",
+   "owner": "VAL",
+   "cityTile": 1908,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_15",
+   "owner": "VAL",
+   "cityTile": 1920,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_16",
+   "owner": "VAL",
+   "cityTile": 1940,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_17",
+   "owner": "VAL",
+   "cityTile": 1955,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_18",
+   "owner": "VAL",
+   "cityTile": 1978,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "val_19",
+   "owner": "VAL",
+   "cityTile": 1981,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tnr_01",
+   "owner": "TNR",
+   "cityTile": 1993,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "tnr_02",
+   "owner": "TNR",
+   "cityTile": 2033,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_03",
+   "owner": "TNR",
+   "cityTile": 2042,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_04",
+   "owner": "TNR",
+   "cityTile": 2065,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_05",
+   "owner": "TNR",
+   "cityTile": 2079,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_06",
+   "owner": "TNR",
+   "cityTile": 2101,
+   "population": 0,
+   "development": 1,
+   "bigCity": true,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tnr_07",
+   "owner": "TNR",
+   "cityTile": 2144,
+   "population": 0,
+   "development": 1,
+   "bigCity": true,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tnr_08",
+   "owner": "TNR",
+   "cityTile": 2166,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_09",
+   "owner": "TNR",
+   "cityTile": 2202,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_10",
+   "owner": "TNR",
+   "cityTile": 2212,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_11",
+   "owner": "TNR",
+   "cityTile": 2245,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_12",
+   "owner": "TNR",
+   "cityTile": 2264,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_13",
+   "owner": "TNR",
+   "cityTile": 2286,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_14",
+   "owner": "TNR",
+   "cityTile": 2296,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_15",
+   "owner": "TNR",
+   "cityTile": 2319,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_16",
+   "owner": "TNR",
+   "cityTile": 2328,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "tnr_17",
+   "owner": "TNR",
+   "cityTile": 2346,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "ver_01",
+   "owner": "VER",
+   "cityTile": 2372,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "ver_02",
+   "owner": "VER",
+   "cityTile": 2414,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "ver_03",
+   "owner": "VER",
+   "cityTile": 2429,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "ver_04",
+   "owner": "VER",
+   "cityTile": 2443,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "ver_05",
+   "owner": "VER",
+   "cityTile": 2476,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "ver_06",
+   "owner": "VER",
+   "cityTile": 2481,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tug_01",
+   "owner": "TUG",
+   "cityTile": 2505,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "tug_02",
+   "owner": "TUG",
+   "cityTile": 2528,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tug_03",
+   "owner": "TUG",
+   "cityTile": 2535,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tug_04",
+   "owner": "TUG",
+   "cityTile": 2572,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tug_05",
+   "owner": "TUG",
+   "cityTile": 2590,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tug_06",
+   "owner": "TUG",
+   "cityTile": 2607,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "hot_01",
+   "owner": "HOT",
+   "cityTile": 2609,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "hot_02",
+   "owner": "HOT",
+   "cityTile": 2635,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "hot_03",
+   "owner": "HOT",
+   "cityTile": 2661,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_01",
+   "owner": "FES",
+   "cityTile": 2668,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "fes_02",
+   "owner": "FES",
+   "cityTile": 2716,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_03",
+   "owner": "FES",
+   "cityTile": 2724,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_04",
+   "owner": "FES",
+   "cityTile": 2746,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_05",
+   "owner": "FES",
+   "cityTile": 2761,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_06",
+   "owner": "FES",
+   "cityTile": 2772,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_07",
+   "owner": "FES",
+   "cityTile": 2818,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "fes_08",
+   "owner": "FES",
+   "cityTile": 2828,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "fes_09",
+   "owner": "FES",
+   "cityTile": 2861,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_10",
+   "owner": "FES",
+   "cityTile": 2894,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "fes_11",
+   "owner": "FES",
+   "cityTile": 2901,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_01",
+   "owner": "GRE",
+   "cityTile": 2933,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "gre_02",
+   "owner": "GRE",
+   "cityTile": 2949,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_03",
+   "owner": "GRE",
+   "cityTile": 2963,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "gre_04",
+   "owner": "GRE",
+   "cityTile": 2977,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_05",
+   "owner": "GRE",
+   "cityTile": 2980,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_06",
+   "owner": "GRE",
+   "cityTile": 2983,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_07",
+   "owner": "GRE",
+   "cityTile": 2987,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_08",
+   "owner": "GRE",
+   "cityTile": 3002,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "gre_09",
+   "owner": "GRE",
+   "cityTile": 3013,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_10",
+   "owner": "GRE",
+   "cityTile": 3014,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_11",
+   "owner": "GRE",
+   "cityTile": 3015,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_12",
+   "owner": "GRE",
+   "cityTile": 3016,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "gre_13",
+   "owner": "GRE",
+   "cityTile": 3017,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_01",
+   "owner": "SOI",
+   "cityTile": 3037,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "soi_02",
+   "owner": "SOI",
+   "cityTile": 3088,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_03",
+   "owner": "SOI",
+   "cityTile": 3100,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_04",
+   "owner": "SOI",
+   "cityTile": 3139,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "soi_05",
+   "owner": "SOI",
+   "cityTile": 3161,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_06",
+   "owner": "SOI",
+   "cityTile": 3189,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_07",
+   "owner": "SOI",
+   "cityTile": 3197,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_08",
+   "owner": "SOI",
+   "cityTile": 3209,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_09",
+   "owner": "SOI",
+   "cityTile": 3217,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_10",
+   "owner": "SOI",
+   "cityTile": 3238,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_11",
+   "owner": "SOI",
+   "cityTile": 3271,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "soi_12",
+   "owner": "SOI",
+   "cityTile": 3318,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_13",
+   "owner": "SOI",
+   "cityTile": 3337,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_14",
+   "owner": "SOI",
+   "cityTile": 3348,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_15",
+   "owner": "SOI",
+   "cityTile": 3372,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_16",
+   "owner": "SOI",
+   "cityTile": 3400,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_17",
+   "owner": "SOI",
+   "cityTile": 3413,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_18",
+   "owner": "SOI",
+   "cityTile": 3423,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_19",
+   "owner": "SOI",
+   "cityTile": 3432,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "soi_20",
+   "owner": "SOI",
+   "cityTile": 3442,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tar_01",
+   "owner": "TAR",
+   "cityTile": 3451,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "tar_02",
+   "owner": "TAR",
+   "cityTile": 3492,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_03",
+   "owner": "TAR",
+   "cityTile": 3500,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_04",
+   "owner": "TAR",
+   "cityTile": 3525,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_05",
+   "owner": "TAR",
+   "cityTile": 3543,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_06",
+   "owner": "TAR",
+   "cityTile": 3558,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_07",
+   "owner": "TAR",
+   "cityTile": 3605,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_08",
+   "owner": "TAR",
+   "cityTile": 3632,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "tar_09",
+   "owner": "TAR",
+   "cityTile": 3658,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_10",
+   "owner": "TAR",
+   "cityTile": 3696,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_11",
+   "owner": "TAR",
+   "cityTile": 3737,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_12",
+   "owner": "TAR",
+   "cityTile": 3764,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_13",
+   "owner": "TAR",
+   "cityTile": 3791,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_14",
+   "owner": "TAR",
+   "cityTile": 3837,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_15",
+   "owner": "TAR",
+   "cityTile": 3850,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_16",
+   "owner": "TAR",
+   "cityTile": 3872,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_17",
+   "owner": "TAR",
+   "cityTile": 3894,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_18",
+   "owner": "TAR",
+   "cityTile": 3903,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_19",
+   "owner": "TAR",
+   "cityTile": 3936,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_20",
+   "owner": "TAR",
+   "cityTile": 3980,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "tar_21",
+   "owner": "TAR",
+   "cityTile": 3993,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_22",
+   "owner": "TAR",
+   "cityTile": 4014,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_23",
+   "owner": "TAR",
+   "cityTile": 4020,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_24",
+   "owner": "TAR",
+   "cityTile": 4061,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_25",
+   "owner": "TAR",
+   "cityTile": 4079,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_26",
+   "owner": "TAR",
+   "cityTile": 4095,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_27",
+   "owner": "TAR",
+   "cityTile": 4151,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_28",
+   "owner": "TAR",
+   "cityTile": 4186,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_29",
+   "owner": "TAR",
+   "cityTile": 4212,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_30",
+   "owner": "TAR",
+   "cityTile": 4237,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_31",
+   "owner": "TAR",
+   "cityTile": 4256,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_32",
+   "owner": "TAR",
+   "cityTile": 4278,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_33",
+   "owner": "TAR",
+   "cityTile": 4312,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_34",
+   "owner": "TAR",
+   "cityTile": 4333,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_35",
+   "owner": "TAR",
+   "cityTile": 4365,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_36",
+   "owner": "TAR",
+   "cityTile": 4384,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_37",
+   "owner": "TAR",
+   "cityTile": 4427,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_38",
+   "owner": "TAR",
+   "cityTile": 4446,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_39",
+   "owner": "TAR",
+   "cityTile": 4469,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_40",
+   "owner": "TAR",
+   "cityTile": 4480,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_41",
+   "owner": "TAR",
+   "cityTile": 4517,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_42",
+   "owner": "TAR",
+   "cityTile": 4538,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_43",
+   "owner": "TAR",
+   "cityTile": 4560,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_44",
+   "owner": "TAR",
+   "cityTile": 4585,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_45",
+   "owner": "TAR",
+   "cityTile": 4591,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_46",
+   "owner": "TAR",
+   "cityTile": 4607,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_47",
+   "owner": "TAR",
+   "cityTile": 4622,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_48",
+   "owner": "TAR",
+   "cityTile": 4649,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_49",
+   "owner": "TAR",
+   "cityTile": 4664,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_50",
+   "owner": "TAR",
+   "cityTile": 4692,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_51",
+   "owner": "TAR",
+   "cityTile": 4705,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_52",
+   "owner": "TAR",
+   "cityTile": 4722,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_53",
+   "owner": "TAR",
+   "cityTile": 4728,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_54",
+   "owner": "TAR",
+   "cityTile": 4747,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_55",
+   "owner": "TAR",
+   "cityTile": 4766,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_56",
+   "owner": "TAR",
+   "cityTile": 4784,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_57",
+   "owner": "TAR",
+   "cityTile": 4799,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_58",
+   "owner": "TAR",
+   "cityTile": 4817,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_59",
+   "owner": "TAR",
+   "cityTile": 4837,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_60",
+   "owner": "TAR",
+   "cityTile": 4852,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_61",
+   "owner": "TAR",
+   "cityTile": 4869,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_62",
+   "owner": "TAR",
+   "cityTile": 4885,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_63",
+   "owner": "TAR",
+   "cityTile": 4901,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_64",
+   "owner": "TAR",
+   "cityTile": 4909,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_65",
+   "owner": "TAR",
+   "cityTile": 4924,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_66",
+   "owner": "TAR",
+   "cityTile": 4932,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_67",
+   "owner": "TAR",
+   "cityTile": 4967,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_68",
+   "owner": "TAR",
+   "cityTile": 4985,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_69",
+   "owner": "TAR",
+   "cityTile": 4998,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_70",
+   "owner": "TAR",
+   "cityTile": 5012,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_71",
+   "owner": "TAR",
+   "cityTile": 5023,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_72",
+   "owner": "TAR",
+   "cityTile": 5031,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_73",
+   "owner": "TAR",
+   "cityTile": 5043,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tar_74",
+   "owner": "TAR",
+   "cityTile": 5065,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_01",
+   "owner": "LAT",
+   "cityTile": 5107,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "lat_02",
+   "owner": "LAT",
+   "cityTile": 5117,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_03",
+   "owner": "LAT",
+   "cityTile": 5143,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_04",
+   "owner": "LAT",
+   "cityTile": 5162,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_05",
+   "owner": "LAT",
+   "cityTile": 5195,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_06",
+   "owner": "LAT",
+   "cityTile": 5215,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_07",
+   "owner": "LAT",
+   "cityTile": 5245,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "lat_08",
+   "owner": "LAT",
+   "cityTile": 5256,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_09",
+   "owner": "LAT",
+   "cityTile": 5260,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_10",
+   "owner": "LAT",
+   "cityTile": 5284,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "lat_11",
+   "owner": "LAT",
+   "cityTile": 5315,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_12",
+   "owner": "LAT",
+   "cityTile": 5333,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_13",
+   "owner": "LAT",
+   "cityTile": 5364,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_14",
+   "owner": "LAT",
+   "cityTile": 5394,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_15",
+   "owner": "LAT",
+   "cityTile": 5416,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_16",
+   "owner": "LAT",
+   "cityTile": 5433,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_17",
+   "owner": "LAT",
+   "cityTile": 5443,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "lat_18",
+   "owner": "LAT",
+   "cityTile": 5470,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_01",
+   "owner": "IST",
+   "cityTile": 5489,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "ist_02",
+   "owner": "IST",
+   "cityTile": 5537,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_03",
+   "owner": "IST",
+   "cityTile": 5551,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_04",
+   "owner": "IST",
+   "cityTile": 5565,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_05",
+   "owner": "IST",
+   "cityTile": 5569,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_06",
+   "owner": "IST",
+   "cityTile": 5572,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_07",
+   "owner": "IST",
+   "cityTile": 5581,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_08",
+   "owner": "IST",
+   "cityTile": 5627,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "ist_09",
+   "owner": "IST",
+   "cityTile": 5631,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_10",
+   "owner": "IST",
+   "cityTile": 5638,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_11",
+   "owner": "IST",
+   "cityTile": 5680,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_12",
+   "owner": "IST",
+   "cityTile": 5707,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "ist_13",
+   "owner": "IST",
+   "cityTile": 5715,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "ist_14",
+   "owner": "IST",
+   "cityTile": 5753,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tom_01",
+   "owner": "TOM",
+   "cityTile": 5759,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "tom_02",
+   "owner": "TOM",
+   "cityTile": 5784,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_03",
+   "owner": "TOM",
+   "cityTile": 5788,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_04",
+   "owner": "TOM",
+   "cityTile": 5819,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_05",
+   "owner": "TOM",
+   "cityTile": 5830,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_06",
+   "owner": "TOM",
+   "cityTile": 5845,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_07",
+   "owner": "TOM",
+   "cityTile": 5852,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tom_08",
+   "owner": "TOM",
+   "cityTile": 5910,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_09",
+   "owner": "TOM",
+   "cityTile": 5947,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_10",
+   "owner": "TOM",
+   "cityTile": 5963,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_11",
+   "owner": "TOM",
+   "cityTile": 5968,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_12",
+   "owner": "TOM",
+   "cityTile": 5991,
+   "population": 0,
+   "development": 2,
+   "bigCity": true,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "tom_13",
+   "owner": "TOM",
+   "cityTile": 6018,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_14",
+   "owner": "TOM",
+   "cityTile": 6037,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_15",
+   "owner": "TOM",
+   "cityTile": 6052,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_16",
+   "owner": "TOM",
+   "cityTile": 6066,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_17",
+   "owner": "TOM",
+   "cityTile": 6068,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "tom_18",
+   "owner": "TOM",
+   "cityTile": 6069,
+   "population": 0,
+   "development": 1,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "san_01",
+   "owner": "SAN",
+   "cityTile": 6090,
+   "population": 0,
+   "development": 4,
+   "bigCity": true,
+   "buildings": {
+    "development": 4
+   }
+  },
+  {
+   "id": "san_02",
+   "owner": "SAN",
+   "cityTile": 6106,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "san_03",
+   "owner": "SAN",
+   "cityTile": 6115,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "san_04",
+   "owner": "SAN",
+   "cityTile": 6137,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "san_05",
+   "owner": "SAN",
+   "cityTile": 6161,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "san_06",
+   "owner": "SAN",
+   "cityTile": 6204,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "san_07",
+   "owner": "SAN",
+   "cityTile": 6240,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "san_08",
+   "owner": "SAN",
+   "cityTile": 6267,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "san_09",
+   "owner": "SAN",
+   "cityTile": 6272,
+   "population": 0,
+   "development": 2,
+   "buildings": {
+    "development": 2
+   }
+  },
+  {
+   "id": "saa_01",
+   "owner": "SAA",
+   "cityTile": 6289,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "saa_02",
+   "owner": "SAA",
+   "cityTile": 6324,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_03",
+   "owner": "SAA",
+   "cityTile": 6333,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_04",
+   "owner": "SAA",
+   "cityTile": 6348,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_05",
+   "owner": "SAA",
+   "cityTile": 6379,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_06",
+   "owner": "SAA",
+   "cityTile": 6423,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_07",
+   "owner": "SAA",
+   "cityTile": 6440,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_08",
+   "owner": "SAA",
+   "cityTile": 6444,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_09",
+   "owner": "SAA",
+   "cityTile": 6491,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_10",
+   "owner": "SAA",
+   "cityTile": 6519,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_11",
+   "owner": "SAA",
+   "cityTile": 6533,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "saa_12",
+   "owner": "SAA",
+   "cityTile": 6542,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_01",
+   "owner": "OPA",
+   "cityTile": 6577,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "opa_02",
+   "owner": "OPA",
+   "cityTile": 6611,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_03",
+   "owner": "OPA",
+   "cityTile": 6633,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_04",
+   "owner": "OPA",
+   "cityTile": 6643,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_05",
+   "owner": "OPA",
+   "cityTile": 6686,
+   "population": 0,
+   "development": 1,
+   "bigCity": true,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "opa_06",
+   "owner": "OPA",
+   "cityTile": 6715,
+   "population": 0,
+   "development": 1,
+   "bigCity": true,
+   "buildings": {
+    "development": 1
+   }
+  },
+  {
+   "id": "opa_07",
+   "owner": "OPA",
+   "cityTile": 6773,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_08",
+   "owner": "OPA",
+   "cityTile": 6791,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_09",
+   "owner": "OPA",
+   "cityTile": 6794,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_10",
+   "owner": "OPA",
+   "cityTile": 6804,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_11",
+   "owner": "OPA",
+   "cityTile": 6844,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_12",
+   "owner": "OPA",
+   "cityTile": 6861,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_13",
+   "owner": "OPA",
+   "cityTile": 6889,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_14",
+   "owner": "OPA",
+   "cityTile": 6909,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_15",
+   "owner": "OPA",
+   "cityTile": 6931,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_16",
+   "owner": "OPA",
+   "cityTile": 6958,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_17",
+   "owner": "OPA",
+   "cityTile": 6965,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_18",
+   "owner": "OPA",
+   "cityTile": 6977,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_19",
+   "owner": "OPA",
+   "cityTile": 6987,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_20",
+   "owner": "OPA",
+   "cityTile": 7033,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_21",
+   "owner": "OPA",
+   "cityTile": 7040,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_22",
+   "owner": "OPA",
+   "cityTile": 7060,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_23",
+   "owner": "OPA",
+   "cityTile": 7073,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_24",
+   "owner": "OPA",
+   "cityTile": 7093,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_25",
+   "owner": "OPA",
+   "cityTile": 7114,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_26",
+   "owner": "OPA",
+   "cityTile": 7130,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_27",
+   "owner": "OPA",
+   "cityTile": 7152,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_28",
+   "owner": "OPA",
+   "cityTile": 7157,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "opa_29",
+   "owner": "OPA",
+   "cityTile": 7168,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "kon_01",
+   "owner": "KON",
+   "cityTile": 7176,
+   "population": 0,
+   "development": 3,
+   "bigCity": true,
+   "buildings": {
+    "development": 3
+   }
+  },
+  {
+   "id": "kon_02",
+   "owner": "KON",
+   "cityTile": 7198,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "kon_03",
+   "owner": "KON",
+   "cityTile": 7215,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "kon_04",
+   "owner": "KON",
+   "cityTile": 7237,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "kon_05",
+   "owner": "KON",
+   "cityTile": 7273,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "kon_06",
+   "owner": "KON",
+   "cityTile": 7286,
+   "population": 0,
+   "development": 0
+  },
+  {
+   "id": "kon_07",
+   "owner": "KON",
+   "cityTile": 7299,
+   "population": 0,
+   "development": 0
+  }
+ ],
+ "wars": [],
+ "alliances": [
+  [
+   "LAB",
+   "VAL",
+   "VER",
+   "LIT"
+  ],
+  [
+   "GRE",
+   "SOI",
+   "IST"
+  ]
+ ],
+ "relations": {
+  "LAB|FOR": -40,
+  "TNR|VAL": -30,
+  "TNR|LAB": -30,
+  "LAT|IST": -35,
+  "LAT|TAR": -20,
+  "TAR|SOI": -25,
+  "TAR|IST": -20,
+  "VER|TUG": -15,
+  "VER|TNR": -15,
+  "LAB|VAL": 60,
+  "GRE|SOI": 60,
+  "GRE|IST": 60,
+  "TOM|LAB": -25,
+  "TOM|LIT": -25,
+  "TOM|FOR": -25,
+  "TOM|VAL": -25,
+  "TOM|TNR": -25,
+  "TOM|VER": -25,
+  "TOM|TUG": -25,
+  "TOM|HOT": -25,
+  "TOM|FES": -25,
+  "TOM|GRE": -25,
+  "TOM|SOI": -25,
+  "TOM|TAR": -25,
+  "TOM|LAT": -25,
+  "TOM|IST": -25,
+  "TOM|SAN": -25,
+  "TOM|SAA": -25,
+  "TOM|OPA": -25,
+  "TOM|KON": -25
+ }
+}

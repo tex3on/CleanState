@@ -1,0 +1,60 @@
+[
+  {
+    "id": "era_1",
+    "index": 0,
+    "requiredTechsOfPreviousEra": 0,
+    "advanceMoney": 0
+  },
+  {
+    "id": "era_2",
+    "index": 1,
+    "requiredTechsOfPreviousEra": 3,
+    "advanceMoney": 300,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "era_3",
+    "index": 2,
+    "requiredTechsOfPreviousEra": 4,
+    "advanceMoney": 800,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "era_4",
+    "index": 3,
+    "requiredTechsOfPreviousEra": 3,
+    "advanceMoney": 1500,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "era_5",
+    "index": 4,
+    "requiredTechsOfPreviousEra": 2,
+    "advanceMoney": 3000,
+    "effects": [
+      {
+        "type": "add_modifier",
+        "key": "production_factor",
+        "value": 0.05
+      }
+    ]
+  }
+]
