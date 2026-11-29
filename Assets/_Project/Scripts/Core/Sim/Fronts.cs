@@ -340,6 +340,11 @@ namespace GS.Core
             var s = sim.State;
             var st = Divisions.StatsOf(sim, u);
             bool healthy = u.Supplied && u.Organization * 2 >= st.MaxOrganization && u.Strength * 2 >= st.MaxStrength;
+            // divisions of this owner already walking somewhere count as standing at their destination (see "hold" below and the retreat branch)
+            var arriving = new Dictionary<int, int>();
+            foreach (var o in s.Units)
+                if (o.Owner == u.Owner && o.Id != u.Id && o.Path.Count > 0) { int end = o.Path[o.Path.Count - 1]; int n; arriving.TryGetValue(end, out n); arriving[end] = n + 1; }
+
 
             if (dir.Mode == 1 && healthy && dir.TargetRegion >= 0)
             {
@@ -354,16 +359,24 @@ namespace GS.Core
             }
             if (!healthy && !(u.Supplied && dir.Mode == 0))
             {
-                var back = sim.Paths.FindNearest(u.Owner, u.Tile, t => s.Tiles[t].Controller == u.Owner && sim.Cache.IsSupplied(u.Owner, t) && !sim.Cache.BorderOf[f.Id].Contains(t), 14);
+                var back = sim.Paths.FindNearest(u.Owner, u.Tile, t =>
+                {
+                    if (s.Tiles[t].Controller != u.Owner || !sim.Cache.IsSupplied(u.Owner, t) || sim.Cache.BorderOf[f.Id].Contains(t)) return false;
+                    int coming; arriving.TryGetValue(t, out coming);
+                    return sim.Cache.UnitsAt(t).Count + coming < sim.StackSoft(t);   // room for one more (balance report P3: all wounded divisions retreated to the same hex)
+                }, 14);
                 if (back != null && back.Count > 0) { u.Path = back; u.MoveProgress = 0; return; }
             }
 
-            // hold: stand on the best free hex of the segment (fewest friends, best terrain, nearest)
+            // hold: stand on the best free hex of the segment (fewest friends, best terrain, nearest).
+            // Divisions already walking to a hex count as being there: otherwise every idle division of the tick picks the same
+            // "free" hex and the surplus waits at its full door for hundreds of days (balance report P3).
             if (dir.Tiles.Contains(u.Tile)) return;
             int bestTile = -1; long bestScore = long.MaxValue;
             foreach (int t in dir.Tiles)
             {
                 int friends = 0; foreach (var o in sim.Cache.UnitsAt(t)) if (o.Owner == u.Owner) friends++;
+                int coming; arriving.TryGetValue(t, out coming); friends += coming;
                 if (friends >= sim.StackSoft(t)) continue;
                 long score = friends * 10000L + sim.Graph.Distance(u.Tile, t) * 100L - sim.Db.Terrains[s.Tiles[t].Terrain].DefenseBonusFx / 20;
                 if (score < bestScore) { bestScore = score; bestTile = t; }

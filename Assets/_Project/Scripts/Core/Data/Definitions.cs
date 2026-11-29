@@ -240,6 +240,8 @@ namespace GS.Core
         public double BattleDamageScale = 0.08;
         public double OrgDamageMultiplier = 1.5;
         public int AiThinkIntervalDays = 7;
+        /// <summary>The AI never starts a war whose attacking side (itself + the allies that would join) is bigger than this: no dog-piling on one country.</summary>
+        public int AiMaxWarSide = 3;
         public double StartingStability = 0.6;
 
         // ---- divisions

@@ -22,6 +22,7 @@
   "battleDamageScale": 0.08,
   "orgDamageMultiplier": 1.5,
   "aiThinkIntervalDays": 7,
+  "aiMaxWarSide": 3,
   "startingStability": 0.6,
   "divisionMaxBattalions": 9,
   "divisionMaxSupport": 3,

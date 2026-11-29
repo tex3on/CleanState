@@ -25,7 +25,7 @@ public static class BalanceReport
     sealed class Agg
     {
         public string Tag;
-        public int Lost, LostInPeace, Disbanded, SpBuilt, WarsAttacked, WarsDefended;
+        public long StuckUnitDays; public int Lost, LostInPeace, Disbanded, SpBuilt, WarsAttacked, WarsDefended;
         public int ZeroIncomeStreak, ZeroIncomeMax, StuckUnits, StuckMax, NoSupplyDays, NoSupplyStreakMax;
         public int AtWarStreak;
         public int FirstDefeatDay = -1;
@@ -168,7 +168,7 @@ public static class BalanceReport
                     int stuck = d - unitSince[u.Id];
                     var a = r.A[u.Owner];
                     if (stuck > a.StuckMax) a.StuckMax = stuck;
-                    if (stuck > ThrStuckDays && unitStuck.Add(u.Id)) a.StuckUnits++;
+                    if (stuck > ThrStuckDays) { a.StuckUnitDays++; if (unitStuck.Add(u.Id)) a.StuckUnits++; }
                 }
             }
 
@@ -282,11 +282,11 @@ public static class BalanceReport
 
         sb.AppendLine("## Summary per seed");
         sb.AppendLine();
-        sb.AppendLine("| seed | first war (day) | wars/year | tiles changed hands/year | regions annexed/year | out of supply (all / at war) | eliminated | s per game year | flags |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| seed | first war (day) | wars/year | tiles changed hands/year | regions annexed/year | out of supply (all / at war) | stuck division-days (P3) | eliminated | s per game year | flags |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
         foreach (var r in results)
             sb.AppendLine("| " + r.Seed + " | " + (r.FirstWarDay < 0 ? "none" : "day " + r.FirstWarDay + ": " + r.FirstWar) + " | " + string.Join(" / ", r.WarsPerYear) + " | " + string.Join(" / ", r.TilesPerYear)
-                + " | " + string.Join(" / ", r.RegionsPerYear) + " | " + (r.SupplyOutShare * 100).ToString("0.0") + "% / " + (r.SupplyOutShareAtWar * 100).ToString("0.0") + "%"
+                + " | " + string.Join(" / ", r.RegionsPerYear) + " | " + (r.SupplyOutShare * 100).ToString("0.0") + "% / " + (r.SupplyOutShareAtWar * 100).ToString("0.0") + "%" + " | " + r.A.Sum(x => x.StuckUnitDays)
                 + " | " + (r.Defeated.Count == 0 ? "-" : string.Join("; ", r.Defeated)) + " | " + string.Join(" / ", r.MsPerYear.Select(m => (m / 1000.0).ToString("0.0"))) + " | " + r.Flags.Count + " |");
         sb.AppendLine();
         sb.AppendLine("Wars/year, tiles/year and s/year list years 1..N. 'Tiles changed hands' counts every controller change (also the reset after a white peace and annexation of whole regions).");

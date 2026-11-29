@@ -20,7 +20,7 @@ rules = {
  "populationPerWorkedTile":20000,"productionToIndustry":0.1,"recruitableFraction":0.02,"supplyRangeHexes":8,
  "outOfSupplyOrgLossPerDay":3.0,"outOfSupplyStrengthLossPerDay":0.5,"orgRecoveryPerDay":4.0,
  "strengthRecoveryPerDay":1.0,"stackSoftLimit":3,"stackHardLimit":6,"stackOrgLossPerDay":2.0,"declareWarPoliticalPower":50,"battleDamageScale":0.08,
- "orgDamageMultiplier":1.5,"aiThinkIntervalDays":7,"startingStability":0.6,
+ "orgDamageMultiplier":1.5,"aiThinkIntervalDays":7,"aiMaxWarSide":3,"startingStability":0.6,
  # divisions
  "divisionMaxBattalions":9,"divisionMaxSupport":3,"divisionCostFactor":0.12,
  # supply points (tile supply sources; replace the old supply_hub building)

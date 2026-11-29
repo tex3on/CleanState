@@ -60,6 +60,10 @@ namespace GS.Core
             sim.ExecuteNow(new SetLawCommand { CountryIndex = c.Index, Law = war ? "war_economy" : "partial_mobilization" });
             sim.ExecuteNow(new SetLawCommand { CountryIndex = c.Index, Law = war ? "extensive_conscription" : "limited_conscription" });
 
+            // at war the front comes first: supply points are bought before the building queue can spend the money
+            // (balance report P4: a border region stayed without a point for 35-56 days while the queue ate the budget)
+            if (war) ThinkSupplyPoints(sim, c);
+
             // construction: keep 3 items queued
             int guard = 0;
             while (c.Construction.Count < 3 && guard++ < 6)
@@ -69,8 +73,6 @@ namespace GS.Core
                 if (region < 0) break;
                 sim.ExecuteNow(new BuildCommand { CountryIndex = c.Index, Region = region, Building = building });
             }
-
-            if (war) ThinkSupplyPoints(sim, c);
 
             // army size target grows with territory, doubles at war
             int regions = 0; foreach (var r in s.Regions) if (r.Owner == c.Index) regions++;
@@ -85,14 +87,32 @@ namespace GS.Core
             }
 
             // peacetime: spread idle units to border hexes
+            // Only to border tiles that are inside the supply range (balance report P6: divisions starved to death on unsupplied border
+            // tiles in peacetime) and that still have room counting the divisions already walking there (P3: several divisions picked the
+            // same empty tile and the extra ones waited for it for hundreds of days).
             if (!sim.IsAtAnyWar(c.Index))
+            {
+                var reserved = new Dictionary<int, int>();
+                foreach (var u in s.Units)
+                    if (u.Owner == c.Index && u.Path.Count > 0) { int end = u.Path[u.Path.Count - 1]; int n; reserved.TryGetValue(end, out n); reserved[end] = n + 1; }
                 foreach (var u in s.Units)
                 {
                     if (u.Owner != c.Index || u.Path.Count > 0) continue;
-                    if (IsBorder(sim, c.Index, u.Tile)) continue;
-                    var path = sim.Paths.FindNearest(c.Index, u.Tile, t => s.Tiles[t].Controller == c.Index && IsBorder(sim, c.Index, t) && sim.Cache.UnitsAt(t).Count == 0, 25);
-                    if (path != null) u.Path = path;
+                    // stay when on a supplied border tile and within its soft stack limit (the divisions beyond the limit move on)
+                    if (IsBorder(sim, c.Index, u.Tile) && sim.Cache.IsSupplied(c.Index, u.Tile) && sim.Cache.UnitsAt(u.Tile).IndexOf(u) < sim.StackSoft(u.Tile)) continue;
+                    var path = sim.Paths.FindNearest(c.Index, u.Tile, t =>
+                    {
+                        if (s.Tiles[t].Controller != c.Index || !IsBorder(sim, c.Index, t) || !sim.Cache.IsSupplied(c.Index, t)) return false;
+                        int n; reserved.TryGetValue(t, out n);
+                        return sim.Cache.UnitsAt(t).Count + n < sim.StackSoft(t);
+                    }, 25);
+                    if (path != null && path.Count > 0)
+                    {
+                        u.Path = path;
+                        int end = path[path.Count - 1]; int n; reserved.TryGetValue(end, out n); reserved[end] = n + 1;
+                    }
                 }
+            }
         }
 
         /// <summary>At war: one supply point on the city tile of every own border region (a region with a tile next to an enemy-held tile), only while money >= 2 x cost.</summary>
@@ -208,6 +228,9 @@ namespace GS.Core
                 if (!s.Countries[n].Alive || sim.Allied(c.Index, n)) continue;
                 if (sim.Relation(c.Index, n) > -20) continue;
                 if (ArmyPower(sim, n) * 3 > myArmy * 2) continue; // need 1.5x
+                // no dog-piling (balance report P1): DeclareWar drags in every ally, so a 4-country bloc declaring on one country
+                // put 4 enemies on it at once, silently. The AI does not start a war whose attacking side is bigger than the cap.
+                if (AttackerSide(sim, c.Index, n) > sim.Db.Rules.AiMaxWarSide) continue;
                 if (!s.Rng.Chance(150)) continue;
                 sim.ExecuteNow(new DeclareWarCommand
                 {
@@ -219,6 +242,15 @@ namespace GS.Core
             }
             // relations slowly worsen with bigger neighbors (border tension) so wars can happen at all
             foreach (int n in neighbors) if (s.Rng.Chance(300)) sim.AddRelation(c.Index, n, -5);
+        }
+
+        /// <summary>Size of the attacking side if `attacker` declared war on `target`: itself plus every living ally (same rule as DeclareWarCommand).</summary>
+        public static int AttackerSide(Simulation sim, int attacker, int target)
+        {
+            var side = new HashSet<int> { attacker };
+            foreach (var al in sim.State.Alliances)
+                if (al.Contains(attacker)) foreach (int m in al) if (m != target && sim.State.Countries[m].Alive) side.Add(m);
+            return side.Count;
         }
 
         public static bool WouldAcceptPeace(Simulation sim, int country, int enemy)

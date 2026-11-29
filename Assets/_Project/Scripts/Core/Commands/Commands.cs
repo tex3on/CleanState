@@ -252,6 +252,10 @@ namespace GS.Core
             sim.Cache.FrontsDirty = true;
             sim.AddRelation(CountryIndex, Target, -50);
             sim.Emit(SimEventType.WarDeclared, CountryIndex, Target, Reason);
+            // Allies pulled into the war get their own event, so the UI can log it and auto-pause when the player is one of them or a target
+            // ("joined:<tag>" in the text; not a new war). Before this the player saw one declaration and then enemy armies from nowhere.
+            foreach (int m in war.Attackers) if (m != CountryIndex) sim.Emit(SimEventType.WarDeclared, m, Target, "joined:" + c.Tag);
+            foreach (int m in war.Defenders) if (m != Target) sim.Emit(SimEventType.WarDeclared, CountryIndex, m, "joined:" + sim.State.Countries[Target].Tag);
             sim.Debug("war#" + war.Id + " " + c.Tag + " -> " + sim.State.Countries[Target].Tag + " reason=" + (Reason ?? "unspecified")
                 + " | attackers " + TagList(sim, war.Attackers) + " | defenders " + TagList(sim, war.Defenders));
         }

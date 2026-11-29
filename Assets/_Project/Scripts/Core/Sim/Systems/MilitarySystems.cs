@@ -168,7 +168,9 @@ namespace GS.Core
 
                 int friendly = 0;
                 foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner || sim.Allied(o.Owner, u.Owner)) friendly++;
-                if (friendly >= sim.StackHard(next)) continue; // hard cap: wait for space (above the soft limit units may enter but lose organization)
+                // hard cap: wait for space (above the soft limit units may enter but lose organization). Exception: two full neighbouring hexes whose
+                // divisions want to swap places would wait for each other forever (balance report P3), so a mutual swap is let through.
+                if (friendly >= sim.StackHard(next) && !WantsToSwap(sim, u, next)) continue;
 
                 var st = Divisions.StatsOf(sim, u);
                 long need = Fx.Mul(st.DaysPerHex, Logistics.StepCost(sim, u.Tile, next));
@@ -186,6 +188,14 @@ namespace GS.Core
 
                 Logistics.Occupy(sim, u, next);
             }
+        }
+
+        /// <summary>True when a division of the same owner on `next` is itself about to step into u's hex (a head-on swap).</summary>
+        static bool WantsToSwap(Simulation sim, UnitState u, int next)
+        {
+            foreach (var o in sim.Cache.UnitsAt(next))
+                if (o.Owner == u.Owner && o.BattleId == 0 && o.Path.Count > 0 && o.Path[0] == u.Tile) return true;
+            return false;
         }
 
         public static bool HasEnemies(Simulation sim, int country, int tile)
