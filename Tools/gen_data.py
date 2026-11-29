@@ -25,7 +25,7 @@ rules = {
  "divisionMaxBattalions":9,"divisionMaxSupport":3,"divisionCostFactor":0.12,
  # supply points (tile supply sources; replace the old supply_hub building)
  "supplyPointCostMoney":120,"supplyPointBuildDays":20,"supplyPointMaxPerRegion":2,"supplyPointMaxPerCountry":20,
- "supplyPointBaseRange":4,"supplyPointRangePerDevelopment":1,"supplyPointMaxDevelopmentBonus":5,
+ "supplyPointBaseRange":4,"supplyPointRangePerDevelopment":1,"supplyPointMaxDevelopmentBonus":3,
  # development
  "devMoneyPerLevel":0.15,"devProductionPerLevel":0.05,"devPopGrowthPerLevel":0.10,"devStabilityPerLevel":0.02,
  "devTerrainPenaltyCutPerLevel":0.15,"devEasySupplyLevel":3,

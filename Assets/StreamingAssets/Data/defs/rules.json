@@ -33,7 +33,7 @@
   "supplyPointMaxPerCountry": 20,
   "supplyPointBaseRange": 4,
   "supplyPointRangePerDevelopment": 1,
-  "supplyPointMaxDevelopmentBonus": 5,
+  "supplyPointMaxDevelopmentBonus": 3,
   "devMoneyPerLevel": 0.15,
   "devProductionPerLevel": 0.05,
   "devPopGrowthPerLevel": 0.1,
