@@ -84,11 +84,21 @@ namespace GS.Core
         /// </summary>
         public static void Occupy(Simulation sim, UnitState u, int tile)
         {
+            int nu = OccupyResult(sim, u.Owner, tile);
+            if (nu >= 0) sim.SetController(tile, nu);
+        }
+
+        /// <summary>
+        /// What walking into `tile` changes: the new controller (>= 0), or -1 when nothing changes (own or allied land, a country we are not at war with,
+        /// the city hex of a big city before the siege decides, oblast and ring shielded by a held city). Shared by Occupy and the advance rule.
+        /// </summary>
+        public static int OccupyResult(Simulation sim, int owner, int tile)
+        {
             var s = sim.State;
             int ctrl = s.Tiles[tile].Controller;
-            if (ctrl == u.Owner) return;
-            if (ctrl >= 0 && !sim.AtWar(u.Owner, ctrl)) return;   // ally's land: nothing changes
-            if (ctrl < 0) { sim.SetController(tile, u.Owner); return; }
+            if (ctrl == owner) return -1;
+            if (ctrl >= 0 && !sim.AtWar(owner, ctrl)) return -1;   // ally's land: nothing changes
+            if (ctrl < 0) return owner;
 
             int ri = s.Tiles[tile].Region;
             if (ri >= 0)
@@ -96,11 +106,11 @@ namespace GS.Core
                 var r = s.Regions[ri];
                 if (r.BigCity && r.CityTile >= 0)
                 {
-                    if (tile == r.CityTile) return;                                   // siege decides
-                    if (s.Tiles[r.CityTile].Controller == ctrl) return;              // oblast/ring shielded by the held city
+                    if (tile == r.CityTile) return -1;                                   // siege decides
+                    if (s.Tiles[r.CityTile].Controller == ctrl) return -1;              // oblast/ring shielded by the held city
                 }
             }
-            sim.SetController(tile, LiberatorOr(sim, u.Owner, s.Tiles[tile].Owner));
+            return LiberatorOr(sim, owner, s.Tiles[tile].Owner);
         }
 
         static int LiberatorOr(Simulation sim, int unitOwner, int tileOwner)

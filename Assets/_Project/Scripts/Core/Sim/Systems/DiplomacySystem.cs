@@ -33,7 +33,7 @@ namespace GS.Core
                 if (w.Attackers.RemoveAll(x => !s.Countries[x].Alive) + w.Defenders.RemoveAll(x => !s.Countries[x].Alive) > 0) sim.Cache.FrontsDirty = true;
                 if (w.Attackers.Count == 0 || w.Defenders.Count == 0)
                 {
-                    s.Wars.RemoveAt(i);
+                    s.Wars.RemoveAt(i); sim.Cache.InvalidateNetwork();
                     sim.Emit(SimEventType.PeaceMade, w.Attackers.Count > 0 ? w.Attackers[0] : -1, w.Defenders.Count > 0 ? w.Defenders[0] : -1, "war_over");
                 }
             }
@@ -83,7 +83,7 @@ namespace GS.Core
                 // the two leave the war; if a side becomes empty the war ends
                 w.Attackers.Remove(aAtt ? a : b);
                 w.Defenders.Remove(aDef ? a : b);
-                sim.Cache.FrontsDirty = true;
+                sim.Cache.FrontsDirty = true; sim.Cache.InvalidateNetwork();
                 if (w.Attackers.Count == 0 || w.Defenders.Count == 0) s.Wars.RemoveAt(i);
             }
             for (int t = 0; t < s.Tiles.Length; t++)

@@ -350,7 +350,8 @@ namespace GS.Core
             {
                 var target = s.Regions[dir.TargetRegion];
                 int goalTile = target.BigCity ? target.CityTile : -1;
-                var path = sim.Paths.FindNearest(u.Owner, u.Tile, t =>
+                // Advance.LegalPath: never an order the advance rule would refuse (unconnected or too far ahead of the flanks); null = hold instead
+                var path = Advance.LegalPath(sim, u, t =>
                 {
                     if (s.Tiles[t].Controller != f.Enemy || s.Tiles[t].Region != dir.TargetRegion) return false;
                     return goalTile < 0 || t == goalTile;
@@ -359,7 +360,7 @@ namespace GS.Core
             }
             if (!healthy && !(u.Supplied && dir.Mode == 0))
             {
-                var back = sim.Paths.FindNearest(u.Owner, u.Tile, t =>
+                var back = Advance.SafePath(sim, u, t =>
                 {
                     if (s.Tiles[t].Controller != u.Owner || !sim.Cache.IsSupplied(u.Owner, t) || sim.Cache.BorderOf[f.Id].Contains(t)) return false;
                     int coming; arriving.TryGetValue(t, out coming);
@@ -383,6 +384,7 @@ namespace GS.Core
             }
             if (bestTile < 0) return;
             var p = sim.Paths.FindPath(u.Owner, u.Tile, bestTile, 8000);
+            if (p != null) { string advErr; p = Advance.LegalPrefix(sim, u.Owner, p, out advErr); }   // a shortcut over enemy ground the advance rule refuses is cut off
             if (p != null && p.Count > 0) { u.Path = p; u.MoveProgress = 0; }
         }
 

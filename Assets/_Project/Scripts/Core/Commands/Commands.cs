@@ -35,15 +35,32 @@ namespace GS.Core
             int own = 0, training = 0;
             foreach (int id in UnitIds) { UnitState tu; if (sim.Cache.UnitById.TryGetValue(id, out tu) && tu.Owner == CountryIndex) { own++; if (tu.TrainingDays > 0) training++; } }
             if (own > 0 && training == own) return "training";
-            if (sim.CanEnter(CountryIndex, TargetTile)) return null;
-            // closed target (foreign land, no war/alliance; water): the division walks to the border, so at least one must have a first step
+            bool open = sim.CanEnter(CountryIndex, TargetTile);
+            // Closed target (foreign land, no war/alliance; water): the division walks to the border, so at least one must have a first step.
+            // Open target: the path is cut at the first enemy tile the advance rule (Advance.cs) refuses to capture; at least one division must be able to take
+            // a step, otherwise the order fails with the reason (advance_not_adjacent / advance_not_connected / advance_too_deep).
+            bool anyPath = false; string advanceError = null;
             foreach (int id in UnitIds)
             {
                 UnitState u;
-                if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex) continue;
-                if (u.Tile == TargetTile || sim.Paths.FindPathToward(CountryIndex, u.Tile, TargetTile) != null) return null;
+                if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex || u.TrainingDays > 0) continue;
+                if (u.Tile == TargetTile) return null;
+                var path = PathFor(sim, u, open);
+                if (path == null) continue;
+                anyPath = true;
+                string err; var legal = Advance.LegalPrefix(sim, CountryIndex, path, out err);
+                if (legal.Count > 0) return null;
+                if (advanceError == null) advanceError = err;
             }
-            return "no_access";
+            if (anyPath) return advanceError ?? "no_access";
+            return open ? null : "no_access";
+        }
+
+        /// <summary>Enterable target: normal path (if unreachable by open ground, go as far as possible); closed target: stop before the border.</summary>
+        List<int> PathFor(Simulation sim, UnitState u, bool open)
+        {
+            var path = open ? sim.Paths.FindPath(CountryIndex, u.Tile, TargetTile) : null;
+            return path ?? sim.Paths.FindPathToward(CountryIndex, u.Tile, TargetTile);
         }
 
         public override void Execute(Simulation sim)
@@ -54,10 +71,10 @@ namespace GS.Core
                 UnitState u;
                 if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex) continue;
                 if (u.TrainingDays > 0) continue;
-                // enterable target: normal path (if unreachable by open ground, go as far as possible); closed target: stop before the border
-                var path = open ? sim.Paths.FindPath(CountryIndex, u.Tile, TargetTile) : null;
-                if (path == null) path = sim.Paths.FindPathToward(CountryIndex, u.Tile, TargetTile);
+                var path = PathFor(sim, u, open);
                 if (path == null) continue;
+                string advErr; path = Advance.LegalPrefix(sim, CountryIndex, path, out advErr);   // stops in front of the first refused capture
+                if (path.Count == 0 && advErr != null) continue;                                  // nothing allowed for this division: it keeps its old order
                 // leaving a battle you started cancels your part in it
                 if (u.BattleId != 0)
                 {

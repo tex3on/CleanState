@@ -35,6 +35,10 @@ rules = {
  "cityZoneDefenseBonus":0.35,"siegeBaseDays":4,"siegeDaysPerFort":2,"siegeDaysPerDevelopment":1,"siegePerDivisionPerDay":1.0,
  # fronts, fog
  "visionRange":2,"estimateError":0.3,"mainOpMinWidth":3,"mainOpMinEnemyDivisions":2,"mainOpAttackBonus":0.10,"frontRefreshDays":5,"frontOrderDays":3,
+ # contiguous advance + enclaves (front quality): an enemy tile is captured only next to the connected supply network and at most N tiles ahead of the flanks;
+ # a cut-off group of <= enclaveMaxTiles tiles, enclosed by one enemy and out of supply, flips to him after enclaveCollapseDays
+ "frontMaxSalientDepth":2,"frontFlankRadius":3,"enclaveMaxTiles":3,"enclaveCollapseDays":10,"enclaveSurrenderDays":10,"enclaveRetreatSteps":4,
+ "enclaveOrgLossPerDay":5.0,"enclaveStrengthLossPerDay":2.0,
  # combat channels
  "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15,
  # commanders (generated per country at start: base + 1 per N regions), training, reinforcement priority
@@ -287,6 +291,8 @@ ru.update({
  "err_not_your_tile":"Это не ваш тайл или он не под вашим контролем","err_already_has_point":"Здесь уже есть пункт снабжения",
  "err_region_limit":"В регионе достигнут лимит пунктов снабжения","err_country_limit":"Достигнут лимит пунктов снабжения страны",
  "err_no_supply_point":"Здесь нет пункта снабжения","err_no_access":"Граница закрыта: дивизия не может сделать ни шагу",
+ "err_advance_not_adjacent":"Туда нельзя наступать: рядом нет наших тайлов","err_advance_not_connected":"Туда нельзя наступать: наши соседние тайлы отрезаны от снабжения",
+ "err_advance_too_deep":"Туда нельзя наступать: фланги отстали, наступайте шире","ui_enclave_collapsed":"Окружённый очаг пал",
 })
 # commanders, training, reinforcement (English first, then Russian; same keys in both)
 CMD_EN = {
@@ -558,6 +564,8 @@ en = {
  "err_not_your_tile":"This tile is not yours or not under your control","err_already_has_point":"A supply point is already here",
  "err_region_limit":"Supply point limit of the region reached","err_country_limit":"Supply point limit of the country reached",
  "err_no_supply_point":"No supply point here","err_no_access":"Closed border: the division cannot take a single step",
+ "err_advance_not_adjacent":"Cannot advance there: none of our tiles touches it","err_advance_not_connected":"Cannot advance there: our tiles next to it are cut off from supply",
+ "err_advance_too_deep":"Cannot advance there: our flanks are too far behind, advance on a wider front","ui_enclave_collapsed":"Cut-off pocket collapsed",
 }
 en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpower","ui_science":"Science/day","ui_stability":"Stability","ui_era":"Era",
  "ui_construction":"Construction/day","ui_military":"Mil. production/day","ui_food":"Food","ui_paused":"PAUSED","ui_speed":"Speed",

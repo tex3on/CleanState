@@ -250,6 +250,9 @@ namespace GS.Core
             check(rl.SupplyPointCostMoney >= 0 && rl.SupplyPointBuildDays >= 0, "rules: supply point cost/days must be >= 0");
             check(rl.SupplyPointMaxPerRegion >= 1 && rl.SupplyPointMaxPerCountry >= 1, "rules: supply point limits must be >= 1");
             check(rl.AiMaxWarSide >= 1, "rules: aiMaxWarSide must be >= 1");
+            check(rl.FrontMaxSalientDepth >= 1 && rl.FrontFlankRadius >= 1, "rules: frontMaxSalientDepth and frontFlankRadius must be >= 1");
+            check(rl.EnclaveMaxTiles >= 1 && rl.EnclaveCollapseDays >= 1 && rl.EnclaveSurrenderDays >= 1 && rl.EnclaveRetreatSteps >= 0, "rules: enclave limits invalid");
+            check(rl.EnclaveOrgLossPerDay >= 0 && rl.EnclaveStrengthLossPerDay >= 0, "rules: enclave losses must be >= 0");
             check(rl.SupplyPointBaseRange >= 0 && rl.SupplyPointRangePerDevelopment >= 0 && rl.SupplyPointMaxDevelopmentBonus >= 0, "rules: supply point ranges must be >= 0");
             check(rl.CommanderBaseCount >= 0 && rl.CommanderRegionsPerExtra >= 1, "rules: commander count rules invalid");
             check(rl.CommanderMaxLevel >= 1 && rl.CommanderXpLevels != null && rl.CommanderXpLevels.Count >= rl.CommanderMaxLevel - 1, "rules: commanderXpLevels needs one entry per level above 1");

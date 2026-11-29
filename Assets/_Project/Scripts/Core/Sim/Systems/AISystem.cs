@@ -220,7 +220,7 @@ namespace GS.Core
                 if (healthy)
                 {
                     // attack: nearest hex controlled by an enemy (prefer region cities: they decide capitulation)
-                    path = sim.Paths.FindNearest(c.Index, u.Tile, t =>
+                    path = Advance.LegalPath(sim, u, t =>
                     {
                         int ctrl = s.Tiles[t].Controller;
                         if (ctrl < 0 || !sim.AtWar(c.Index, ctrl)) return false;
@@ -231,7 +231,7 @@ namespace GS.Core
                 else
                 {
                     // recover: step back to the nearest supplied own hex without enemies around
-                    path = sim.Paths.FindNearest(c.Index, u.Tile, t => s.Tiles[t].Controller == c.Index && sim.Cache.IsSupplied(c.Index, t) && !IsBorder(sim, c.Index, t), 12);
+                    path = Advance.SafePath(sim, u, t => s.Tiles[t].Controller == c.Index && sim.Cache.IsSupplied(c.Index, t) && !IsBorder(sim, c.Index, t), 12);
                 }
                 if (path != null && path.Count > 0) u.Path = path;
             }

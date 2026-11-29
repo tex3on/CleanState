@@ -260,6 +260,7 @@ public static class FoundationTest {
     Check(err == null && edge.Path.Count > 0, "orders onto own land work as before: " + err);
 
     fails += CommanderTests.Run(db, sc, map);
+    fails += FrontRulesTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

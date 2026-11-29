@@ -323,6 +323,13 @@ namespace GS.Game
                         mapDirty = true;
                         if (e.Country == me) AddLog(Loc.T("ui_supply_point_" + e.Text) + ": " + RegionIdOfTile(e.Other));
                         break;
+                    case SimEventType.Message:   // "enclave:<loser>" = a cut-off pocket collapsed (EnclaveSystem); Country = the side that took it, Other = a tile of it
+                        if (e.Text != null && e.Text.StartsWith("enclave:"))
+                        {
+                            mapDirty = true;
+                            int loser; if (int.TryParse(e.Text.Substring(8), out loser) && (loser == me || e.Country == me)) AddLog(Loc.T("ui_enclave_collapsed") + ": " + RegionIdOfTile(e.Other));
+                        }
+                        break;
                     case SimEventType.BuildingCompleted: if (e.Country == me) AddLog(Loc.T("ui_built") + ": " + Loc.T(e.Text)); break;
                     case SimEventType.EraAdvanced: if (e.Country == me) AddLog(Loc.T("ui_era") + ": " + Loc.T(e.Text)); break;
                 }
@@ -349,7 +356,7 @@ namespace GS.Game
             if (err != null)
             {
                 Hud.Toast(Loc.T("err_" + err));
-                if (err == "no_access") AddLog(Loc.T("err_no_access"));   // a closed border is worth a line in the log, not just a toast
+                if (err == "no_access" || err.StartsWith("advance_")) AddLog(Loc.T("err_" + err));   // a closed border or a refused advance is worth a line in the log, not just a toast
                 return false;
             }
             mapDirty = true;

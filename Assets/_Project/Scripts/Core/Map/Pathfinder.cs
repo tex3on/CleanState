@@ -130,6 +130,31 @@ namespace GS.Core
             return null;
         }
 
+        /// <summary>Like FindNearest, but a tile is only walked over when `passable(tile)` holds or the tile itself matches (the goal may be a tile that is not passable otherwise).</summary>
+        public List<int> FindNearestWhere(int country, int start, System.Func<int, bool> match, int maxSteps, System.Func<int, bool> passable)
+        {
+            var grid = sim.Graph;
+            Ensure(grid.Count);
+            currentStamp++;
+            var queue = new Queue<int>();
+            queue.Enqueue(start); stamp[start] = currentStamp; parent[start] = -1; gCost[start] = 0;
+            while (queue.Count > 0)
+            {
+                int cur = queue.Dequeue();
+                if (cur != start && match(cur)) return Build(cur);
+                if (gCost[cur] >= maxSteps) continue;
+                for (int d = 0; d < TileGraph.MaxDegree; d++)
+                {
+                    int nb = grid.Neighbor(cur, d);
+                    if (nb < 0 || stamp[nb] == currentStamp || !sim.CanEnter(country, nb)) continue;
+                    if (!passable(nb) && !match(nb)) continue;
+                    stamp[nb] = currentStamp; parent[nb] = cur; gCost[nb] = gCost[cur] + 1;
+                    queue.Enqueue(nb);
+                }
+            }
+            return null;
+        }
+
         sealed class MinHeap
         {
             readonly List<int> items = new List<int>();

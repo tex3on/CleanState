@@ -171,6 +171,10 @@ namespace GS.Core
                 // enemy units in the next hex -> attack instead of moving
                 if (HasEnemies(sim, u.Owner, next)) { CombatSystem.StartOrJoin(sim, u, next); continue; }
 
+                // advance rule (Advance.cs): an enemy tile is only captured next to the connected own network and not too far ahead of the flanks.
+                // A refused step ends the order; the division stands and the next order (front system, player) is judged again.
+                if (Advance.CanCapture(sim, u.Owner, next) != null) { u.Path.Clear(); u.MoveProgress = 0; continue; }
+
                 int friendly = 0;
                 foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner || sim.Allied(o.Owner, u.Owner)) friendly++;
                 // hard cap: wait for space (above the soft limit units may enter but lose organization). Exception: two full neighbouring hexes whose

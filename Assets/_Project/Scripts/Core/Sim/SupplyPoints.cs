@@ -12,7 +12,7 @@ namespace GS.Core
             foreach (var sp in sim.State.SupplyPoints)
             {
                 if (sp.DaysLeft <= 0) continue;
-                if (--sp.DaysLeft == 0) sim.Emit(SimEventType.SupplyPointBuilt, sp.Owner, sp.Tile, null);
+                if (--sp.DaysLeft == 0) { sim.Emit(SimEventType.SupplyPointBuilt, sp.Owner, sp.Tile, null); sim.Cache.InvalidateNetwork(); }
             }
         }
 

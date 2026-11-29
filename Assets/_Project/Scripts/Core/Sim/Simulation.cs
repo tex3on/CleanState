@@ -67,6 +67,7 @@ namespace GS.Core
             systems.Add(new MovementSystem());
             systems.Add(new CombatSystem());
             systems.Add(new SiegeSystem());
+            systems.Add(new EnclaveSystem());         // after combat and siege: tiles have changed hands for today
             systems.Add(new DiplomacySystem());
             systems.Add(new FrontSystem());
             systems.Add(new AISystem());
@@ -82,8 +83,9 @@ namespace GS.Core
         /// <summary>Runs a command right now (used by UI for instant feedback while paused). Returns error text or null.</summary>
         public string ExecuteNow(ICommand cmd)
         {
+            Cache.InvalidateNetwork();
             string err = cmd.Validate(this);
-            if (err == null) cmd.Execute(this);
+            if (err == null) { cmd.Execute(this); Cache.InvalidateNetwork(); }
             return err;
         }
 
@@ -91,11 +93,12 @@ namespace GS.Core
         {
             Events.Clear();
             CommandErrors.Clear();
+            Cache.InvalidateNetwork();
             for (int i = 0; i < pending.Count; i++)
             {
                 var cmd = pending[i];
                 string err = cmd.Validate(this);
-                if (err == null) cmd.Execute(this);
+                if (err == null) { cmd.Execute(this); Cache.InvalidateNetwork(); }
                 else CommandErrors.Add(cmd.GetType().Name + ": " + err);
             }
             pending.Clear();
@@ -165,6 +168,7 @@ namespace GS.Core
         {
             if (State.Tiles[tile].Controller == country) return;
             State.Tiles[tile].Controller = country;
+            Cache.InvalidateNetwork();
             Cache.FrontsDirty = true;   // war borders moved
             Emit(SimEventType.TileControllerChanged, country, tile, null);
             int region = State.Tiles[tile].Region;
@@ -178,6 +182,7 @@ namespace GS.Core
         public void RemoveSupplyPoint(SupplyPointState sp, string reason)
         {
             Cache.RemoveSupplyPoint(sp);
+            Cache.InvalidateNetwork();
             State.SupplyPoints.Remove(sp);
             Emit(SimEventType.SupplyPointDestroyed, sp.Owner, sp.Tile, reason);
         }
@@ -245,7 +250,53 @@ namespace GS.Core
         public readonly Dictionary<int, HashSet<int>> BorderOf = new Dictionary<int, HashSet<int>>();
         public bool FrontsDirty = true;
 
+        // supply network of every country, see Advance (derived, rebuilt lazily when NetVersion moved; never saved)
+        public int NetVersion = 1;
+        int[] netBuilt; short[] netPen, netFront; bool[] warMatrix; int warBuilt;
+        readonly List<int> scratchQueue = new List<int>(), scratchDepth = new List<int>(); int[] scratchMark; int scratchStamp;
+        public List<int> ScratchQueue { get { return scratchQueue; } }
+        public List<int> ScratchDepth { get { return scratchDepth; } }
+
         public SimCache(Simulation sim) { this.sim = sim; }
+
+        /// <summary>Anything that can change a supply network (a controller, a supply point, a war, an alliance) calls this; Tick and every command call it too.</summary>
+        public void InvalidateNetwork() { NetVersion++; }
+
+        void EnsureNet(int country)
+        {
+            int n = sim.State.Tiles.Length, nc = sim.State.Countries.Count;
+            if (netBuilt == null || netBuilt.Length != nc || netPen.Length != nc * n) { netBuilt = new int[nc]; netPen = new short[nc * n]; netFront = new short[nc * n]; }
+            if (netBuilt[country] == NetVersion) return;
+            netBuilt[country] = NetVersion;
+            Advance.BuildNetwork(sim, country, netPen, netFront);
+        }
+
+        /// <summary>Depth of the tile in the country's supply network (0 = own land, 1 = first captured tile ...), -1 when the tile is not connected to a supply source.</summary>
+        public int NetPen(int country, int tile) { EnsureNet(country); return netPen[country * sim.State.Tiles.Length + tile]; }
+        /// <summary>Depth of a network tile that touches a capturable enemy tile (a front tile), else -1.</summary>
+        public int FrontPen(int country, int tile) { EnsureNet(country); return netFront[country * sim.State.Tiles.Length + tile]; }
+        public bool InNetwork(int country, int tile) { return NetPen(country, tile) >= 0; }
+
+        /// <summary>At war, as a lookup table that is rebuilt only when NetVersion moved (cheap inside the network and advance code).</summary>
+        public bool AtWarFast(int a, int b)
+        {
+            int nc = sim.State.Countries.Count;
+            if (a < 0 || b < 0 || a == b || a >= nc || b >= nc) return false;
+            if (warMatrix == null || warMatrix.Length != nc * nc || warBuilt != NetVersion)
+            {
+                warMatrix = new bool[nc * nc]; warBuilt = NetVersion;
+                foreach (var w in sim.State.Wars) foreach (int x in w.Attackers) foreach (int y in w.Defenders) { warMatrix[x * nc + y] = true; warMatrix[y * nc + x] = true; }
+            }
+            return warMatrix[a * nc + b];
+        }
+
+        public int BeginScratch()
+        {
+            if (scratchMark == null || scratchMark.Length != sim.State.Tiles.Length) { scratchMark = new int[sim.State.Tiles.Length]; scratchStamp = 0; }
+            return ++scratchStamp;
+        }
+        /// <summary>True the first time a tile is marked with this stamp.</summary>
+        public bool Mark(int tile, int stamp) { if (scratchMark[tile] == stamp) return false; scratchMark[tile] = stamp; return true; }
 
         public void Rebuild()
         {
@@ -260,6 +311,7 @@ namespace GS.Core
             foreach (var sp in s.SupplyPoints) supplyPointByTile[sp.Tile] = sp;
             InvalidateStats();
             FrontsDirty = true;
+            NetVersion++;
         }
 
         /// <summary>Supply point standing on a tile (finished or under construction), or null.</summary>

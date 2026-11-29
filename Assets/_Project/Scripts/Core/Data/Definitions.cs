@@ -313,6 +313,18 @@ namespace GS.Core
         public double MainOpAttackBonus = 0.10;
         public int FrontRefreshDays = 5;
         public int FrontOrderDays = 3;
+        // contiguous advance: an enemy tile may only be captured next to a tile of the country's connected supply network, and at most this many tiles
+        // deeper than the least advanced front tile around it (so a spearhead cannot outrun its flanks)
+        public int FrontMaxSalientDepth = 2;
+        public int FrontFlankRadius = 3;                // "around it" = within this many tile steps
+        // enclaves: a cut-off group of at most EnclaveMaxTiles tiles, fully enclosed by one enemy, flips to him after EnclaveCollapseDays; divisions inside break out
+        // (a clear route of at most EnclaveRetreatSteps steps to a connected own tile) or starve and surrender after EnclaveSurrenderDays
+        public int EnclaveMaxTiles = 3;
+        public int EnclaveCollapseDays = 10;
+        public int EnclaveSurrenderDays = 10;
+        public int EnclaveRetreatSteps = 4;
+        public double EnclaveOrgLossPerDay = 5.0;
+        public double EnclaveStrengthLossPerDay = 2.0;
 
         // ---- combat channels
         public double TrenchPerDay = 0.004;       // defense bonus gained per day standing still (fraction)

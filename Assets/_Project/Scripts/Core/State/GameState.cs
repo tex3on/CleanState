@@ -11,8 +11,8 @@ namespace GS.Core
 
     public sealed class GameState
     {
-        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 2;
+        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions). SaveSystem rejects other versions with a clear error.</summary>
+        public const int CurrentVersion = 3;
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -37,6 +37,8 @@ namespace GS.Core
         /// <summary>Tile supply points (built by command). Order = ascending Id. Derived lookups (tile -> point) live in SimCache.</summary>
         public List<SupplyPointState> SupplyPoints = new List<SupplyPointState>();
         public int NextSupplyPointId = 1;
+        /// <summary>Cut-off groups waiting to collapse (see EnclaveSystem). Sparse, ascending by Tile; tiles that stop qualifying are dropped the same day.</summary>
+        public List<EnclaveTimer> EnclaveTimers = new List<EnclaveTimer>();
         /// <summary>Key "a|b" with a &lt; b (country indexes) -> relation -100..100.</summary>
         public Dictionary<string, int> Relations = new Dictionary<string, int>();
         public List<List<int>> Alliances = new List<List<int>>();
@@ -79,6 +81,9 @@ namespace GS.Core
         /// <summary>Development level 0..5 (= number of "development" buildings).</summary>
         public int Development { get { int n; return Buildings.TryGetValue("development", out n) ? (n > 5 ? 5 : n) : 0; } }
     }
+
+    /// <summary>A tile that belongs to a small cut-off group of its controller; Days = consecutive days it has qualified.</summary>
+    public sealed class EnclaveTimer { public int Tile; public int Days; }
 
     /// <summary>A supply source on one tile. Works only when finished (DaysLeft == 0) and the tile is controlled by Owner.</summary>
     public sealed class SupplyPointState
@@ -233,6 +238,7 @@ namespace GS.Core
         public long Trench;           // 0..Rules.TrenchMax (Fx fraction), grows while standing still
         public int TrainingDays;      // days of training left, 0 = not training (a training division cannot move)
         public bool Reinforce;        // priority: extra strength recovery paid from the manpower pool
+        public int CutOffDays;        // days this division has stood on enemy-held ground cut off from its supply network after an enclave collapsed, 0 = not cut off
     }
 
     public sealed class WarState

@@ -22,8 +22,8 @@ public static class FrontQualityReport
     sealed class M
     {
         public string Group, Label; public int Days; public int WarDays;
-        public int PocketAppear, Pocket1Appear, PocketMaxLife, PocketOwnLand, PocketTaken, PocketMixed; public long PocketDays, PocketTileDays;
-        public long IsoOwnDays, IsoForeignDays, UnitDaysAll, UnitDaysWar; public int IsoDivisions, IsoMaxStreak;
+        public int PocketAppear, Pocket1Appear, PocketMaxLife, PocketOwnLand, PocketTaken, PocketMixed; public int LongTooBig, LongCity, LongSource, LongOther; public List<string> LongOtherWho = new List<string>(); public string IsoWho = "", PocketWho = ""; public long PocketDays, PocketTileDays;
+        public long IsoOwnDays, IsoOwnBigDays, IsoForeignDays, IsoSiegeDays, UnitDaysAll, UnitDaysWar; public int IsoDivisions, IsoMaxStreak;
         public long FrontDays, FrontPieces, FrontMultiDays; public int FrontMaxPieces;
         public int TileChanges, UnitsLost, Rejected, Wars; public string Note = "";
         public double Months { get { return Days / 30.4; } }
@@ -251,9 +251,48 @@ public static class FrontQualityReport
             }
             foreach (int x in comp) { curStart[x] = start; curCtrl[x] = c; }
             m.PocketDays++; m.PocketTileDays += comp.Count;
-            if (day - start + 1 > m.PocketMaxLife) m.PocketMaxLife = day - start + 1;
+            if (day - start + 1 == 15) ClassifyOld(sim, m, comp, c);
+            if (day - start + 1 > m.PocketMaxLife) { m.PocketMaxLife = day - start + 1; m.PocketWho = DescribePocket(sim, comp, c, enemy); }
         }
         tr.PrevStart = curStart; tr.PrevCtrl = curCtrl;
+    }
+
+    static string DescribePocket(Simulation sim, List<int> comp, int c, int enemy)
+    {
+        var s = sim.State; var cs = s.Countries[c];
+        var what = new List<string>();
+        foreach (int x in comp)
+        {
+            int ri = s.Tiles[x].Region;
+            if (ri >= 0 && s.Regions[ri].BigCity && s.Regions[ri].CityTile == x) what.Add("big-city hex");
+            if (ri >= 0 && s.Regions[ri].CityTile == x) what.Add(cs.CapitalRegion == ri ? "capital city" : "city");
+            foreach (var sp in s.SupplyPoints) if (sp.Tile == x) what.Add("supply point" + (sp.DaysLeft > 0 ? " (building)" : ""));
+        }
+        int units = 0; foreach (int x in comp) units += sim.Cache.UnitsAt(x).Count;
+        return cs.Tag + " " + comp.Count + " tile(s) enclosed by " + s.Countries[enemy].Tag + ", " + (what.Count == 0 ? "nothing special on it" : string.Join(", ", what)) + ", inNetwork=" + sim.Cache.InNetwork(c, comp[0]) + ", divisions=" + units + ", day " + s.Tick;
+    }
+
+    // A pocket that is still there after 14 days should have collapsed (EnclaveSystem): say why it did not (only meaningful once the enclave rule exists).
+    static void ClassifyOld(Simulation sim, M m, List<int> comp, int c)
+    {
+        var s = sim.State;
+        if (comp.Count > sim.Db.Rules.EnclaveMaxTiles) { m.LongTooBig++; return; }
+        foreach (int x in comp)
+        {
+            int ri = s.Tiles[x].Region;
+            if (ri >= 0 && s.Regions[ri].BigCity && s.Regions[ri].CityTile == x) { m.LongCity++; return; }
+        }
+        var cs = s.Countries[c];
+        if (cs.CapitalRegion >= 0 && comp.Contains(s.Regions[cs.CapitalRegion].CityTile)) { m.LongSource++; return; }
+        foreach (var sp in s.SupplyPoints) if (sp.Owner == c && sp.DaysLeft <= 0 && comp.Contains(sp.Tile)) { m.LongSource++; return; }
+        m.LongOther++;
+        if (m.LongOtherWho.Count < 3)
+        {
+            var en = new List<string>(); foreach (int x in comp) for (int d = 0; d < TileGraph.MaxDegree; d++) { int nb = sim.Graph.Neighbor(x, d); if (nb >= 0 && !comp.Contains(nb)) { int o = s.Tiles[nb].Controller; string t = o >= 0 ? s.Countries[o].Tag : "-"; if (!en.Contains(t)) en.Add(t); } }
+            bool anySource = cs.CapitalRegion >= 0 && s.Tiles[s.Regions[cs.CapitalRegion].CityTile].Controller == c;
+            foreach (var sp in s.SupplyPoints) if (sp.Owner == c && sp.DaysLeft <= 0 && s.Tiles[sp.Tile].Controller == c) anySource = true;
+            m.LongOtherWho.Add(cs.Tag + " tiles " + string.Join(",", comp) + " surrounded by " + string.Join("+", en) + ", inNetwork=" + sim.Cache.InNetwork(c, comp[0]) + ", countryHasSource=" + anySource + ", day " + s.Tick + ", timers=" + string.Join(",", comp.Select(x => { var tt = s.EnclaveTimers.FirstOrDefault(e => e.Tile == x); return tt == null ? "none" : tt.Days.ToString(); })) + ", units=" + comp.Sum(x => sim.Cache.UnitsAt(x).Count) + ", owners=" + string.Join(",", comp.Select(x => s.Tiles[x].Owner)) + ", regionsBig=" + string.Join(",", comp.Select(x => s.Tiles[x].Region >= 0 && s.Regions[s.Tiles[x].Region].BigCity)));
+        }
     }
 
     // Isolated divisions (countries at war only): the division's tile is not reachable from the country's supply sources (capital city tile
@@ -294,14 +333,50 @@ public static class FrontQualityReport
             {
                 if (u.Owner != ci || tr.Conn[u.Tile] == tr.ConnStamp) continue;
                 int o = s.Tiles[u.Tile].Controller;
-                if (o == ci || (o >= 0 && ally[ci, o])) m.IsoOwnDays++; else m.IsoForeignDays++;
+                if (o == ci || (o >= 0 && ally[ci, o]))
+                {
+                    m.IsoOwnDays++;
+                    if (GroupBigger(sim, u.Tile, ci, sim.Db.Rules.EnclaveMaxTiles)) m.IsoOwnBigDays++;   // a cut-off group the enclave rule does not cover
+                }
+                else if (InBigCityRegion(sim, u.Tile, o)) m.IsoSiegeDays++;   // walking around a big city: the big-city rule lets divisions stand there
+                else m.IsoForeignDays++;
                 todayIso.Add(u.Id);
                 int k; tr.IsoStreak.TryGetValue(u.Id, out k); tr.IsoStreak[u.Id] = ++k;
-                if (k > m.IsoMaxStreak) m.IsoMaxStreak = k;
+                if (k > m.IsoMaxStreak) { m.IsoMaxStreak = k; m.IsoWho = Describe(sim, u, o); }
                 if (tr.IsoEver.Add(u.Id)) m.IsoDivisions++;
             }
         }
         foreach (int id in tr.IsoStreak.Keys.ToList()) if (!todayIso.Contains(id)) tr.IsoStreak.Remove(id);
+    }
+
+    static bool GroupBigger(Simulation sim, int tile, int ctrl, int limit)
+    {
+        var s = sim.State; var seen = new HashSet<int> { tile }; var q = new List<int> { tile };
+        for (int i = 0; i < q.Count; i++)
+            for (int d = 0; d < TileGraph.MaxDegree; d++)
+            {
+                int nb = sim.Graph.Neighbor(q[i], d);
+                if (nb < 0 || s.Tiles[nb].Controller != ctrl || !seen.Add(nb)) continue;
+                q.Add(nb); if (q.Count > limit) return true;
+            }
+        return false;
+    }
+
+    // the city hex of a big city, or a tile of its region shielded by the city holder (the big-city rule: not captured while the city holds)
+    static bool InBigCityRegion(Simulation sim, int tile, int ctrl)
+    {
+        var s = sim.State; int ri = s.Tiles[tile].Region;
+        if (ri < 0 || !s.Regions[ri].BigCity || s.Regions[ri].CityTile < 0) return false;
+        return tile == s.Regions[ri].CityTile || s.Tiles[s.Regions[ri].CityTile].Controller == ctrl;
+    }
+
+    static string Describe(Simulation sim, UnitState u, int ctrl)
+    {
+        var s = sim.State; int ri = s.Tiles[u.Tile].Region;
+        string region = ri >= 0 ? s.Regions[ri].Id + (s.Regions[ri].BigCity ? (s.Regions[ri].CityTile == u.Tile ? " big-city hex" : " big-city region") : "") : "-";
+        int owner = s.Tiles[u.Tile].Owner;
+        return s.Countries[u.Owner].Tag + " div#" + u.Id + " on tile " + u.Tile + " (region " + region + ", owner " + (owner >= 0 ? s.Countries[owner].Tag : "-") + ", held by " + (ctrl >= 0 ? s.Countries[ctrl].Tag : "-")
+            + "), day " + s.Tick + ", supplied=" + u.Supplied + ", order=" + u.Path.Count + ", battle=" + (u.BattleId != 0) + ", cutOffDays=" + u.CutOffDays;
     }
 
     // ------------------------------------------------------------------------------------------------ aggregation
@@ -322,12 +397,19 @@ public static class FrontQualityReport
             d["pocketDaysPerGame"] = l.Sum(r => (double)r.PocketDays) / games;
             d["pocketsPerDay"] = l.Sum(r => (double)r.PocketDays) / days;
             d["pocketMaxLife"] = l.Max(r => r.PocketMaxLife);
+            d["longTooBig"] = l.Sum(r => (double)r.LongTooBig) / months;
+            d["longCity"] = l.Sum(r => (double)r.LongCity) / months;
+            d["longSource"] = l.Sum(r => (double)r.LongSource) / months;
+            d["longOther"] = l.Sum(r => (double)r.LongOther) / months;
             d["isoOwnDaysPerGame"] = l.Sum(r => (double)r.IsoOwnDays) / games;
             d["isoForeignDaysPerGame"] = l.Sum(r => (double)r.IsoForeignDays) / games;
+            d["isoOwnBigDaysPerGame"] = l.Sum(r => (double)r.IsoOwnBigDays) / games;
+            d["isoSiegeDaysPerGame"] = l.Sum(r => (double)r.IsoSiegeDays) / games;
+            d["isoForeignAllPerGame"] = l.Sum(r => (double)(r.IsoForeignDays + r.IsoSiegeDays)) / games;   // what the baseline called "on a tile held by someone else"
             d["isoDivisionsPerGame"] = l.Sum(r => (double)r.IsoDivisions) / games;
             d["isoMaxStreak"] = l.Max(r => r.IsoMaxStreak);
             double uw = l.Sum(r => (double)r.UnitDaysWar);
-            d["isoShareOfWarUnitDays"] = uw == 0 ? 0 : l.Sum(r => (double)(r.IsoOwnDays + r.IsoForeignDays)) / uw;
+            d["isoShareOfWarUnitDays"] = uw == 0 ? 0 : l.Sum(r => (double)(r.IsoOwnDays + r.IsoForeignDays + r.IsoSiegeDays)) / uw;
             double fd = l.Sum(r => (double)r.FrontDays);
             d["frontPiecesMean"] = fd == 0 ? 0 : l.Sum(r => (double)r.FrontPieces) / fd;
             d["frontMultiShare"] = fd == 0 ? 0 : l.Sum(r => (double)r.FrontMultiDays) / fd;
@@ -346,8 +428,12 @@ public static class FrontQualityReport
         new[] { "pocketAppearPerMonth", "pockets appearing per game-month" }, new[] { "pocket1AppearPerMonth", "  of them single-tile" }, new[] { "pocketOwnLandPerMonth", "  of them made only of the pocket holder's own land (cut off by an enemy advance)" },
         new[] { "pocketTakenPerMonth", "  of them made only of captured enemy tiles (a salient tip cut off)" }, new[] { "pocketMixedPerMonth", "  of them mixed" },
         new[] { "pocketsPerDay", "pockets present on an average day" }, new[] { "pocketMaxLife", "longest pocket lifetime (days)" },
+        new[] { "longTooBig", "pockets still there after 14 days per game-month, by reason: bigger than enclaveMaxTiles" }, new[] { "longCity", "  contains a big-city hex (sieges decide)" },
+        new[] { "longSource", "  contains a supply source (capital, finished supply point)" }, new[] { "longOther", "  other (the enclave rule should have taken them)" },
         new[] { "isoOwnDaysPerGame", "isolated division-days per game: on an own tile that is cut off" },
-        new[] { "isoForeignDaysPerGame", "isolated division-days per game: on a tile held by someone else" },
+        new[] { "isoOwnBigDaysPerGame", "  of them in a cut-off group bigger than enclaveMaxTiles (no rule covers these)" },
+        new[] { "isoForeignDaysPerGame", "isolated division-days per game: on enemy-held ground outside big-city regions (a column that outran its supply)" },
+        new[] { "isoForeignAllPerGame", "isolated division-days per game: on any tile held by someone else (the two above together)" }, new[] { "isoSiegeDaysPerGame", "isolated division-days per game: in a big-city region or on its city hex (sieges; allowed by the big-city rule)" },
         new[] { "isoDivisionsPerGame", "distinct isolated divisions per game" }, new[] { "isoMaxStreak", "longest isolation of one division (days)" },
         new[] { "isoShareOfWarUnitDays", "isolated share of division-days at war" },
         new[] { "frontPiecesMean", "mean pieces of the own border line per front" }, new[] { "frontMultiShare", "share of front-days with more than one piece" },
@@ -376,7 +462,7 @@ public static class FrontQualityReport
         sb.AppendLine("## What is measured (everything is sampled once per game day, with the tool's own flood fills, so numbers are comparable across rule changes)");
         sb.AppendLine();
         sb.AppendLine("- **Pocket**: a connected same-controller component of at most " + PocketMaxTiles + " tiles whose every land neighbour outside it has the same other controller, and the two countries are at war. Peacetime exclaves are not counted. Identity across days = shared tile with the same controller; lifetime = days since first seen. 'Appearing' counts a pocket the first day it is seen.");
-        sb.AppendLine("- **Isolated division** (countries at war only): its tile cannot be reached from the owner's supply sources (capital city tile; finished supply points on tiles it controls) through tiles controlled by the owner or an ally. Split in two: *own tile cut off* (a real pocket or cut-off corridor) and *tile held by someone else* (the division stands in enemy land: an advance column, or a siege next to a big city, which the big-city rule allows).");
+        sb.AppendLine("- **Isolated division** (countries at war only): its tile cannot be reached from the owner's supply sources (capital city tile; finished supply points on tiles it controls) through tiles controlled by the owner or an ally. Split in three: *own tile cut off* (a real pocket or cut-off corridor), *enemy ground* (the division stands on a tile held by an enemy outside any big-city region: a column that outran its supply) and *big-city region* (the city hex or a tile of a big-city region shielded by the city holder: sieges, which the big-city rule allows and this change leaves alone).");
         sb.AppendLine("- **Front pieces**: connected components of the own border tiles of a front (`Cache.Segments`); 1 = one contiguous line. A coast, a sea or a third country can legitimately split a front; the metric is for comparison before/after.");
         sb.AppendLine("- **Human war scenarios**: the human (IsAI = false) declares war on its weakest neighbour (army power) before day 1 with the starting divisions. `idle` = nothing else. `autoplan` = `FrontSystem.AutoPlan` every 2 days (as the AI does). `march` (an addition: it reproduces the reported symptom) = every 10 days all idle divisions get a move order to the enemy capital city tile; rejected orders are counted.");
         sb.AppendLine();
@@ -400,7 +486,7 @@ public static class FrontQualityReport
             sb.AppendLine();
             sb.AppendLine("| group | metric | before | after | change |");
             sb.AppendLine("|---|---|---|---|---|");
-            string[] keys = { "pocketAppearPerMonth", "pocketsPerDay", "pocketMaxLife", "isoOwnDaysPerGame", "isoForeignDaysPerGame", "isoDivisionsPerGame", "isoMaxStreak", "frontPiecesMean", "tileChangesPerGame", "unitsLostPerGame" };
+            string[] keys = { "pocketAppearPerMonth", "pocketsPerDay", "pocketMaxLife", "isoOwnDaysPerGame", "isoOwnBigDaysPerGame", "isoForeignDaysPerGame", "isoSiegeDaysPerGame", "isoForeignAllPerGame", "isoDivisionsPerGame", "isoMaxStreak", "frontPiecesMean", "tileChangesPerGame", "unitsLostPerGame" };
             foreach (var gname in groups)
             {
                 if (!summary.ContainsKey(gname) || !baseline.ContainsKey(gname)) continue;
@@ -422,12 +508,36 @@ public static class FrontQualityReport
             if (l.Count == 0) continue;
             sb.AppendLine("## " + gname + ": per game");
             sb.AppendLine();
-            sb.AppendLine("| game | pockets appeared (1-tile) | pocket-days | longest pocket (d) | isolated div-days (own cut off / foreign) | isolated divisions | longest isolation (d) | front pieces mean / max | tile changes | divisions lost | rejected orders | note |");
+            sb.AppendLine("| game | pockets appeared (1-tile) | pocket-days | longest pocket (d) | isolated div-days (own cut off / enemy ground / big-city region) | isolated divisions | longest isolation (d) | front pieces mean / max | tile changes | divisions lost | rejected orders | note |");
             sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (var r in l)
-                sb.AppendLine("| " + r.Label + " | " + r.PocketAppear + " (" + r.Pocket1Appear + ") | " + r.PocketDays + " | " + r.PocketMaxLife + " | " + r.IsoOwnDays + " / " + r.IsoForeignDays + " | " + r.IsoDivisions + " | " + r.IsoMaxStreak
+                sb.AppendLine("| " + r.Label + " | " + r.PocketAppear + " (" + r.Pocket1Appear + ") | " + r.PocketDays + " | " + r.PocketMaxLife + " | " + r.IsoOwnDays + " / " + r.IsoForeignDays + " / " + r.IsoSiegeDays + " | " + r.IsoDivisions + " | " + r.IsoMaxStreak
                     + " | " + (r.FrontDays == 0 ? "-" : ((double)r.FrontPieces / r.FrontDays).ToString("0.00")) + " / " + r.FrontMaxPieces + " | " + r.TileChanges + " | " + r.UnitsLost + " | " + r.Rejected + " | " + r.Note + " |");
             sb.AppendLine();
+            var longIso = l.Where(r => r.IsoMaxStreak >= 60).OrderByDescending(r => r.IsoMaxStreak).Take(6).ToList();
+            if (longIso.Count > 0)
+            {
+                sb.AppendLine("Longest isolations (60 days or more) in this group, what the division was standing on at its record day:");
+                sb.AppendLine();
+                foreach (var r in longIso) sb.AppendLine("- " + r.Label + ": " + r.IsoMaxStreak + " days, " + r.IsoWho);
+                sb.AppendLine();
+            }
+            var longPockets = l.Where(r => r.PocketMaxLife >= 60).OrderByDescending(r => r.PocketMaxLife).Take(5).ToList();
+            if (longPockets.Count > 0)
+            {
+                sb.AppendLine("Longest pockets (60 days or more), what they were at their record day:");
+                sb.AppendLine();
+                foreach (var r in longPockets) sb.AppendLine("- " + r.Label + ": " + r.PocketMaxLife + " days, " + r.PocketWho);
+                sb.AppendLine();
+            }
+            var others = l.Where(r => r.LongOtherWho.Count > 0).Take(6).ToList();
+            if (others.Count > 0)
+            {
+                sb.AppendLine("Pockets that outlived 14 days although the enclave rule should have taken them (first cases):");
+                sb.AppendLine();
+                foreach (var r in others) foreach (var w in r.LongOtherWho.Take(2)) sb.AppendLine("- " + r.Label + ": " + w);
+                sb.AppendLine();
+            }
         }
 
         string notes = Path.Combine("Tools", "headless", "frontquality_notes.md");
