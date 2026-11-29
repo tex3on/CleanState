@@ -110,6 +110,7 @@ namespace GS.Game
                 var r = new Rect(SideX, TopH + 8 + i * 46, SideW, 40);
                 uiRects.Add(r);
                 bool on = panel == panels[i];
+                Fill(r, new Color(0.13f, 0.15f, 0.2f, 1f));   // opaque underlay: map symbols must not shine through the button
                 var style = on ? buttonOn : button;
                 if (GUI.Button(r, Loc.T(names[i]), style)) Toggle(panels[i]);
                 // the arrow shows that the button slides a panel out (and which one is open)

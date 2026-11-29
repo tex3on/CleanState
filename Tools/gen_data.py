@@ -438,6 +438,83 @@ HUD_RU = {
 }
 assert set(HUD_EN) == set(HUD_RU), "HUD strings: en/ru keys differ: " + str(sorted(set(HUD_EN) ^ set(HUD_RU)))
 ru.update(HUD_RU)
+# Army control: box select, army bar, supply/experience overlays, template editor (English first, then Russian; same keys in both)
+ARMY_EN = {
+ "ui_form_army":"Form army ({0})","ui_army_default_name":"Army {0}","ui_army_name":"Name of the new army","ui_create":"Create","ui_cancel":"Cancel",
+ "ui_army_formed":"Army \"{0}\" formed from {1} divisions","ui_tip_form_army":"Make an army (an army group) from the selected divisions. Drag a rectangle on the map to select divisions; hold Shift to add.",
+ "ui_general":"General","ui_no_traits":"no traits","ui_tip_no_general":"No general. Use Assign general: free generals are listed with their traits.",
+ "ui_divisions_count":"Divisions","ui_strength":"Strength","ui_organization":"Organization",
+ "ui_tip_army_strength":"Average strength of the divisions of this army (how many men are left).","ui_tip_army_org":"Average organization: fighting spirit. It falls in battle and out of supply.",
+ "ui_create_front":"Create front","ui_tip_create_front":"Then click the border section on the map that this army should hold or attack. Esc cancels.",
+ "ui_pick_border_banner":"Click a section of the war border on the map (Esc cancels)","ui_pick_border_err":"Click on or near your war border (within 3 tiles)",
+ "ui_no_war_front":"There is no front yet: a front exists only while you are at war with a neighbour.","ui_front_created":"Front created: army \"{0}\" against {1}. It starts on Hold.",
+ "ui_tip_hold":"Hold: the army defends and digs in along its front.","ui_tip_attack":"Attack: the army pushes toward the target region of its front.","ui_tip_need_front":"Create a front for this army first.",
+ "ui_assign_general":"Assign general","ui_change_general":"Change general","ui_tip_assign_general":"Pick a free general. Level, traits and what they give are shown before you choose.",
+ "ui_free_generals":"Free generals","ui_no_bonus":"no bonuses","ui_tip_remove_general":"The army keeps its divisions and loses the general's bonuses.",
+ "ui_stop_training":"Stop training","ui_tip_train_days":"Click to change the training length (10, 30 or 60 days)",
+ "ui_training_progress":"Training: {0} of {1} divisions, up to {2} days left · costs ${3}/day and {4} men/day",
+ "ui_training_cost":"Training would cost ${0}/day and {1} men/day · average experience {2} (training stops at {3})",
+ "ui_reinforce_status":"Reinforcement: priority on for {0} of {1} divisions · {2} below full strength · up to {3} men/day",
+ "ui_select":"Select","ui_tip_select_army":"Select all divisions of this army on the map",
+ "ui_and_more":"...and {0} more","ui_experience":"Experience","ui_supply":"Supply","ui_supplied":"supplied","ui_out_of_supply":"OUT OF SUPPLY",
+ "ui_legend_range":"Supply range (number = steps)","ui_legend_hatch":"Your tiles out of supply","ui_legend_warning":"Division out of supply","ui_legend_route":"Route of the selected division (red = cut off)",
+ "ui_supply_overlay":"Supply overlay","ui_supply_legend":"Outline = range of a supply point or the capital. Hatched = your tiles out of supply. Triangle with ! = a division out of supply. Dashed line = supply route of the selected division (red: cut off).",
+ "ui_tip_capital_range":"Capital: supplies tiles up to {0} steps away","ui_tip_point_range":"Supply point: supplies tiles up to {0} steps away",
+ "ui_step_pick":"Pick a template","ui_step_pick_hint":"Click one to edit it, or start a new one. The number is how many divisions use it.","ui_tip_template_row":"Edit this template. Divisions that use it change with it.",
+ "ui_tip_new_template":"Start an empty template",
+ "ui_designer_hint":"A division is made of up to 9 battalions (the fighting parts) and up to 3 support companies (small bonuses). Click + to add a part, click a part to remove it. The numbers below update at once.",
+ "ui_template_name":"Template name","ui_no_parts_yet":"Nothing added yet. Pick battalions from the list below.","ui_optional":"optional","ui_preview":"Preview",
+ "ui_atk_full":"Attack","ui_def_full":"Defense","ui_stat_speed":"Speed","ui_stat_type":"Type","ui_stat_manpower":"Manpower","ui_stat_production":"Production cost","ui_stat_money":"Money cost","ui_stat_resource":"Resource cost",
+ "ui_days_per_tile":"days per tile","ui_days_short":"d/tile",
+ "ui_tip_stat_attack":"Damage the division deals when it attacks.","ui_tip_stat_defense":"Damage the division deals back when it is attacked.",
+ "ui_tip_stat_org":"Fighting spirit. It falls in battle and out of supply; at 0 the division retreats.","ui_tip_stat_hp":"Strength: how many men it has. At 0 the division is destroyed.",
+ "ui_tip_stat_speed":"Days to cross one plains tile. Lower is faster; the slowest battalion sets the speed.","ui_tip_stat_type":"The main kind of the battalions. Some kinds are strong against others.",
+ "ui_tip_stat_manpower":"People taken from your manpower pool when you recruit it.","ui_tip_stat_production":"Military production points the division needs before it appears.",
+ "ui_tip_stat_money":"Money paid when you order it.","ui_tip_stat_resource":"Strategic resources paid when you order it.",
+ "ui_hover_for_details":"hover a part for details","ui_part_limit":"This division is full: remove a part first.",
+ "ui_strong_against":"Strong against {0}: x{1}",
+ "ui_cat_tip_infantry":"cheap and balanced, holds ground","ui_cat_tip_mobile":"fast, good for breakthroughs","ui_cat_tip_ranged":"strong attack from behind the line","ui_cat_tip_armor":"heavy: strong attack and defense, expensive","ui_cat_tip_support":"gives bonuses to the whole division",
+ "ui_unsaved":"Unsaved changes","ui_saved_state":"Saved","ui_tip_save_template":"Save the template. Divisions that use it change with it.","ui_tip_delete_template":"Delete this template (not possible while divisions use it)",
+}
+ARMY_RU = {
+ "ui_form_army":"Сформировать армию ({0})","ui_army_default_name":"Армия {0}","ui_army_name":"Название новой армии","ui_create":"Создать","ui_cancel":"Отмена",
+ "ui_army_formed":"Армия «{0}» сформирована из {1} дивизий","ui_tip_form_army":"Создать армию (армейскую группу) из выбранных дивизий. Выделяйте дивизии рамкой на карте; Shift добавляет к выделению.",
+ "ui_general":"Генерал","ui_no_traits":"без черт","ui_tip_no_general":"Генерала нет. Нажмите «Назначить генерала»: свободные генералы показаны с чертами.",
+ "ui_divisions_count":"Дивизий","ui_strength":"Сила","ui_organization":"Организация",
+ "ui_tip_army_strength":"Средняя сила дивизий этой армии (сколько в них людей).","ui_tip_army_org":"Средняя организация: боевой дух. Падает в бою и без снабжения.",
+ "ui_create_front":"Создать фронт","ui_tip_create_front":"Затем щёлкните по участку границы на карте, который армия должна держать или атаковать. Esc — отмена.",
+ "ui_pick_border_banner":"Щёлкните по участку линии фронта на карте (Esc — отмена)","ui_pick_border_err":"Щёлкните на вашей линии фронта или рядом (в пределах 3 тайлов)",
+ "ui_no_war_front":"Фронта пока нет: он появляется только во время войны с соседом.","ui_front_created":"Фронт создан: армия «{0}» против {1}. Начинает с обороны.",
+ "ui_tip_hold":"Держать: армия обороняется и окапывается вдоль фронта.","ui_tip_attack":"Наступать: армия давит в сторону целевого региона фронта.","ui_tip_need_front":"Сначала создайте фронт для этой армии.",
+ "ui_assign_general":"Назначить генерала","ui_change_general":"Сменить генерала","ui_tip_assign_general":"Выберите свободного генерала. Уровень, черты и что они дают видны до выбора.",
+ "ui_free_generals":"Свободные генералы","ui_no_bonus":"без бонусов","ui_tip_remove_general":"Армия сохраняет дивизии и теряет бонусы генерала.",
+ "ui_stop_training":"Остановить обучение","ui_tip_train_days":"Нажмите, чтобы сменить срок обучения (10, 30 или 60 дней)",
+ "ui_training_progress":"Обучение: {0} из {1} дивизий, осталось до {2} дн. · стоит ${3}/день и {4} чел./день",
+ "ui_training_cost":"Обучение будет стоить ${0}/день и {1} чел./день · средний опыт {2} (обучение останавливается на {3})",
+ "ui_reinforce_status":"Пополнение: приоритет у {0} из {1} дивизий · {2} не на полной силе · до {3} чел./день",
+ "ui_select":"Выбрать","ui_tip_select_army":"Выбрать на карте все дивизии этой армии",
+ "ui_and_more":"...и ещё {0}","ui_experience":"Опыт","ui_supply":"Снабжение","ui_supplied":"снабжается","ui_out_of_supply":"НЕТ СНАБЖЕНИЯ",
+ "ui_legend_range":"Радиус снабжения (число — шаги)","ui_legend_hatch":"Ваши тайлы без снабжения","ui_legend_warning":"Дивизия без снабжения","ui_legend_route":"Путь выбранной дивизии (красный — отрезана)",
+ "ui_supply_overlay":"Слой снабжения","ui_supply_legend":"Контур — радиус пункта снабжения или столицы. Штриховка — ваши тайлы без снабжения. Треугольник с ! — дивизия без снабжения. Пунктир — путь снабжения выбранной дивизии (красный: отрезана).",
+ "ui_tip_capital_range":"Столица: снабжает тайлы на расстоянии до {0} шагов","ui_tip_point_range":"Пункт снабжения: снабжает тайлы на расстоянии до {0} шагов",
+ "ui_step_pick":"Выберите шаблон","ui_step_pick_hint":"Нажмите на шаблон, чтобы править его, или начните новый. Число — сколько дивизий его используют.","ui_tip_template_row":"Править этот шаблон. Дивизии с ним изменятся вместе с ним.",
+ "ui_tip_new_template":"Начать пустой шаблон",
+ "ui_designer_hint":"Дивизия состоит максимум из 9 батальонов (боевые части) и 3 рот поддержки (небольшие бонусы). Нажмите +, чтобы добавить часть, нажмите на часть, чтобы убрать. Цифры ниже обновляются сразу.",
+ "ui_template_name":"Название шаблона","ui_no_parts_yet":"Пока ничего не добавлено. Выберите батальоны из списка ниже.","ui_optional":"по желанию","ui_preview":"Предпросмотр",
+ "ui_atk_full":"Атака","ui_def_full":"Защита","ui_stat_speed":"Скорость","ui_stat_type":"Тип","ui_stat_manpower":"Призывники","ui_stat_production":"Стоимость производства","ui_stat_money":"Стоимость в деньгах","ui_stat_resource":"Стоимость ресурсов",
+ "ui_days_per_tile":"дн. на тайл","ui_days_short":"дн./тайл",
+ "ui_tip_stat_attack":"Урон, который дивизия наносит при атаке.","ui_tip_stat_defense":"Урон, который дивизия наносит в ответ, когда её атакуют.",
+ "ui_tip_stat_org":"Боевой дух. Падает в бою и без снабжения; при 0 дивизия отступает.","ui_tip_stat_hp":"Сила: сколько в дивизии людей. При 0 дивизия уничтожена.",
+ "ui_tip_stat_speed":"Дней на один равнинный тайл. Меньше — быстрее; скорость задаёт самый медленный батальон.","ui_tip_stat_type":"Основной род батальонов. Одни роды сильны против других.",
+ "ui_tip_stat_manpower":"Люди, которые берутся из вашего пула призывников при найме.","ui_tip_stat_production":"Очки военного производства, нужные, чтобы дивизия появилась.",
+ "ui_tip_stat_money":"Деньги, которые платятся при заказе.","ui_tip_stat_resource":"Стратегические ресурсы, которые платятся при заказе.",
+ "ui_hover_for_details":"наведите на часть для подробностей","ui_part_limit":"Дивизия заполнена: сначала уберите часть.",
+ "ui_strong_against":"Силён против «{0}»: ×{1}",
+ "ui_cat_tip_infantry":"дёшево и сбалансированно, держит позиции","ui_cat_tip_mobile":"быстрые, хороши для прорыва","ui_cat_tip_ranged":"сильная атака из-за линии","ui_cat_tip_armor":"тяжёлые: сильная атака и защита, дорого","ui_cat_tip_support":"даёт бонусы всей дивизии",
+ "ui_unsaved":"Есть несохранённые изменения","ui_saved_state":"Сохранено","ui_tip_save_template":"Сохранить шаблон. Дивизии с ним изменятся вместе с ним.","ui_tip_delete_template":"Удалить шаблон (нельзя, пока им пользуются дивизии)",
+}
+assert set(ARMY_EN) == set(ARMY_RU), "ARMY strings: en/ru keys differ: " + str(sorted(set(ARMY_EN) ^ set(ARMY_RU)))
+ru.update(ARMY_RU)
 w("localization/ru.json", ru)
 en = {
  # terrain, resources
@@ -505,6 +582,7 @@ en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpow
  "ui_hint":"LMB select, RMB move order, Space pause, 1-5 speed, WASD/wheel camera, F5/F9 save/load"})
 en.update(CMD_EN)
 en.update(HUD_EN)
+en.update(ARMY_EN)
 import re as _re
 assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
 assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"

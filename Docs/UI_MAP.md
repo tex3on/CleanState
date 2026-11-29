@@ -24,6 +24,8 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 * **Hotbar**: money and net income per day; political power and per day; stability in percent with a trend arrow (computed by the HUD from the last days); manpower pool and change per day; military production per day; food balance; science per day. Only values that exist in Core. Every chip has a tooltip with the exact numbers.
 * **Top-right**: Fronts button (summary), date, pause, speed 1-5. There is no era label any more.
 * **Side buttons**: Government, Research, Diplomacy, Construction & Economy, Army. One panel is open at a time, a click on the open button closes it, Esc closes it, the X in the corner closes it.
+* **Bottom centre**: "Form army" button for a box selection and the army panel for the selected army (name, general slot, divisions, strength and organization bars, Create front, Hold / Attack, Assign general, Train, Reinforce). No composition or supply detail there.
+* **Map**: the selection rectangle, division counters with experience pips (1 per 20 of 100) and trench bars (1-3), and the supply overlay (V).
 * **Right**: the selected tile (unchanged): terrain, owner, region, buildings, supply point, build and recruit buttons, links, units.
 * **Bottom-left**: event log. **Bottom-right**: map modes.
 
@@ -53,6 +55,16 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 | Recruit a division | click a tile of yours, then a template (right panel) | 1 |
 | Division template editor | Army > Divisions & Templates | 1 |
 | Doctrines | Army > Doctrines (disabled tab, tooltip "Planned") | n/a |
+| Box select divisions (Shift adds) | map: drag a rectangle (a plain click still selects a tile) | 0 |
+| Form army from the selection (name with a default) | bottom centre "Form army (n)" > Create | 2 |
+| Army panel: name, general, divisions, average strength and organization | bottom centre, shown while the divisions of one army are selected (or Army > Armies > Select) | 0 |
+| Create front for the army | army panel > Create front, then click the war border on the map (Esc cancels) | 2 |
+| Hold / Attack for the army | army panel > Hold or Attack | 1 |
+| Assign / change / remove the general (level, traits, bonuses visible first) | army panel > Assign general > click a commander | 2 |
+| Train / stop training, change training length | army panel > Train 30 days (days button cycles 10/30/60) | 1 |
+| Reinforcement priority for the army | army panel > Reinforce | 1 |
+| Supply overlay: ranges, hatching, warning triangles, supply route | bottom-right "Supply" map mode or key V | 1 |
+| Experience pips, trench bars, numbers | on every division counter; hover the divisions for the exact numbers | 0 |
 | Army groups, form an army from selected divisions | Army > Armies > name > "+ New group" (selected divisions move in at once) | 3 |
 | Assign / change / remove a commander | Army > Armies > click a commander (free ones are listed under a group without one) | 3 |
 | Commander roster (level, traits, XP in the tooltip) | Army > Armies | 2 |
@@ -68,7 +80,7 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 
 ## Hotkeys
 
-G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Fronts, Space pause, 1-5 speed, Esc closes the panel (then clears the selection, then opens the menu), F5 / F9 save / load, WASD / arrows / wheel camera. Hotkeys are off while a text field has the keyboard (template name, army group name).
+G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Fronts, V supply overlay, Space pause, 1-5 speed, Esc closes the panel (then clears the selection, then opens the menu), F5 / F9 save / load, WASD / arrows / wheel camera. Hotkeys are off while a text field has the keyboard (template name, army group name).
 
 ## Things shown as "n/a" or "not implemented yet" on purpose
 
@@ -76,7 +88,10 @@ G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Front
 * Government: Decisions (no such mechanic yet).
 * Research: no technology tree yet. The panel says so and keeps the old prototype list below it, marked as temporary.
 * Army: Doctrines (disabled tab).
+* Supply overlay outlines the range of each source (capital and finished supply points) computed in the view with the same rule as the simulation; it is for drawing only. The list of divisions "out of supply" uses the simulation flag.
+* Front: one army per front (the existing army-group mechanic: a front belongs to one group).
+* Template editor: the preview shows the change against the saved template; no jargon without a tooltip.
 
 ## Code map
 
-`GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.
+`GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and army panel (every button calls a public method the autotest also calls); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.

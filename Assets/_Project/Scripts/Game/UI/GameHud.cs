@@ -51,6 +51,7 @@ namespace GS.Game
             if (GInput.Down(GKey.E)) Toggle(Panel.Economy);
             if (GInput.Down(GKey.M)) Toggle(Panel.Army);
             if (GInput.Down(GKey.T)) Toggle(Panel.Fronts);
+            if (GInput.Down(GKey.V)) Root.SetMapMode(Root.Map.Mode == MapMode.Supply ? MapMode.Political : MapMode.Supply);   // supply overlay
         }
 
         public void Toast(string msg) { toast = msg; toastUntil = Time.unscaledTime + 3f; }
@@ -58,6 +59,7 @@ namespace GS.Game
         /// <summary>Esc: closes the open panel. Returns true when there was one (GameRoot then ignores that Esc).</summary>
         public bool ClosePanel()
         {
+            if (naming || generalList || Root.PickTile != null) { naming = false; generalList = false; Root.PickTile = null; return true; }   // modal bits first
             if (panel == Panel.None) return false;
             panel = Panel.None;
             return true;
@@ -108,9 +110,11 @@ namespace GS.Game
 
             if (toast != null && Time.unscaledTime < toastUntil)
             {
-                var r = new Rect(W / 2 - 300, TopH + 12, 600, 44);
+                float tw = Mathf.Min(760f, W - 520f);
+                float th = label.CalcHeight(new GUIContent(toast), tw - 28f) + 20f;   // long messages wrap instead of being cut
+                var r = new Rect(W / 2 - tw / 2, TopH + 12, tw, th);
                 GUI.Box(r, GUIContent.none, box);
-                GUI.Label(new Rect(r.x + 14, r.y + 10, r.width - 28, 30), toast, label);
+                GUI.Label(new Rect(r.x + 14, r.y + 10, tw - 28, th - 14), toast, label);
             }
 
             // a text field keeps the keyboard until the player clicks somewhere that is not a HUD rectangle
@@ -125,6 +129,10 @@ namespace GS.Game
             var me = Root.Player;
             if (me == null) return;
 
+            DrawDragRect();
+            DrawSupplyHud(W, H);
+            RegisterMapHover();
+            ReserveBottom();
             DrawTopBar(W);
             DrawSideButtons();
             DrawSelection(W, H);
@@ -139,6 +147,7 @@ namespace GS.Game
             }
             DrawMapModes(W, H);
             DrawLog(H);
+            DrawArmyBar(W, H);
         }
 
         void DrawMapModes(float W, float H)

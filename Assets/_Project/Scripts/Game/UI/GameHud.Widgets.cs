@@ -121,13 +121,23 @@ namespace GS.Game
 
         // ------------------------------------------------------------------ layout helpers
         /// <summary>Slide-out panel frame (one at a time, left of the map, right of the side buttons). Returns the content rectangle to put a GUILayout area into.</summary>
+        float reservedBottom = LogH + 16f;
+
+        /// <summary>Slide-out panels stop above the army bar when it is shown (it stands at the bottom centre).</summary>
+        void ReserveBottom()
+        {
+            int g = CurrentArmyGroup();
+            bool bar = g != 0 && DeleteGroupCommand.FindGroup(Root.Player, g) != null;
+            reservedBottom = Mathf.Max(LogH + 16f, bar ? ArmyBarH + 16f : (CanFormArmy(g) ? 64f : 0f));
+        }
+
         Rect BeginPanel(string heading, float wantW)
         {
             float W = Screen.width / scale;
             float w = Mathf.Min(wantW, W - PanelX - RightW - 14f);
             float t = 1f - (1f - slide) * (1f - slide);   // ease out
             float x = PanelX - (1f - t) * (w + 40f);
-            var r = new Rect(x, TopH + 8f, w, VirtualHeight - TopH - 8f - LogH - 16f);
+            var r = new Rect(x, TopH + 8f, w, VirtualHeight - TopH - 8f - reservedBottom);
             Area(r);
             tipBounds = r;
             GUI.Label(new Rect(r.x + 16, r.y + 10, w - 90, 32), heading, title);

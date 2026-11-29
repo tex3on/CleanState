@@ -29,17 +29,21 @@ namespace GS.Game
     ///   click_tile{tile, shift?, ///   open_panel{name, tab?, country?}     government|research|diplomacy|economy|army|fronts|none|main_menu|settings|help|pick_country|map_political|map_terrain|map_regions|map_supply|map_resources
     ///                                        tab: government overview|focus|laws, diplomacy relations|wars|alliances, economy queue|regions, army divisions|armies
     ///                                        (old names focus, laws, queue, divisions still work); the slide-out is skipped so screenshots are stable
+    ///   hover{selected:true}                 hover over the first selected division
+    ///   hover{tile}                          hover over a map tile (shows the tooltip of the divisions there)
     ///   hover{x, y}                          pretend the mouse is at (x, y) of the 900-unit-high HUD canvas (16:9 = 1600 wide) so the tooltip under it shows; no x/y = release
     ///                                        (tooltips: top bar chips, side buttons, Fronts columns, disabled tabs)?}     left click on a tile (selects it and the player's units there); the camera follows unless focus=false
-    ///   box_select{from, to}                 select the player's units inside the rectangle spanned by two tiles
     ///   select_units{ids? | tile? | region? | all? | clear?, add?}
     ///   command{type, args, expect?}         any ICommand by class name ("DeclareWar" or "DeclareWarCommand"); args are its public fields;
     ///                                        CountryIndex defaults to the player; "UnitIds":"selected" = the current selection;
     ///                                        the returned error key is recorded ("expect" = a key you expect, which is then not an error)
     ///   open_panel{name, country?}           research|focus|diplomacy|laws|queue|divisions|fronts|none|main_menu|settings|help|pick_country|map_political|map_terrain|map_regions|map_supply|map_resources
+    ///   box_select{from, to, shift?}         like dragging a rectangle between two tiles (the mouse drag calls the same GameRoot.BoxSelect)
+    ///   ui{action, ...}                      HUD action by name = what the button does: form_army{name?} | select_army{name} | assign_general{commander? | index?} | general_list{open}
+    ///                                        | create_front{tile} | army_mode{mode:hold|attack} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
     ///   camera{tile?, size?}                 move / zoom the camera
     ///   screenshot{name}                     PNG of the screen (paused, camera settled)
-    ///   assert{what, ...}                    no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   assert{what, ...}                    selected_units{min,max} | army_count{min} | front_given | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
     ///   log{text}                            a line in the report and the log
     /// </summary>
     public sealed class AutoTestRunner : MonoBehaviour
@@ -210,7 +214,8 @@ namespace GS.Game
                 case "select_units": return Instant(() => SelectUnits(s, r));
                 case "command": return Instant(() => RunCommand(s, r));
                 case "open_panel": return OpenPanel(s, r);
-                case "hover": return Instant(() => Hover(s, r));
+                case "hover": return HoverStep(s, r);
+                case "ui": return Instant(() => UiAction(s, r));
                 case "camera": return CameraStep(s, r);
                 case "screenshot": return Screenshot(s, r);
                 case "assert": return Instant(() => Assert(s, r));
@@ -293,8 +298,28 @@ namespace GS.Game
             yield return null;
         }
 
+        IEnumerator HoverStep(JObject s, StepResult r)
+        {
+            if (s["tile"] != null || s["selected"] != null) { float t0 = Time.realtimeSinceStartup; while (Time.realtimeSinceStartup - t0 < 0.9f) yield return null; }   // let the camera glide finish before converting a tile to screen coordinates
+            Hover(s, r);
+        }
+
         void Hover(JObject s, StepResult r)
         {
+            if ((bool?)s["selected"] == true)   // hover over the first selected division
+            {
+                int best = -1; foreach (int id in root.Units.Selected) { UnitState su; if (root.Sim.Cache.UnitById.TryGetValue(id, out su) && (best < 0 || su.Id < best)) best = su.Id; }
+                if (best < 0) { r.Fail("nothing selected to hover"); return; }
+                s["tile"] = root.Sim.Cache.UnitById[best].Tile;
+            }
+            if (s["tile"] != null)   // hover over a map tile: convert its centre to the HUD canvas (900 units high)
+            {
+                Vector3 p = root.Cam.Cam.WorldToScreenPoint(MapSpace.Center(root.Sim.Graph, Tile(s["tile"])));
+                float k = 900f / Screen.height;
+                root.Hud.SetHover(new Vector2(p.x * k, (Screen.height - p.y) * k));
+                r.Detail = "hover tile " + Tile(s["tile"]);
+                return;
+            }
             if (s["x"] == null || s["y"] == null) { root.Hud.SetHover(null); r.Detail = "released"; return; }
             root.Hud.SetHover(new Vector2((float)s["x"], (float)s["y"]));
             r.Detail = "hover " + (float)s["x"] + "," + (float)s["y"];
@@ -333,16 +358,53 @@ namespace GS.Game
             return sb.Length > 0 ? sb.ToString() : "shot";
         }
 
+        /// <summary>HUD actions by name: the same methods the buttons call (form_army, select_army, assign_general, general_list, create_front, army_mode, train, reinforce, supply_overlay, form_army_popup).</summary>
+        void UiAction(JObject s, StepResult r)
+        {
+            string action = ((string)s["action"] ?? "").ToLowerInvariant();
+            var hud = root.Hud; var me = root.Player;
+            bool ok = true;
+            switch (action)
+            {
+                case "form_army": ok = hud.FormArmy((string)s["name"]); break;
+                case "form_army_popup": hud.BeginNaming(); break;
+                case "select_army":
+                    {
+                        string name = (string)s["name"]; int id = 0;
+                        foreach (var g in me.Groups) if (name == null || g.Name == name) id = g.Id;
+                        if (id == 0) { r.Fail("no army group '" + name + "'"); return; }
+                        hud.SelectArmy(id); break;
+                    }
+                case "assign_general":
+                    {
+                        int id = 0;
+                        if (s["commander"] != null && s["commander"].Type == JTokenType.Integer) id = (int)s["commander"];
+                        else
+                        {
+                            int pick = s["index"] != null ? (int)s["index"] : 0, i = 0;   // "index": n-th free commander in list order
+                            foreach (var m in me.Commanders) if (m.AssignedArmy == 0) { if (i++ == pick) { id = m.Id; break; } }
+                        }
+                        if (id == 0) { r.Fail("no free commander"); return; }
+                        ok = hud.AssignGeneral(id); r.Detail = "commander " + id; break;
+                    }
+                case "general_list": hud.SetGeneralList(s["open"] == null || (bool)s["open"]); break;
+                case "create_front": ok = hud.CreateFrontAt(Tile(s["tile"])); break;
+                case "army_mode": ok = hud.SetArmyMode(((string)s["mode"] ?? "hold").ToLowerInvariant() == "attack"); break;
+                case "train": ok = hud.TrainArmy(); break;
+                case "reinforce": ok = hud.ToggleReinforce(); break;
+                case "supply_overlay": root.SetMapMode((s["on"] == null || (bool)s["on"]) ? MapMode.Supply : MapMode.Political); break;
+                default: r.Fail("unknown ui action '" + action + "'"); return;
+            }
+            if (!ok && !((bool?)s["expect_fail"] ?? false)) r.Fail("ui action " + action + " failed" + (root.LastCommandError != null ? " (" + root.LastCommandError + ")" : ""));
+            r.Detail = (string.IsNullOrEmpty(r.Detail) ? "" : r.Detail + ", ") + action + (ok ? " ok" : " refused");
+        }
+
         void BoxSelect(JObject s, StepResult r)
         {
             var a = MapSpace.Center(root.Sim.Graph, Tile(s["from"]));
             var b = MapSpace.Center(root.Sim.Graph, Tile(s["to"]));
-            var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x) - 0.9f, Mathf.Min(a.y, b.y) - 0.9f, Mathf.Max(a.x, b.x) + 0.9f, Mathf.Max(a.y, b.y) + 0.9f);
-            int me = root.Sim.State.PlayerCountry;
-            root.Units.Selected.Clear();
-            foreach (var u in root.Sim.State.Units)
-                if (u.Owner == me && rect.Contains(MapSpace.Center(root.Sim.Graph, u.Tile))) root.Units.Selected.Add(u.Id);
-            root.Units.Sync();
+            var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x) - 0.5f, Mathf.Min(a.y, b.y) - 0.5f, Mathf.Max(a.x, b.x) + 0.5f, Mathf.Max(a.y, b.y) + 0.5f);
+            root.BoxSelect(rect, (bool?)s["shift"] ?? false);   // the same method the mouse drag calls
             r.Detail = root.Units.Selected.Count + " units";
             if (root.Units.Selected.Count == 0) r.Fail("box selected no units of the player");
         }
@@ -442,6 +504,28 @@ namespace GS.Game
                         int tile = Tile(s["tile"]);
                         int want = s["owner"] != null && s["owner"].Type == JTokenType.Integer && (int)s["owner"] < 0 ? -1 : Country(s["owner"]);
                         if (st.Tiles[tile].Owner != want) r.Fail("tile " + tile + " owner is " + st.Tiles[tile].Owner + ", expected " + want);
+                        break;
+                    }
+                case "selected_units":
+                    {
+                        int n = root.Units.Selected.Count, min = (int?)s["min"] ?? 0, max = (int?)s["max"] ?? int.MaxValue;
+                        r.Detail = n + " divisions selected";
+                        if (n < min || n > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "inf" : max.ToString()));
+                        break;
+                    }
+                case "army_count":
+                    {
+                        int n = root.Player.Groups.Count, min = (int?)s["min"] ?? 0;
+                        r.Detail = n + " army groups";
+                        if (n < min) r.Fail(r.Detail + ", expected at least " + min);
+                        break;
+                    }
+                case "front_given":
+                    {
+                        bool any = false;
+                        foreach (var f in st.Fronts) if (f.Owner == root.Player.Index && f.Group != 0 && f.Directions.Count > 0) any = true;
+                        r.Detail = any ? "a front is given to an army" : "no front is given to an army";
+                        if (!any) r.Fail(r.Detail);
                         break;
                     }
                 case "units_count":

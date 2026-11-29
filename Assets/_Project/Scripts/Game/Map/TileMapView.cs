@@ -15,11 +15,11 @@ namespace GS.Game
     ///  - Cities / Selection meshes.
     /// Polygons come from view.json (or are synthesised as hexagons for generated placeholder maps).
     /// </summary>
-    public sealed class TileMapView : MonoBehaviour
+    public sealed partial class TileMapView : MonoBehaviour
     {
         Simulation sim;
         MapViewData view;
-        Mesh fillMesh, edgeMesh, borderMesh, cityMesh, selectMesh;
+        Mesh fillMesh, edgeMesh, borderMesh, cityMesh, selectMesh, supplyMesh;
         Color32[] fillColors;
         Material mat;
         List<int>[] chainsOfTile;
@@ -44,6 +44,8 @@ namespace GS.Game
             borderMesh = MakeLayer("Borders", 2);
             cityMesh = MakeLayer("Cities", 3);
             selectMesh = MakeLayer("Selection", 4);
+            supplyMesh = MakeLayer("SupplyOverlay", 5);
+            supplyOn = false; supplyTick = -1;
             chainsOfTile = new List<int>[sim.Graph.Count];
             for (int c = 0; c < view.chainMeta.Length; c++)
             {

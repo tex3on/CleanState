@@ -158,6 +158,7 @@ namespace GS.Game
 
             if (Current != Phase.MainMenu) HandleInput(overUi);
             if (Current == Phase.Playing) RunClock();
+            if (Current == Phase.Playing) Map.RefreshSupplyOverlay(Sim.State.Tick, FirstSelectedUnit());
         }
 
         void HandleInput(bool overUi)
@@ -179,18 +180,70 @@ namespace GS.Game
                 if (GInput.Down(GKey.F5)) SaveGame();
                 if (GInput.Down(GKey.F9)) LoadGame();
             }
+            HandleLeftMouse(overUi);
             if (overUi) return;
 
-            if (GInput.LeftClick)
-            {
-                Vector2 world = Cam.Cam.ScreenToWorldPoint(GInput.MousePosition);
-                ClickTile(MapSpace.TileAt(Sim.Graph, world), GInput.Held(GKey.Shift));
-            }
             if (GInput.RightClick && Current == Phase.Playing && Units.Selected.Count > 0)
             {
                 Vector2 world = Cam.Cam.ScreenToWorldPoint(GInput.MousePosition);
                 RightClickTile(MapSpace.TileAt(Sim.Graph, world));
             }
+        }
+
+        // ---- left mouse: click selects a tile, drag draws a selection rectangle (own divisions inside get selected, Shift adds)
+        bool dragArmed;
+        Vector2 dragStart;
+        const float DragThresholdPx = 6f;
+        /// <summary>True while a selection rectangle is being dragged (the HUD draws it from DragFrom/DragTo, screen pixels, origin bottom-left).</summary>
+        public bool Dragging { get; private set; }
+        public Vector2 DragFrom { get { return dragStart; } }
+        public Vector2 DragTo { get; private set; }
+        /// <summary>When set, the next map click (not a drag) is handed to this callback instead of selecting (picking a border section for a front).</summary>
+        public System.Action<int> PickTile;
+
+        void HandleLeftMouse(bool overUi)
+        {
+            Vector2 mouse = GInput.MousePosition;
+            if (GInput.LeftClick && !overUi) { dragArmed = true; dragStart = mouse; Dragging = false; }
+            if (!dragArmed) return;
+            DragTo = mouse;
+            if (!Dragging && GInput.LeftHeld && Current == Phase.Playing && PickTile == null && (mouse - dragStart).sqrMagnitude > DragThresholdPx * DragThresholdPx) Dragging = true;
+            if (GInput.LeftHeld && !GInput.LeftReleased) return;
+            // released
+            bool shift = GInput.Held(GKey.Shift);
+            if (Dragging)
+            {
+                Vector2 a = Cam.Cam.ScreenToWorldPoint(dragStart), b = Cam.Cam.ScreenToWorldPoint(mouse);
+                BoxSelect(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)), shift);
+            }
+            else
+            {
+                int tile = MapSpace.TileAt(Sim.Graph, Cam.Cam.ScreenToWorldPoint(mouse));
+                if (PickTile != null) { var cb = PickTile; PickTile = null; cb(tile); }
+                else ClickTile(tile, shift);
+            }
+            dragArmed = false; Dragging = false;
+        }
+
+        UnitState FirstSelectedUnit()
+        {
+            UnitState best = null;
+            foreach (int id in Units.Selected) { UnitState u; if (Sim.Cache.UnitById.TryGetValue(id, out u) && (best == null || u.Id < best.Id)) best = u; }
+            return best;
+        }
+
+        /// <summary>Selects the player's divisions standing inside a world-space rectangle (their tile centre counts). Shift (additive) keeps the old selection. Also used by the autotest runner.</summary>
+        public int BoxSelect(Rect world, bool additive)
+        {
+            if (Current != Phase.Playing) return 0;
+            int me = Sim.State.PlayerCountry;
+            if (!additive) Units.Selected.Clear();
+            int n = 0;
+            world = Rect.MinMaxRect(world.xMin - 0.4f, world.yMin - 0.4f, world.xMax + 0.4f, world.yMax + 0.4f);   // counters stand a little off the tile centre
+            foreach (var u in Sim.State.Units)
+                if (u.Owner == me && world.Contains(MapSpace.Center(Sim.Graph, u.Tile))) { Units.Selected.Add(u.Id); n++; }
+            Units.Sync();
+            return n;
         }
 
         /// <summary>Pause button / Space: pause, or resume at the speed it had.</summary>
