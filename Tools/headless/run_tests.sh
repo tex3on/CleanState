@@ -7,6 +7,10 @@ if [ "$1" = "balance" ]; then   # bash Tools/headless/run_tests.sh balance [seed
   export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
   dotnet run -c Release --project Tools/headless/BalanceReport.csproj -- "${2:-5}" "${3:-5}"; exit $?
 fi
+if [ "$1" = "frontquality" ]; then   # bash Tools/headless/run_tests.sh frontquality [seeds=5] [years=5] [humanDays=365] [humanSeeds=3]: pockets / isolated divisions / front contiguity -> Tools/headless/out/frontquality_report.md
+  export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
+  dotnet run -c Release --project Tools/headless/FrontQuality.csproj -- "${2:-5}" "${3:-5}" "${4:-365}" "${5:-3}"; exit $?
+fi
 export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
 if command -v dotnet >/dev/null 2>&1 && [ -n "$(dotnet --list-sdks 2>/dev/null)" ]; then
   echo "[dotnet] FoundationTest"; dotnet run -c Release --project Tools/headless/Foundation.csproj
