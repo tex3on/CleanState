@@ -109,7 +109,7 @@ namespace GS.Core
             }
         }
 
-        static bool IsWarBorderRegion(Simulation sim, int country, RegionState r)
+        public static bool IsWarBorderRegion(Simulation sim, int country, RegionState r)
         {
             foreach (int t in r.Tiles)
                 for (int d = 0; d < TileGraph.MaxDegree; d++)
@@ -209,7 +209,12 @@ namespace GS.Core
                 if (sim.Relation(c.Index, n) > -20) continue;
                 if (ArmyPower(sim, n) * 3 > myArmy * 2) continue; // need 1.5x
                 if (!s.Rng.Chance(150)) continue;
-                sim.ExecuteNow(new DeclareWarCommand { CountryIndex = c.Index, Target = n });
+                sim.ExecuteNow(new DeclareWarCommand
+                {
+                    CountryIndex = c.Index, Target = n,
+                    Reason = "ai:border_tension relation=" + sim.Relation(c.Index, n) + " myPower=" + myArmy + " theirPower=" + ArmyPower(sim, n)
+                        + (s.Countries[n].IsAI ? "" : " target_is_player")
+                });
                 return;
             }
             // relations slowly worsen with bigger neighbors (border tension) so wars can happen at all

@@ -478,7 +478,7 @@ namespace GS.Game
                 GUILayout.Label((war ? "<color=#ff7a6a>[" + Loc.T("ui_war_short") + "] </color>" : (ally ? "<color=#8fd18f>[" + Loc.T("ui_ally_short") + "] </color>" : "")) + Loc.T(c.Tag) + "  <color=#aaaaaa>" + sim.Relation(me.Index, c.Index) + "</color>", label, GUILayout.Width(300));
                 if (!war)
                 {
-                    if (GUILayout.Button(Loc.T("ui_declare_war"), button, GUILayout.Width(130))) Root.Issue(new DeclareWarCommand { CountryIndex = me.Index, Target = c.Index });
+                    if (GUILayout.Button(Loc.T("ui_declare_war"), button, GUILayout.Width(130))) Root.Issue(new DeclareWarCommand { CountryIndex = me.Index, Target = c.Index, Reason = "player" });
                     if (GUILayout.Button("+", button, GUILayout.Width(36))) Root.Issue(new ImproveRelationsCommand { CountryIndex = me.Index, Target = c.Index });
                     if (!ally && GUILayout.Button(Loc.T("ui_alliance"), button, GUILayout.Width(80))) Root.Issue(new FormAllianceCommand { CountryIndex = me.Index, Target = c.Index });
                 }

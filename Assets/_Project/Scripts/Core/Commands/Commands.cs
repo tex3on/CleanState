@@ -216,6 +216,8 @@ namespace GS.Core
     public sealed class DeclareWarCommand : CommandBase
     {
         public int Target;
+        /// <summary>Debug only: why this war was declared ("player", "ai:border_tension ..."). Not part of GameState, never read by the rules.</summary>
+        public string Reason;
 
         public override string Validate(Simulation sim)
         {
@@ -249,7 +251,16 @@ namespace GS.Core
             sim.State.Wars.Add(war);
             sim.Cache.FrontsDirty = true;
             sim.AddRelation(CountryIndex, Target, -50);
-            sim.Emit(SimEventType.WarDeclared, CountryIndex, Target, null);
+            sim.Emit(SimEventType.WarDeclared, CountryIndex, Target, Reason);
+            sim.Debug("war#" + war.Id + " " + c.Tag + " -> " + sim.State.Countries[Target].Tag + " reason=" + (Reason ?? "unspecified")
+                + " | attackers " + TagList(sim, war.Attackers) + " | defenders " + TagList(sim, war.Defenders));
+        }
+
+        static string TagList(Simulation sim, List<int> l)
+        {
+            var parts = new List<string>();
+            foreach (int i in l) parts.Add(sim.State.Countries[i].Tag);
+            return string.Join(",", parts);
         }
     }
 

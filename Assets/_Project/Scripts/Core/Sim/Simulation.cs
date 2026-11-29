@@ -105,6 +105,17 @@ namespace GS.Core
 
         public void Emit(SimEventType type, int country, int other, string text) { Events.Add(new SimEvent(type, country, other, text)); }
 
+        /// <summary>
+        /// Human-readable trace of rare decisions (war declarations). NOT in GameState, not saved, never read by the rules;
+        /// only the newest 1000 lines are kept. Lines start with the date so they are deterministic for a given seed.
+        /// </summary>
+        public readonly List<string> DebugLog = new List<string>();
+        public void Debug(string line)
+        {
+            DebugLog.Add(State.Date + " d" + State.Tick + " " + line);
+            if (DebugLog.Count > 1000) DebugLog.RemoveAt(0);
+        }
+
         // ---------- shared helpers used by systems and commands ----------
 
         public CountryState Country(int index) { return index >= 0 && index < State.Countries.Count ? State.Countries[index] : null; }

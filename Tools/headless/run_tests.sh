@@ -3,6 +3,10 @@
 # Needs EITHER .NET SDK 8 (Windows: winget install Microsoft.DotNet.SDK.8) OR mono+mcs (Linux/mac).
 # Expected end result: "ALL OK", "VIEW OK" and "determinism OK".
 set -e
+if [ "$1" = "balance" ]; then   # bash Tools/headless/run_tests.sh balance [seeds] [years]: AI/economy report -> Tools/headless/out/balance_report.md
+  export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
+  dotnet run -c Release --project Tools/headless/BalanceReport.csproj -- "${2:-5}" "${3:-5}"; exit $?
+fi
 export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
 if command -v dotnet >/dev/null 2>&1 && [ -n "$(dotnet --list-sdks 2>/dev/null)" ]; then
   echo "[dotnet] FoundationTest"; dotnet run -c Release --project Tools/headless/Foundation.csproj
