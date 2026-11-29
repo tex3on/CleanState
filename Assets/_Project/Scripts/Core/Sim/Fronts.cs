@@ -76,6 +76,8 @@ namespace GS.Core
             var s = sim.State;
             sim.Cache.FrontsDirty = false;
             var borders = new Dictionary<long, List<int>>();
+            var standing = new HashSet<long>();
+            foreach (var sf in s.Fronts) if (sf.Standing) standing.Add((long)sf.Owner * 1000 + sf.Enemy);
             for (int t = 0; t < s.Tiles.Length; t++)
             {
                 int a = s.Tiles[t].Controller;
@@ -85,8 +87,9 @@ namespace GS.Core
                     int nb = sim.Graph.Neighbor(t, d);
                     if (nb < 0) continue;
                     int b = s.Tiles[nb].Controller;
-                    if (b < 0 || b == a || !sim.AtWar(a, b)) continue;
+                    if (b < 0 || b == a) continue;
                     long key = (long)a * 1000 + b;
+                    if (!standing.Contains(key) && !sim.AtWar(a, b)) continue;   // a front exists for a war border or a standing front
                     List<int> l; if (!borders.TryGetValue(key, out l)) { l = new List<int>(); borders[key] = l; }
                     if (l.Count == 0 || l[l.Count - 1] != t) l.Add(t);
                 }
@@ -96,7 +99,13 @@ namespace GS.Core
             {
                 // drop fronts of finished wars
                 for (int i = s.Fronts.Count - 1; i >= 0; i--)
-                    if (!sim.AtWar(s.Fronts[i].Owner, s.Fronts[i].Enemy)) { ReleaseUnits(sim, s.Fronts[i]); s.Fronts.RemoveAt(i); }
+                {
+                    var fr = s.Fronts[i];
+                    bool war = sim.AtWar(fr.Owner, fr.Enemy);
+                    bool keep = war || (fr.Standing && s.Countries[fr.Enemy].Alive && s.Countries[fr.Owner].Alive);   // a standing front survives peace
+                    if (!keep) { ReleaseUnits(sim, fr); s.Fronts.RemoveAt(i); }
+                    else if (!war) foreach (var pd in fr.Directions) { pd.Mode = 0; }   // peace: Hold only
+                }
 
                 // create fronts for new borders (stable order: sorted keys)
                 var keys = new List<long>(borders.Keys); keys.Sort();
@@ -259,7 +268,7 @@ namespace GS.Core
         }
 
         // ------------------------------------------------------------------ distribution of divisions + orders
-        struct Slot { public FrontState Front; public DirectionState Dir; public long Weight; public int Have; public int MidTile; }
+        struct Slot { public int Est; public FrontState Front; public DirectionState Dir; public long Weight; public int Have; public int MidTile; }
 
         static void DistributeAndOrder(Simulation sim)
         {
@@ -268,16 +277,18 @@ namespace GS.Core
             {
                 var c = s.Countries[ci];
                 if (!c.Alive) continue;
+                bool cover = c.AutoCover;
+                if (cover) AutoCoverPrepare(sim, ci);
                 var slots = new List<Slot>();
                 foreach (var f in s.Fronts)
                 {
                     if (f.Owner != ci) continue;
-                    foreach (var d in f.Directions) slots.Add(new Slot { Front = f, Dir = d, Weight = WeightOf(sim, f, d), MidTile = d.Tiles[d.Tiles.Count / 2] });
+                    foreach (var d in f.Directions) slots.Add(new Slot { Front = f, Dir = d, Weight = WeightOf(sim, f, d, cover), Est = cover ? EnemyEstimate(sim, f, d).Total : 0, MidTile = d.Tiles[d.Tiles.Count / 2] });
                 }
                 if (slots.Count == 0) continue;
 
                 var units = new List<UnitState>();
-                foreach (var u in s.Units) if (u.Owner == ci && !(u.Pinned && u.Direction == 0)) units.Add(u);
+                foreach (var u in s.Units) if (u.Owner == ci && !(u.Pinned && u.Direction == 0) && !(cover && u.TrainingDays > 0)) units.Add(u);   // auto-cover leaves divisions in training alone
                 units.Sort((x, y) => x.Id.CompareTo(y.Id));
                 if (units.Count == 0) continue;
 
@@ -304,7 +315,8 @@ namespace GS.Core
                         int have; counts.TryGetValue(slots[i].Dir.Id, out have);
                         long deficit = units.Count * slots[i].Weight * 1000 / total - have * 1000;
                         int dist = sim.Graph.Distance(u.Tile, slots[i].MidTile);
-                        if (deficit > bestDeficit || (deficit == bestDeficit && dist < bestDist)) { best = i; bestDeficit = deficit; bestDist = dist; }
+                        bool tieWin = deficit == bestDeficit && (cover && slots[i].Est != (best >= 0 ? slots[best].Est : -1) ? slots[i].Est > (best >= 0 ? slots[best].Est : -1) : dist < bestDist);   // auto-cover: the larger enemy estimate first
+                        if (deficit > bestDeficit || tieWin) { best = i; bestDeficit = deficit; bestDist = dist; }
                     }
                     if (best < 0) continue;
                     u.Direction = slots[best].Dir.Id;
@@ -322,11 +334,20 @@ namespace GS.Core
             }
         }
 
+        /// <summary>Auto-cover pre-pass: directions along every front of the country (Hold), and divisions whose manual order is finished become free again.</summary>
+        static void AutoCoverPrepare(Simulation sim, int ci)
+        {
+            foreach (var f in sim.State.Fronts) if (f.Owner == ci) AutoDirections(sim, f);
+            foreach (var u in sim.State.Units)
+                if (u.Owner == ci && u.Pinned && u.Direction == 0 && u.Path.Count == 0 && u.BattleId == 0 && u.TrainingDays == 0) u.Pinned = false;
+        }
+
         static bool GroupOk(FrontState f, UnitState u) { return f.Group == 0 || u.Group == f.Group; }
 
-        static long WeightOf(Simulation sim, FrontState f, DirectionState d)
+        static long WeightOf(Simulation sim, FrontState f, DirectionState d, bool byWidth = false)
         {
             long w = 1000 + 1500L * EnemyEstimate(sim, f, d).Total;
+            if (byWidth) w = w * WidthFx(sim, d) / 1000;   // auto-cover: wider directions get more divisions
             long def = 0;
             foreach (int t in d.Tiles) def += sim.Db.Terrains[sim.State.Tiles[t].Terrain].DefenseBonusFx;
             def /= d.Tiles.Count;
@@ -346,7 +367,7 @@ namespace GS.Core
                 if (o.Owner == u.Owner && o.Id != u.Id && o.Path.Count > 0) { int end = o.Path[o.Path.Count - 1]; int n; arriving.TryGetValue(end, out n); arriving[end] = n + 1; }
 
 
-            if (dir.Mode == 1 && healthy && dir.TargetRegion >= 0)
+            if (dir.Mode == 1 && healthy && dir.TargetRegion >= 0 && sim.AtWar(f.Owner, f.Enemy))   // never an attack order in peace
             {
                 var target = s.Regions[dir.TargetRegion];
                 int goalTile = target.BigCity ? target.CityTile : -1;
@@ -403,7 +424,7 @@ namespace GS.Core
                 {
                     int est = EnemyEstimate(sim, f, d).Total;
                     // attack where we clearly outnumber the enemy, hold elsewhere
-                    d.Mode = (ownDivs > 0 && est * 2 <= ownDivs && own > 0) ? 1 : 0;
+                    d.Mode = (ownDivs > 0 && est * 2 <= ownDivs && own > 0 && sim.AtWar(f.Owner, f.Enemy)) ? 1 : 0;
                     if (est < weakestEst) { weakestEst = est; weakest = d; }
                 }
                 // the direction with the most enemies that still qualifies becomes the main operation

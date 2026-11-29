@@ -14,6 +14,7 @@
     <Compile Include="FoundationTest.cs" />
     <Compile Include="CommanderTests.cs" />
     <Compile Include="FrontRulesTests.cs" />
+    <Compile Include="StandingFrontTests.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

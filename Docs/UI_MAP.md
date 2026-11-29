@@ -58,8 +58,11 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 | Box select divisions (Shift adds) | map: drag a rectangle (a plain click still selects a tile) | 0 |
 | Form army from the selection (name with a default) | bottom centre "Form army (n)" > Create | 2 |
 | Army panel: name, general, divisions, average strength and organization | bottom centre, shown while the divisions of one army are selected (or Army > Armies > Select) | 0 |
-| Create front for the army | army panel > Create front, then click the war border on the map (Esc cancels) | 2 |
-| Hold / Attack for the army | army panel > Hold or Attack | 1 |
+| Create front for the army (neighbours listed, in peace a standing front) | army panel > Create front > pick a neighbouring country > click the border on the map (Esc cancels) | 3 |
+| Standing front against a neighbour without an army | Army > Armies > Front orders > "+ country" | 2 |
+| Remove a standing front | Army > Armies > the front > "Remove standing front" | 3 |
+| Auto-cover borders (idle divisions fill the fronts on Hold; off for the player by default) | army panel > "Auto-cover borders", or Army > Armies (top) | 1 |
+| Hold / Attack for the army (Attack is disabled in peace, the tooltip says why) | army panel > Hold or Attack | 1 |
 | Assign / change / remove the general (level, traits, bonuses visible first) | army panel > Assign general > click a commander | 2 |
 | Train / stop training, change training length | army panel > Train 30 days (days button cycles 10/30/60) | 1 |
 | Reinforcement priority for the army | army panel > Reinforce | 1 |
@@ -71,7 +74,7 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 | Train selected divisions, cancel training | Army > Armies > "Train" / "Cancel training" | 3 |
 | Reinforcement priority for selected divisions | Army > Armies > "Reinforcement priority" | 3 |
 | Orders for fronts: auto directions, hold/attack, main operation, pin divisions | Army > Armies > "Orders for fronts" | 3 |
-| Front summary: losses, supply shortage, enemies, air/fleet (n/a) | Fronts (top) | 1 |
+| Front summary: losses, supply shortage, enemies, air/fleet (n/a); standing fronts are marked "peace" | Fronts (top) | 1 |
 | Map modes (political, terrain, regions, supply, resources) | bottom-right | 1 |
 | Select tile / divisions, move order | map: left click, drag a box, right click | 0 |
 | Close the open panel | Esc, the X, or the same side button | 0-1 |
@@ -89,7 +92,7 @@ G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Front
 * Research: no technology tree yet. The panel says so and keeps the old prototype list below it, marked as temporary.
 * Army: Doctrines (disabled tab).
 * Supply overlay outlines the range of each source (capital and finished supply points) computed in the view with the same rule as the simulation; it is for drawing only. The list of divisions "out of supply" uses the simulation flag.
-* Front: one army per front (the existing army-group mechanic: a front belongs to one group).
+* Front: one army per front. A standing front exists in peace and becomes the war front when war starts (stance Hold); in peace only Hold is possible, auto-cover never attacks and never enters foreign land. (the existing army-group mechanic: a front belongs to one group).
 * Template editor: the preview shows the change against the saved template; no jargon without a tooltip.
 
 ## Code map

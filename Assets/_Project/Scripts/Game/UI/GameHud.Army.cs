@@ -241,6 +241,10 @@ namespace GS.Game
         {
             var sim = Root.Sim; var s = sim.State; var me = Root.Player;
             GUILayout.Label(Loc.T("ui_fronts_hint"), wrap);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(Loc.T("ui_auto_cover") + ": " + Loc.T(me.AutoCover ? "ui_on" : "ui_off"), me.AutoCover ? buttonOnC : buttonC, GUILayout.Width(330))) ToggleAutoCover();
+            Tip(Loc.T("ui_tip_auto_cover"));
+            GUILayout.EndHorizontal();
             scrollF = GUILayout.BeginScrollView(scrollF);
 
             // army groups + their commanders
@@ -327,6 +331,21 @@ namespace GS.Game
 
             // orders for the fronts live here (the Fronts button at the top is only a summary)
             Section(Loc.T("ui_front_orders"));
+            var noFront = new List<int>();
+            foreach (int nc in FrontCandidates()) if (FrontSystem.FindFront(sim, me.Index, nc) == null) noFront.Add(nc);
+            if (noFront.Count > 0)
+            {
+                GUILayout.Label(Loc.T("ui_standing_front") + ":", small);
+                GUILayout.BeginHorizontal();
+                int shown = 0;
+                foreach (int nc in noFront)
+                {
+                    if (shown++ == 4) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); shown = 1; }
+                    if (GUILayout.Button("+ " + Loc.T(s.Countries[nc].Tag), buttonC, GUILayout.Width(170))) CreateStandingFront(nc);
+                    Tip(Loc.T("ui_tip_create_front"));
+                }
+                GUILayout.EndHorizontal();
+            }
             bool any = false;
             foreach (var f in s.Fronts)
             {
@@ -342,7 +361,12 @@ namespace GS.Game
         {
             var sim = Root.Sim; var s = sim.State; var me = Root.Player;
             HashSet<int> border; sim.Cache.BorderOf.TryGetValue(f.Id, out border);
-            GUILayout.Label("<b>" + Loc.T("ui_front") + ": " + Loc.T(s.Countries[f.Enemy].Tag) + "</b>  <color=#aaaaaa>" + (border == null ? 0 : border.Count) + " hex</color>", label);
+            bool atWar = sim.AtWar(f.Owner, f.Enemy);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("<b>" + Loc.T("ui_front") + ": " + Loc.T(s.Countries[f.Enemy].Tag) + "</b>  <color=#aaaaaa>" + (border == null ? 0 : border.Count) + " hex</color>  " + (atWar ? "<color=#ff8a7a>" + Loc.T("ui_war_tag") + "</color>" : "<color=#8fd18f>" + Loc.T("ui_peace_tag") + "</color>"), label, GUILayout.Width(430));
+            if (f.Standing && GUILayout.Button(Loc.T("ui_remove_standing"), buttonC, GUILayout.Width(220))) { Root.Issue(new RemoveStandingFrontCommand { CountryIndex = me.Index, Neighbour = f.Enemy }); GUILayout.EndHorizontal(); return; }
+            if (f.Standing) Tip(Loc.T("ui_tip_remove_standing"));
+            GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             var grp = DeleteGroupCommand.FindGroup(me, f.Group);
             if (GUILayout.Button(Loc.T("ui_group") + ": " + (grp == null ? "—" : grp.Name), button, GUILayout.Width(300)))
@@ -375,8 +399,10 @@ namespace GS.Game
                 GUILayout.Label((d.Main ? "<color=#ffcc55>★ </color>" : "") + (string.IsNullOrEmpty(d.Name) ? Loc.T("ui_direction") + " #" + d.Id : d.Name) + "   " + Loc.T("ui_width") + " " + FrontSystem.Width(sim, d) + "   → " + tgt
                     + "   " + Loc.T("ui_enemies") + " ~" + enemies + "   " + Loc.T("ui_divisions_short") + " " + divs, label);
                 GUILayout.BeginHorizontal();
+                GUI.enabled = atWar || d.Mode == 1;   // in peace only Hold
                 if (GUILayout.Button(d.Mode == 1 ? Loc.T("ui_attack") : Loc.T("ui_hold"), d.Mode == 1 ? buttonOnC : buttonC, GUILayout.Width(120))) Root.Issue(new SetDirectionModeCommand { CountryIndex = me.Index, Direction = d.Id, Mode = d.Mode == 1 ? 0 : 1 });
-                Tip(Loc.T("ui_tip_mode"));
+                GUI.enabled = true;
+                Tip(atWar ? Loc.T("ui_tip_mode") : Loc.T("ui_tip_attack_peace"));
                 var mainCmd = new SetMainOperationCommand { CountryIndex = me.Index, Direction = d.Id, Main = !d.Main };
                 string mainErr = mainCmd.Validate(sim);
                 GUI.enabled = mainErr == null;

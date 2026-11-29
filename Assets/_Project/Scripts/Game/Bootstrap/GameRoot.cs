@@ -141,6 +141,7 @@ namespace GS.Game
             if (country < 0 || !s.Countries[country].Alive) return;
             s.PlayerCountry = country;
             s.Countries[country].IsAI = false;
+            s.Countries[country].AutoCover = false;   // the player decides; the toggle in the Army panel switches it on
             Map.PlayerCountry = country;
             Current = Phase.Playing;
             Speed = 0;

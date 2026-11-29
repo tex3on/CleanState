@@ -78,7 +78,7 @@ public static class FrontRulesTests
         }
         if (lay.Q < 0 || lay.P2 < 0) return null;
         // human countries (no AI orders) at war
-        st.Countries[a].IsAI = false; st.Countries[b].IsAI = false;
+        st.Countries[a].IsAI = false; st.Countries[b].IsAI = false; st.Countries[a].AutoCover = false; st.Countries[b].AutoCover = false;
         st.Countries[a].PoliticalPower = 500 * Fx.One;
         string err = sim.ExecuteNow(new DeclareWarCommand { CountryIndex = a, Target = b, Reason = "test" });
         if (err != null || !sim.AtWar(a, b)) return null;

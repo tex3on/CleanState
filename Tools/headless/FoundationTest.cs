@@ -46,7 +46,7 @@ public static class FoundationTest {
     // two neighbours at war, both human
     int a = -1, b = -1;
     foreach (var l in st.Links) { int oa = st.Regions[l.A].Owner, ob = st.Regions[l.B].Owner; if (oa >= 0 && ob >= 0 && oa != ob && !st.Countries[oa].CannotDeclareWar && !st.Countries[ob].CannotDeclareWar && !sim.Allied(oa, ob) && !st.Countries[oa].Minor) { a = oa; b = ob; break; } }
-    st.Countries[a].IsAI = false; st.Countries[b].IsAI = false;
+    st.Countries[a].IsAI = false; st.Countries[b].IsAI = false; st.Countries[a].AutoCover = false; st.Countries[b].AutoCover = false;
     Console.WriteLine("  players: " + st.Countries[a].Tag + " vs " + st.Countries[b].Tag);
     st.Countries[a].PoliticalPower = 500 * Fx.One; st.Countries[a].Money = 100000 * Fx.One; st.Countries[a].Manpower = 5000000;
     foreach (var res in db.Resources) st.Countries[a].ResourceStock[res.Id] = 1000 * Fx.One;
@@ -261,6 +261,7 @@ public static class FoundationTest {
 
     fails += CommanderTests.Run(db, sc, map);
     fails += FrontRulesTests.Run(db, sc, map);
+    fails += StandingFrontTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

@@ -136,6 +136,7 @@ namespace GS.Core
             foreach (int t in Tiles) if (!border.Contains(t)) return "not_border";
             if (TargetRegion < 0 || TargetRegion >= sim.State.Regions.Count) return "bad_region";
             if (Mode < 0 || Mode > 1) return "bad_mode";
+            if (Mode == 1 && !sim.AtWar(f.Owner, f.Enemy)) return "attack_in_peace";
             return null;
         }
 
@@ -175,6 +176,7 @@ namespace GS.Core
         {
             FrontState f; var d = FrontSystem.DirectionById(sim, Direction, out f);
             if (d == null || f.Owner != CountryIndex) return "unknown_direction";
+            if (Mode == 1 && !sim.AtWar(f.Owner, f.Enemy)) return "attack_in_peace";
             return Mode < 0 || Mode > 1 ? "bad_mode" : null;
         }
         public override void Execute(Simulation sim) { FrontState f; FrontSystem.DirectionById(sim, Direction, out f).Mode = Mode; }

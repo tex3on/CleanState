@@ -11,8 +11,8 @@ namespace GS.Core
 
     public sealed class GameState
     {
-        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 3;
+        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag). SaveSystem rejects other versions with a clear error.</summary>
+        public const int CurrentVersion = 4;
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -147,6 +147,8 @@ namespace GS.Core
         public int Id;
         public int Owner, Enemy;
         public int Group;                   // army group responsible for the front, 0 = all free divisions
+        /// <summary>Created by the player in peace against a neighbour (CreateStandingFrontCommand): survives peace, becomes the war front when war starts. In peace only Hold is allowed.</summary>
+        public bool Standing;
         public List<DirectionState> Directions = new List<DirectionState>();
     }
 
@@ -168,6 +170,8 @@ namespace GS.Core
         public string Color;
         public string Ideology;
         public bool IsAI = true;
+        /// <summary>Auto-cover borders: idle divisions fill the directions of the country's fronts in Hold stance, directions are made automatically. Default on (AI); the Game layer switches it off for the human player.</summary>
+        public bool AutoCover = true;
         public bool Alive = true;
         public bool Minor;
         public bool CannotDeclareWar;

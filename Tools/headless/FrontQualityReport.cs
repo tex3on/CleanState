@@ -106,7 +106,7 @@ public static class FrontQualityReport
             if (!sim.Cache.CountryByTag.TryGetValue(human.Tag, out ci)) return null;
             human.Index = ci;
             var c = st.Countries[ci];
-            st.PlayerCountry = ci; c.IsAI = false;
+            st.PlayerCountry = ci; c.IsAI = false; c.AutoCover = false;
             if (c.PoliticalPower < 100 * Fx.One) c.PoliticalPower = 100 * Fx.One;
             // the weakest neighbour (army power, ties by index) that can be attacked
             var cand = DiplomacySystem.Neighbors(sim, ci).Where(x => st.Countries[x].Alive && !sim.Allied(ci, x)).OrderBy(x => ArmyPower(sim, x)).ThenBy(x => x).ToList();

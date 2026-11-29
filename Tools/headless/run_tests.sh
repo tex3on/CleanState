@@ -20,7 +20,7 @@ elif command -v mcs >/dev/null 2>&1; then
   NJ="${NJ:-/tmp/hb/Newtonsoft.Json.dll}"; OUT=/tmp/hb; mkdir -p $OUT; cp "$NJ" $OUT/ 2>/dev/null || true
   CORE=$(find Assets/_Project/Scripts/Core -name '*.cs'); GAME=$(find Assets/_Project/Scripts/Game -name '*.cs')
   F="-nowarn:1591,0168,0219,0414,0649,0169 -r:$OUT/Newtonsoft.Json.dll"
-  echo "[mono] build";   mcs $F -out:$OUT/f.exe $CORE Tools/headless/FoundationTest.cs Tools/headless/CommanderTests.cs Tools/headless/FrontRulesTests.cs; mcs $F -out:$OUT/h.exe $CORE Tools/headless/HeadlessTest.cs
+  echo "[mono] build";   mcs $F -out:$OUT/f.exe $CORE Tools/headless/FoundationTest.cs Tools/headless/CommanderTests.cs Tools/headless/FrontRulesTests.cs Tools/headless/StandingFrontTests.cs; mcs $F -out:$OUT/h.exe $CORE Tools/headless/HeadlessTest.cs
   echo "[mono] Game layer vs Core (UnityStub = type check only)"; mcs $F -target:library -out:$OUT/game_probe.dll Tools/headless/UnityStub.cs $CORE $GAME
   mcs $F -out:$OUT/v.exe Tools/headless/UnityStub.cs $CORE $GAME Tools/headless/ViewTest.cs
   echo "[mono] run"; (cd $OUT && mono f.exe && mono v.exe && mono h.exe 1825 zemlya)

@@ -11,8 +11,8 @@ namespace GS.Game
     // Every button calls a public method below; the autotest drives the same methods.
     public sealed partial class GameHud
     {
-        const float ArmyBarH = 214f;
-        bool naming, generalList;
+        const float ArmyBarH = 246f;
+        bool naming, generalList, frontList;
         string armyName = "";
         Vector2 scrollGeneral;
 
@@ -110,18 +110,47 @@ namespace GS.Game
 
         public void BeginNaming() { naming = true; generalList = false; armyName = NextArmyName(); }
 
-        /// <summary>Starts picking a border section on the map; the next map click creates the front.</summary>
+        /// <summary>"Create front": opens the list of neighbouring countries (and enemies); picking one starts the border pick on the map.</summary>
         public void StartFrontPick()
         {
-            var s = Root.Sim.State; bool any = false;
-            foreach (var f in s.Fronts) if (f.Owner == Root.Player.Index) any = true;
-            if (!any) { Toast(Loc.T("ui_no_war_front")); return; }
             generalList = false; naming = false;
-            Root.PickTile = tile => CreateFrontAt(tile);
+            if (FrontCandidates().Count == 0) { Toast(Loc.T("ui_no_war_front")); return; }
+            frontList = !frontList;
         }
 
+        /// <summary>Neighbouring countries (shared border) plus every country we already have a front against, by country index.</summary>
+        public List<int> FrontCandidates()
+        {
+            var sim = Root.Sim; var s = sim.State; int me = Root.Player.Index;
+            var set = new SortedSet<int>(DiplomacySystem.Neighbors(sim, me));
+            foreach (var f in s.Fronts) if (f.Owner == me) set.Add(f.Enemy);
+            var list = new List<int>(); foreach (int c in set) if (s.Countries[c].Alive) list.Add(c);
+            return list;
+        }
+
+        /// <summary>Makes sure a front against the country exists (a standing front in peace) and starts the border pick for it.</summary>
+        public bool PickFrontCountry(int country)
+        {
+            if (!CreateStandingFront(country, true)) return false;
+            frontList = false;
+            Root.PickTile = tile => CreateFrontAt(tile, country);
+            return true;
+        }
+
+        /// <summary>A standing front against a neighbour (kept in peace). An already existing front counts as success when quiet.</summary>
+        public bool CreateStandingFront(int country, bool quiet = false)
+        {
+            var me = Root.Player;
+            if (FrontSystem.FindFront(Root.Sim, me.Index, country) != null) return quiet;
+            bool ok = Root.Issue(new CreateStandingFrontCommand { CountryIndex = me.Index, Neighbour = country });
+            if (ok) Toast(string.Format(Loc.T("ui_standing_created"), Loc.T(Root.Sim.State.Countries[country].Tag)));
+            return ok;
+        }
+
+        public bool ToggleAutoCover() { return Root.Issue(new SetAutoCoverCommand { CountryIndex = Root.Player.Index, On = !Root.Player.AutoCover }); }
+
         /// <summary>Makes a direction on the border section nearest to `tile` (within 3 tiles) and gives that front to the selected army. Starts on Hold.</summary>
-        public bool CreateFrontAt(int tile)
+        public bool CreateFrontAt(int tile, int onlyEnemy = -1)
         {
             var sim = Root.Sim; var s = sim.State; var me = Root.Player;
             int group = CurrentArmyGroup();
@@ -130,7 +159,7 @@ namespace GS.Game
             FrontState bf = null; int bt = -1, bd = int.MaxValue;
             foreach (var f in s.Fronts)
             {
-                if (f.Owner != me.Index) continue;
+                if (f.Owner != me.Index || (onlyEnemy >= 0 && f.Enemy != onlyEnemy)) continue;
                 HashSet<int> border; if (!sim.Cache.BorderOf.TryGetValue(f.Id, out border)) continue;
                 foreach (int t in border) { int d = sim.Graph.Distance(t, tile); if (d < bd || (d == bd && t < bt)) { bd = d; bt = t; bf = f; } }
             }
@@ -152,18 +181,19 @@ namespace GS.Game
             return ok;
         }
 
-        /// <summary>Directions of the fronts that are given to this army.</summary>
-        List<DirectionState> ArmyDirections(int group)
+        /// <summary>Directions of the fronts that are given to this army (warOnly: only fronts we are at war on; in peace Attack is not possible).</summary>
+        List<DirectionState> ArmyDirections(int group, bool warOnly = false)
         {
             var list = new List<DirectionState>();
-            foreach (var f in Root.Sim.State.Fronts) if (f.Owner == Root.Player.Index && f.Group == group) list.AddRange(f.Directions);
+            foreach (var f in Root.Sim.State.Fronts)
+                if (f.Owner == Root.Player.Index && f.Group == group && (!warOnly || Root.Sim.AtWar(f.Owner, f.Enemy))) list.AddRange(f.Directions);
             return list;
         }
 
         public bool SetArmyMode(bool attack)
         {
             var me = Root.Player; bool ok = false;
-            foreach (var d in ArmyDirections(CurrentArmyGroup()))
+            foreach (var d in ArmyDirections(CurrentArmyGroup(), attack))   // Attack only where there is a war
                 if (d.Mode != (attack ? 1 : 0)) ok |= Root.Issue(new SetDirectionModeCommand { CountryIndex = me.Index, Direction = d.Id, Mode = attack ? 1 : 0 });
                 else ok = true;
             return ok;
@@ -223,6 +253,8 @@ namespace GS.Game
             }
             else naming = false;
             if (generalList && showPanel) DrawGeneralList(new Rect(x, y - 8, w, 0), group);
+            if (!showPanel) frontList = false;
+            if (frontList && showPanel) DrawFrontCountryList(new Rect(x, y - 8, w, 0));
             if (Root.PickTile != null)
             {
                 var r = Area(new Rect(Screen.width / scale / 2 - 270, TopH + 10, 540, 38));
@@ -286,14 +318,16 @@ namespace GS.Game
             if (GUI.Button(front, Loc.T("ui_create_front"), picking ? buttonOnC : buttonC)) { if (picking) Root.PickTile = null; else StartFrontPick(); }
             TipRoot(front, Loc.T("ui_tip_create_front"));
             // 2. hold / attack
-            bool attack = dirs.Count > 0; foreach (var d in dirs) if (d.Mode != 1) attack = false;
+            var warDirs = ArmyDirections(group, true);
+            bool attack = warDirs.Count > 0; foreach (var d in warDirs) if (d.Mode != 1) attack = false;
             var hold = new Rect(front.xMax + 8, by, bw / 2 - 2, 30); var att = new Rect(hold.xMax + 4, by, bw / 2 - 2, 30);
             GUI.enabled = dirs.Count > 0;
             if (GUI.Button(hold, Loc.T("ui_hold"), dirs.Count > 0 && !attack ? buttonOnC : buttonC)) SetArmyMode(false);
+            GUI.enabled = warDirs.Count > 0;   // in peace Attack is off (the tooltip says why)
             if (GUI.Button(att, Loc.T("ui_attack"), attack ? buttonOnC : buttonC)) SetArmyMode(true);
             GUI.enabled = true;
             TipRoot(hold, dirs.Count > 0 ? Loc.T("ui_tip_hold") : Loc.T("ui_tip_need_front"));
-            TipRoot(att, dirs.Count > 0 ? Loc.T("ui_tip_attack") : Loc.T("ui_tip_need_front"));
+            TipRoot(att, dirs.Count == 0 ? Loc.T("ui_tip_need_front") : (warDirs.Count == 0 ? Loc.T("ui_tip_attack_peace") : Loc.T("ui_tip_attack")));
             // 3. assign general
             var gen = new Rect(att.xMax + 8, by, bw, 30);
             if (GUI.Button(gen, Loc.T(cm == null ? "ui_assign_general" : "ui_change_general") + " ▲", generalList ? buttonOnC : buttonC)) SetGeneralList(!generalList);
@@ -324,6 +358,11 @@ namespace GS.Game
             if (GUI.Button(rein, Loc.T("ui_reinforce") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC)) ToggleReinforce();
             GUI.enabled = true;
             TipRoot(rein, Loc.T("ui_tip_reinforce"));
+
+            // auto-cover borders (country policy)
+            var cover = new Rect(r.x + 12, by2 + 72, r.width - 24, 28);
+            if (GUI.Button(cover, Loc.T("ui_auto_cover") + ": " + Loc.T(me.AutoCover ? "ui_on" : "ui_off"), me.AutoCover ? buttonOnC : buttonC)) ToggleAutoCover();
+            TipRoot(cover, Loc.T("ui_tip_auto_cover"));
 
             // progress and cost lines
             long avgXp = 0; foreach (var u in units) avgXp += u.Experience; if (units.Count > 0) avgXp /= units.Count;
@@ -411,6 +450,27 @@ namespace GS.Game
                 Tip(CommanderTip(m));
             }
             if (free.Count == 0 && cur == null) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_free_commanders") + "</color>", wrap);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        /// <summary>Popup above the army panel: neighbouring countries to make a front against (a standing front when there is no war).</summary>
+        void DrawFrontCountryList(Rect anchor)
+        {
+            var sim = Root.Sim; var s = sim.State; var me = Root.Player;
+            var list = FrontCandidates();
+            float rowH = 30f, listH = Mathf.Min(list.Count, 6) * (rowH + 7) + 50;
+            var r = Area(new Rect(anchor.x, anchor.y - listH, anchor.width, listH));
+            tipBounds = r;
+            GUI.Label(new Rect(r.x + 14, r.y + 8, r.width - 28, 24), Loc.T("ui_pick_front_country"), h2);
+            GUILayout.BeginArea(new Rect(r.x + 10, r.y + 36, r.width - 20, r.height - 42));
+            scrollGeneral = GUILayout.BeginScrollView(scrollGeneral);
+            foreach (int c in list)
+            {
+                bool war = sim.AtWar(me.Index, c); var ex = FrontSystem.FindFront(sim, me.Index, c);
+                string tag = war ? "<color=#ff8a7a>" + Loc.T("ui_war_tag") + "</color>" : "<color=#8fd18f>" + Loc.T("ui_peace_tag") + "</color>";
+                if (GUILayout.Button("<b>" + Loc.T(s.Countries[c].Tag) + "</b>   " + tag + (ex != null ? "   <color=#aaaaaa>" + Loc.T("ui_front") + " *</color>" : ""), buttonWrap, GUILayout.Height(rowH))) PickFrontCountry(c);
+            }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
