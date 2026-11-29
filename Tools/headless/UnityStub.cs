@@ -38,7 +38,7 @@ namespace UnityEngine
     public class Shader : Object { public static Shader Find(string n) { return null; } }
     public class Texture : Object { public FilterMode filterMode; public int width, height; }
     public enum FilterMode { Point, Bilinear }
-    public class Texture2D : Texture { public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels(Color[] c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } }
+    public class Texture2D : Texture { public byte[] EncodeToPNG() { return null; } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels(Color[] c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } }
     public class Sprite : Object { public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu) { return null; } }
     public class Renderer : Component { public int sortingOrder; public Material material; public bool enabled; }
     public class SpriteRenderer : Renderer { public Sprite sprite; public Color color; }
@@ -49,8 +49,12 @@ namespace UnityEngine
     public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize, aspect; public Color backgroundColor; public CameraClearFlags clearFlags; public Vector3 ScreenToWorldPoint(Vector3 p) { return p; } public Vector3 WorldToScreenPoint(Vector3 p) { return p; } public int pixelWidth, pixelHeight; }
     public enum CameraClearFlags { SolidColor }
     public static class Screen { public static int width, height; public static bool fullScreen; public static void SetResolution(int w, int h, bool f) { } }
-    public static class Time { public static float deltaTime, unscaledTime, unscaledDeltaTime, time; public static float timeScale; }
-    public static class Application { public static int targetFrameRate; public static string persistentDataPath, streamingAssetsPath; public static void Quit() { } }
+    public static class Time { public static float deltaTime, unscaledTime, unscaledDeltaTime, time, realtimeSinceStartup; public static float timeScale; }
+    public enum LogType { Error, Assert, Warning, Log, Exception }
+    public delegate void LogCallback(string condition, string stackTrace, LogType type);
+    public static class Application { public static int targetFrameRate; public static string persistentDataPath, streamingAssetsPath, dataPath, unityVersion; public static bool runInBackground, isEditor, isBatchMode; public static void Quit() { } public static void Quit(int code) { } public static event LogCallback logMessageReceivedThreaded; }
+    public static class ScreenCapture { public static Texture2D CaptureScreenshotAsTexture() { return null; } }
+    public class WaitForEndOfFrame { }
     public static class Debug { public static void Log(object o) { } public static void LogWarning(object o) { } public static void LogError(object o) { } public static void LogException(Exception e) { } }
     public static class Random { public static float value; }
     public enum KeyCode { None, W, A, S, D, UpArrow, DownArrow, LeftArrow, RightArrow, Space, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, F5, F9, Escape, LeftShift, R, F, G, L, Q, Plus, Minus, Equals, KeypadPlus, KeypadMinus, RightShift }

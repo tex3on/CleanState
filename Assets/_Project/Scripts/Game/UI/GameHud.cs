@@ -85,7 +85,7 @@ namespace GS.Game
             if (Event.current.type == EventType.Layout) uiRects.Clear();
             float W = Screen.width / scale, H = 1080f;
 
-            if (Root.LoadError != null) { Area(new Rect(40, 40, W - 80, 200)); GUI.Label(new Rect(60, 60, W - 120, 160), "Data loading error:\n" + Root.LoadError, label); return; }
+            if (!string.IsNullOrEmpty(Root.LoadError)) { Area(new Rect(40, 40, W - 80, 200)); GUI.Label(new Rect(60, 60, W - 120, 160), "Data loading error:\n" + Root.LoadError, label); return; }
             if (Root.Sim == null) return;
 
             switch (Root.Current)
@@ -238,6 +238,42 @@ namespace GS.Game
         }
 
         void Toggle(Panel p) { panel = panel == p ? Panel.None : p; scroll = Vector2.zero; }
+
+        /// <summary>Names accepted by <see cref="OpenPanel"/> (the autotest ui_tour walks this list).</summary>
+        public static readonly string[] PanelNames = { "research", "focus", "diplomacy", "laws", "queue", "divisions", "fronts", "main_menu", "settings", "help", "none" };
+
+        /// <summary>
+        /// Opens a panel by name without a click (autotest). Playing panels need a chosen country; "main_menu"/"settings"/"help"
+        /// go to the menu, anything else returns to the game. Returns false for an unknown name.
+        /// </summary>
+        public bool OpenPanel(string name)
+        {
+            name = (name ?? "").ToLowerInvariant();
+            scroll = Vector2.zero;
+            switch (name)
+            {
+                case "main_menu": Root.Current = GameRoot.Phase.MainMenu; showSettings = showHelp = false; return true;
+                case "settings": Root.Current = GameRoot.Phase.MainMenu; showSettings = true; showHelp = false; return true;
+                case "help": Root.Current = GameRoot.Phase.MainMenu; showHelp = true; showSettings = false; return true;
+            }
+            Panel p;
+            switch (name)
+            {
+                case "none": p = Panel.None; break;
+                case "research": p = Panel.Research; break;
+                case "focus": p = Panel.Focus; break;
+                case "diplomacy": p = Panel.Diplomacy; break;
+                case "laws": p = Panel.Laws; break;
+                case "queue": p = Panel.Queue; break;
+                case "divisions": p = Panel.Divisions; break;
+                case "fronts": p = Panel.Fronts; break;
+                default: return false;
+            }
+            showSettings = showHelp = false;
+            if (Root.Player != null) Root.Current = GameRoot.Phase.Playing;
+            panel = p;
+            return true;
+        }
 
         static string Signed(long fx) { return fx >= 0 ? " <color=#8fd18f>+" + Fx.Format(fx, 1) + "</color>" : " <color=#ff8a7a>" + Fx.Format(fx, 1) + "</color>"; }
 

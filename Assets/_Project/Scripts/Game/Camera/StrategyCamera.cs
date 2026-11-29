@@ -35,6 +35,8 @@ namespace GS.Game
 
         public void FocusOn(Vector2 p) { targetPos = new Vector3(p.x, p.y, -10f); }
 
+        public void SetSize(float size) { targetSize = Mathf.Clamp(size, MinSize, MaxSize); }
+
         public void Tick(bool pointerOverUi)
         {
             float dt = Time.unscaledDeltaTime;

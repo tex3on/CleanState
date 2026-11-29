@@ -1,0 +1,20 @@
+{
+  "name": "smoke",
+  "timeout": 300,
+  "steps": [
+    { "op": "log", "text": "Smoke: main menu, pick country, 60 days at max speed" },
+    { "op": "screenshot", "name": "main_menu" },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "wait_days", "n": 1 },
+    { "op": "screenshot", "name": "day_01" },
+    { "op": "wait_days", "n": 29 },
+    { "op": "screenshot", "name": "day_30" },
+    { "op": "wait_days", "n": 30 },
+    { "op": "screenshot", "name": "day_60" },
+    { "op": "assert", "what": "days_elapsed", "min": 60 },
+    { "op": "assert", "what": "country_alive", "id": "LAB" },
+    { "op": "assert", "what": "no_command_errors" },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

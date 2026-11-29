@@ -41,6 +41,10 @@ namespace GS.Game
         public readonly List<string> Log = new List<string>();
         public readonly Dictionary<string, JObject> LoreByTag = new Dictionary<string, JObject>();
         public string LoadError;
+        /// <summary>Error key returned by the last Issue() (null = it succeeded). Read by the autotest runner.</summary>
+        public string LastCommandError;
+        /// <summary>Upper bound on days simulated per frame. int.MaxValue = unlimited; the autotest runner lowers it to stop on an exact day.</summary>
+        public int TickLimit = int.MaxValue;
         bool mapDirty;
 
         public string DataRoot { get { return Path.Combine(Application.streamingAssetsPath, "Data"); } }
@@ -178,22 +182,30 @@ namespace GS.Game
             if (GInput.LeftClick)
             {
                 Vector2 world = Cam.Cam.ScreenToWorldPoint(GInput.MousePosition);
-                int tile = MapSpace.TileAt(Sim.Graph, world);
-                Select(tile);
-                if (Current == Phase.Playing)
-                {
-                    if (!GInput.Held(GKey.Shift)) Units.Selected.Clear();
-                    if (tile >= 0) foreach (var u in Sim.Cache.UnitsAt(tile)) if (u.Owner == Sim.State.PlayerCountry) Units.Selected.Add(u.Id);
-                    Units.Sync();
-                }
+                ClickTile(MapSpace.TileAt(Sim.Graph, world), GInput.Held(GKey.Shift));
             }
             if (GInput.RightClick && Current == Phase.Playing && Units.Selected.Count > 0)
             {
                 Vector2 world = Cam.Cam.ScreenToWorldPoint(GInput.MousePosition);
-                int tile = MapSpace.TileAt(Sim.Graph, world);
-                if (tile >= 0) Issue(new MoveUnitsCommand { CountryIndex = Sim.State.PlayerCountry, UnitIds = new List<int>(Units.Selected), TargetTile = tile });
-                Units.Sync();
+                RightClickTile(MapSpace.TileAt(Sim.Graph, world));
             }
+        }
+
+        /// <summary>Left click on a tile (-1 = open sea): select it and, while playing, select the player's units there. Also used by the autotest runner.</summary>
+        public void ClickTile(int tile, bool additive)
+        {
+            Select(tile);
+            if (Current != Phase.Playing) return;
+            if (!additive) Units.Selected.Clear();
+            if (tile >= 0) foreach (var u in Sim.Cache.UnitsAt(tile)) if (u.Owner == Sim.State.PlayerCountry) Units.Selected.Add(u.Id);
+            Units.Sync();
+        }
+
+        /// <summary>Right click: send the selected units to the tile.</summary>
+        public void RightClickTile(int tile)
+        {
+            if (tile >= 0) Issue(new MoveUnitsCommand { CountryIndex = Sim.State.PlayerCountry, UnitIds = new List<int>(Units.Selected), TargetTile = tile });
+            Units.Sync();
         }
 
         public void Select(int tile)
@@ -211,7 +223,8 @@ namespace GS.Game
             float spd = SecondsPerDay[Speed];
             if (spd <= 0f) ticks = 10; // max speed: 10 days per frame
             else while (clock >= spd && ticks < 10) { clock -= spd; ticks++; }
-            if (ticks == 0) return;
+            if (ticks > TickLimit) ticks = TickLimit;
+            if (ticks <= 0) return;
             if (spd > 0f && clock > spd) clock = 0f;
 
             for (int i = 0; i < ticks; i++)
@@ -274,6 +287,7 @@ namespace GS.Game
         public bool Issue(ICommand cmd)
         {
             string err = Sim.ExecuteNow(cmd);
+            LastCommandError = err;
             if (err != null)
             {
                 Hud.Toast(Loc.T("err_" + err));

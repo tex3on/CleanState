@@ -1,0 +1,29 @@
+{
+  "name": "war",
+  "timeout": 400,
+  "steps": [
+    { "op": "log", "text": "War: LAB declares war on FOR, units go to the border tile 90, supply point there, 30 days" },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "click_tile", "tile": "LAB" },
+    { "op": "screenshot", "name": "before_war" },
+    { "op": "select_units", "all": true },
+    { "op": "command", "type": "DeclareWar", "args": { "Target": "FOR" } },
+    { "op": "command", "type": "MoveUnits", "args": { "UnitIds": "selected", "TargetTile": 90 } },
+    { "op": "command", "type": "BuildSupplyPoint", "args": { "Tile": 90 } },
+    { "op": "camera", "tile": 90, "size": 12 },
+    { "op": "open_panel", "name": "map_supply" },
+    { "op": "screenshot", "name": "war_declared" },
+    { "op": "wait_days", "n": 15 },
+    { "op": "screenshot", "name": "day_15" },
+    { "op": "wait_days", "n": 15 },
+    { "op": "open_panel", "name": "map_political" },
+    { "op": "screenshot", "name": "day_30" },
+    { "op": "open_panel", "name": "fronts" },
+    { "op": "screenshot", "name": "fronts_panel" },
+    { "op": "assert", "what": "country_alive", "id": "LAB" },
+    { "op": "assert", "what": "units_count", "country": "LAB", "min": 1 },
+    { "op": "assert", "what": "no_command_errors" },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

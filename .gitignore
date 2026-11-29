@@ -19,3 +19,6 @@ __pycache__/
 !Tools/headless/*.csproj
 Tools/headless/bin/
 Tools/headless/obj/
+
+# autotest output (screenshots, logs, reports)
+Tools/autotest/out/

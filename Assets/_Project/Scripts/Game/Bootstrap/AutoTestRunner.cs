@@ -1,0 +1,549 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using GS.Core;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace GS.Game
+{
+    /// <summary>
+    /// Scripted play-through for Claude Code (see Tools/autotest/README in CLAUDE.md, "How to test").
+    /// Active ONLY when the command line contains "-autotest &lt;script.json&gt;"; with no such argument this class does nothing.
+    /// Optional: "-autotest-out &lt;dir&gt;" (default Tools/autotest/out/&lt;timestamp&gt; under the project root).
+    /// It runs the step list of the script, writes report.json, screenshots (PNG, taken after rendering so IMGUI is included)
+    /// and a log copy into the output folder, and quits with exit code 0 (everything OK) or 1 (any failed step/assert,
+    /// any Debug.LogError / exception, timeout).
+    ///
+    /// Script format (JSON): { "name": "...", "timeout": 600, "stop_on_fail": false, "steps": [ { "op": "...", ... } ] }
+    /// Tile references ("tile", "from", "to"): a tile index, a region id ("lab_01" = its city tile) or a country tag ("LAB" = its capital).
+    /// Country references: a tag ("LAB") or an index.
+    ///   start_game{country}                  choose the country and enter the game (like "Play as")
+    ///   wait_days{n, timeout?}               simulate exactly n days at the speed of set_speed, then pause
+    ///   set_speed{n}                         speed (1..5) used by the following wait_days; the game stays paused between waits
+    ///   click_tile{tile, shift?, focus?}     left click on a tile (selects it and the player's units there); the camera follows unless focus=false
+    ///   box_select{from, to}                 select the player's units inside the rectangle spanned by two tiles
+    ///   select_units{ids? | tile? | region? | all? | clear?, add?}
+    ///   command{type, args, expect?}         any ICommand by class name ("DeclareWar" or "DeclareWarCommand"); args are its public fields;
+    ///                                        CountryIndex defaults to the player; "UnitIds":"selected" = the current selection;
+    ///                                        the returned error key is recorded ("expect" = a key you expect, which is then not an error)
+    ///   open_panel{name, country?}           research|focus|diplomacy|laws|queue|divisions|fronts|none|main_menu|settings|help|pick_country|map_political|map_terrain|map_regions|map_supply|map_resources
+    ///   camera{tile?, size?}                 move / zoom the camera
+    ///   screenshot{name}                     PNG of the screen (paused, camera settled)
+    ///   assert{what, ...}                    no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   log{text}                            a line in the report and the log
+    /// </summary>
+    public sealed class AutoTestRunner : MonoBehaviour
+    {
+        const string ArgScript = "-autotest", ArgOut = "-autotest-out";
+
+        sealed class StepResult
+        {
+            public int Index; public string Op; public bool Ok = true; public string Detail = ""; public long Ms;
+            public void Fail(string why) { Ok = false; Detail = string.IsNullOrEmpty(Detail) ? why : Detail + " | " + why; }
+        }
+
+        sealed class LogError { public string Type, Message, Stack; public int Count; }
+
+        string scriptPath, outDir;
+        JObject script;
+        GameRoot root;
+        readonly List<StepResult> results = new List<StepResult>();
+        readonly List<string> screenshots = new List<string>();
+        readonly List<string> commandErrors = new List<string>();
+        readonly List<string> notes = new List<string>();
+        readonly List<LogError> logErrors = new List<LogError>();
+        readonly Dictionary<string, LogError> logErrorByKey = new Dictionary<string, LogError>();
+        readonly StringBuilder logText = new StringBuilder();
+        readonly object logLock = new object();
+        int warnings;
+        int desiredSpeed = 5;
+        long tickBase;
+        float startTime, timeoutSec = 900f;
+        bool finished;
+        DateTime startedUtc;
+
+        // ------------------------------------------------------------------ activation
+
+        static string ArgValue(string name)
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+            return null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            string path = ArgValue(ArgScript);
+            if (string.IsNullOrEmpty(path)) return;          // normal game: nothing happens
+            var go = new GameObject("AutoTestRunner");
+            DontDestroyOnLoad(go);
+            var r = go.AddComponent<AutoTestRunner>();
+            r.scriptPath = path;
+        }
+
+        void Awake()
+        {
+            Application.runInBackground = true;                   // a window that loses focus must not freeze the test
+            startedUtc = DateTime.UtcNow;
+            startTime = Time.realtimeSinceStartup;
+            outDir = ArgValue(ArgOut);
+            if (string.IsNullOrEmpty(outDir))
+            {
+                string baseDir = Application.isEditor ? Path.GetFullPath(Path.Combine(Application.dataPath, "..")) : Directory.GetCurrentDirectory();
+                outDir = Path.Combine(baseDir, "Tools", "autotest", "out", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+            }
+            outDir = Path.GetFullPath(outDir);
+            Directory.CreateDirectory(outDir);
+            Application.logMessageReceivedThreaded += OnLog;
+        }
+
+        void OnDestroy() { Application.logMessageReceivedThreaded -= OnLog; }
+
+        void Start() { StartCoroutine(Main()); }
+
+        void OnLog(string condition, string stack, LogType type)
+        {
+            lock (logLock)
+            {
+                logText.Append('[').Append(type).Append("] ").Append(condition).Append('\n');
+                if (type == LogType.Warning) { warnings++; return; }
+                if (type == LogType.Log) return;
+                // Error / Exception / Assert: a failure. Repeats (e.g. an exception on every OnGUI) are folded into one entry.
+                string firstStack = stack != null ? stack.Split('\n')[0] : "";
+                string key = type + "|" + condition + "|" + firstStack;
+                LogError e;
+                if (!logErrorByKey.TryGetValue(key, out e))
+                {
+                    e = new LogError { Type = type.ToString(), Message = condition, Stack = stack };
+                    logErrorByKey[key] = e; logErrors.Add(e);
+                }
+                e.Count++;
+            }
+        }
+
+        void Note(string s) { notes.Add(s); lock (logLock) logText.Append("[autotest] ").Append(s).Append('\n'); }
+
+        void Update()
+        {
+            if (finished || Time.realtimeSinceStartup - startTime <= timeoutSec) return;
+            results.Add(new StepResult { Index = results.Count, Op = "timeout", Ok = false, Detail = "script exceeded " + timeoutSec + " s" });
+            Finish();
+        }
+
+        // ------------------------------------------------------------------ main loop
+
+        IEnumerator Main()
+        {
+            string fatal = null;
+            try
+            {
+                string p = scriptPath;
+                if (!Path.IsPathRooted(p) && !File.Exists(p) && Application.isEditor) p = Path.GetFullPath(Path.Combine(Application.dataPath, "..", p));
+                if (!File.Exists(p)) fatal = "script not found: " + scriptPath;
+                else { script = JObject.Parse(File.ReadAllText(p)); timeoutSec = (float?)script["timeout"] ?? 900f; }
+            }
+            catch (Exception e) { fatal = "cannot read script: " + e.Message; }
+            if (fatal != null) { results.Add(new StepResult { Op = "load_script", Ok = false, Detail = fatal }); script = script ?? new JObject(); Finish(); yield break; }
+
+            // wait for the game to load its data
+            float t0 = Time.realtimeSinceStartup;
+            while ((root = FindFirstObjectByType<GameRoot>()) == null && Time.realtimeSinceStartup - t0 < 15f) yield return null;
+            if (root == null) { root = new GameObject("GameRoot").AddComponent<GameRoot>(); Note("no GameRoot in the scene - created one"); }
+            while (root.Sim == null && string.IsNullOrEmpty(root.LoadError) && Time.realtimeSinceStartup - t0 < 180f) yield return null;
+            if (root.Sim == null)
+            {
+                results.Add(new StepResult { Op = "load_game", Ok = false, Detail = string.IsNullOrEmpty(root.LoadError) ? "game did not load in 180 s" : root.LoadError });
+                Finish(); yield break;
+            }
+            tickBase = root.Sim.State.Tick;
+            yield return null;
+
+            bool stopOnFail = (bool?)script["stop_on_fail"] ?? false;
+            var steps = script["steps"] as JArray ?? new JArray();
+            for (int i = 0; i < steps.Count; i++)
+            {
+                var step = steps[i] as JObject;
+                var r = new StepResult { Index = i, Op = step != null ? (string)step["op"] : "?" };
+                results.Add(r);
+                long t = DateTime.UtcNow.Ticks;
+                if (step == null) r.Fail("step is not an object");
+                else yield return Safe(Dispatch(step, r), r);
+                r.Ms = (DateTime.UtcNow.Ticks - t) / TimeSpan.TicksPerMillisecond;
+                Note("step " + i + " " + r.Op + (r.Ok ? " ok" : " FAILED") + (r.Detail.Length > 0 ? ": " + r.Detail : ""));
+                if (finished || !r.Ok && stopOnFail) break;
+            }
+            Finish();
+        }
+
+        /// <summary>Runs a step coroutine; a C# exception becomes a failed step instead of killing the run.</summary>
+        IEnumerator Safe(IEnumerator inner, StepResult r)
+        {
+            while (true)
+            {
+                object cur;
+                try { if (!inner.MoveNext()) yield break; cur = inner.Current; }
+                catch (Exception e) { r.Fail("exception " + e.GetType().Name + ": " + e.Message); Note(e.ToString()); yield break; }
+                yield return cur;
+            }
+        }
+
+        IEnumerator Dispatch(JObject s, StepResult r)
+        {
+            switch ((string)s["op"])
+            {
+                case "start_game": return StartGame(s, r);
+                case "wait_days": return WaitDays(s, r);
+                case "set_speed": return Instant(() => { desiredSpeed = Mathf.Clamp((int)s["n"], 1, 5); r.Detail = "speed " + desiredSpeed; });
+                case "click_tile": return ClickTile(s, r);
+                case "box_select": return Instant(() => BoxSelect(s, r));
+                case "select_units": return Instant(() => SelectUnits(s, r));
+                case "command": return Instant(() => RunCommand(s, r));
+                case "open_panel": return OpenPanel(s, r);
+                case "camera": return CameraStep(s, r);
+                case "screenshot": return Screenshot(s, r);
+                case "assert": return Instant(() => Assert(s, r));
+                case "log": return Instant(() => { Note("log: " + (string)s["text"]); r.Detail = (string)s["text"]; });
+            }
+            r.Fail("unknown op '" + (string)s["op"] + "'");
+            return Instant(() => { });
+        }
+
+        static IEnumerator Instant(Action a) { a(); yield break; }
+
+        // ------------------------------------------------------------------ steps
+
+        IEnumerator StartGame(JObject s, StepResult r)
+        {
+            int c = Country(s["country"]);
+            if (!root.Sim.State.Countries[c].Alive) { r.Fail("country is dead"); yield break; }
+            root.StartAs(c);
+            root.Select(-1);                                      // like a fresh game: no tile selected, no stale picker card
+            root.Speed = 0;
+            tickBase = root.Sim.State.Tick;
+            r.Detail = "playing as " + root.Sim.State.Countries[c].Tag;
+            yield return null;
+        }
+
+        IEnumerator WaitDays(JObject s, StepResult r)
+        {
+            if (root.Current != GameRoot.Phase.Playing) { r.Fail("not in the Playing phase (start_game first)"); yield break; }
+            int n = (int)s["n"];
+            float limit = (float?)s["timeout"] ?? Mathf.Max(60f, n * 1.0f);
+            long target = root.Sim.State.Tick + n;
+            float t0 = Time.realtimeSinceStartup;
+            int frames = 0;
+            while (root.Sim.State.Tick < target)
+            {
+                if (Time.realtimeSinceStartup - t0 > limit) { r.Fail("timeout after " + limit + " s at tick " + root.Sim.State.Tick + "/" + target); break; }
+                root.Current = GameRoot.Phase.Playing;
+                root.Speed = desiredSpeed;                       // war declarations auto-pause the game; keep going
+                root.TickLimit = (int)(target - root.Sim.State.Tick);
+                frames++;
+                yield return null;
+            }
+            root.Speed = 0;
+            root.TickLimit = int.MaxValue;
+            r.Detail = "now " + root.Sim.State.Date + " (tick " + root.Sim.State.Tick + "), " + frames + " frames, " + (Time.realtimeSinceStartup - t0).ToString("0.0", CultureInfo.InvariantCulture) + " s";
+            yield return null;
+        }
+
+        IEnumerator ClickTile(JObject s, StepResult r)
+        {
+            int tile = Tile(s["tile"]);
+            root.ClickTile(tile, (bool?)s["shift"] ?? false);
+            if ((bool?)s["focus"] ?? true) root.Cam.FocusOn(MapSpace.Center(root.Sim.Graph, tile));
+            r.Detail = "tile " + tile + ", selected units " + root.Units.Selected.Count;
+            yield return null;
+        }
+
+        IEnumerator OpenPanel(JObject s, StepResult r)
+        {
+            string name = ((string)s["name"] ?? "").ToLowerInvariant();
+            if (name.StartsWith("map_"))
+            {
+                MapMode m;
+                if (!Enum.TryParse(name.Substring(4), true, out m)) { r.Fail("unknown map mode " + name); yield break; }
+                root.SetMapMode(m);
+            }
+            else if (name == "pick_country")
+            {
+                // the lore card: only shown in the PickCountry phase with a tile of the country selected
+                root.Current = GameRoot.Phase.PickCountry;
+                root.Speed = 0;
+                int c = s["country"] != null ? Country(s["country"]) : 0;
+                int cap = root.Sim.State.Countries[c].CapitalRegion;
+                int tile = cap >= 0 ? root.Sim.State.Regions[cap].CityTile : -1;
+                root.Select(tile);
+                if (tile >= 0) root.Cam.FocusOn(MapSpace.Center(root.Sim.Graph, tile));
+            }
+            else if (!root.Hud.OpenPanel(name)) { r.Fail("unknown panel '" + name + "'"); yield break; }
+            r.Detail = name;
+            yield return null;
+        }
+
+        IEnumerator CameraStep(JObject s, StepResult r)
+        {
+            if (s["tile"] != null) root.Cam.FocusOn(MapSpace.Center(root.Sim.Graph, Tile(s["tile"])));
+            if (s["size"] != null) root.Cam.SetSize((float)s["size"]);
+            yield return null;
+        }
+
+        IEnumerator Screenshot(JObject s, StepResult r)
+        {
+            string name = Sanitize((string)s["name"] ?? "shot");
+            if (Application.isEditor && Application.isBatchMode) { r.Fail("the batch-mode editor does not render, so there is nothing to capture; run.ps1 -Mode Player"); yield break; }
+            int saved = root.Speed;
+            root.Speed = 0;                                       // the picture shows exactly the state the step list reached
+            float t0 = Time.realtimeSinceStartup;
+            int frames = 0;
+            while (frames < 4 || Time.realtimeSinceStartup - t0 < 0.5f) { frames++; yield return null; }   // let IMGUI relayout and the camera glide settle
+            yield return new WaitForEndOfFrame();                 // after IMGUI has rendered
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            string file = Path.Combine(outDir, screenshots.Count.ToString("00") + "_" + name + ".png");
+            File.WriteAllBytes(file, tex.EncodeToPNG());
+            r.Detail = Path.GetFileName(file) + " " + tex.width + "x" + tex.height;
+            UnityEngine.Object.Destroy(tex);
+            screenshots.Add(Path.GetFileName(file));
+            root.Speed = saved;
+        }
+
+        static string Sanitize(string n)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in n) sb.Append(char.IsLetterOrDigit(c) || c == '-' || c == '_' ? c : '_');
+            return sb.Length > 0 ? sb.ToString() : "shot";
+        }
+
+        void BoxSelect(JObject s, StepResult r)
+        {
+            var a = MapSpace.Center(root.Sim.Graph, Tile(s["from"]));
+            var b = MapSpace.Center(root.Sim.Graph, Tile(s["to"]));
+            var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x) - 0.9f, Mathf.Min(a.y, b.y) - 0.9f, Mathf.Max(a.x, b.x) + 0.9f, Mathf.Max(a.y, b.y) + 0.9f);
+            int me = root.Sim.State.PlayerCountry;
+            root.Units.Selected.Clear();
+            foreach (var u in root.Sim.State.Units)
+                if (u.Owner == me && rect.Contains(MapSpace.Center(root.Sim.Graph, u.Tile))) root.Units.Selected.Add(u.Id);
+            root.Units.Sync();
+            r.Detail = root.Units.Selected.Count + " units";
+            if (root.Units.Selected.Count == 0) r.Fail("box selected no units of the player");
+        }
+
+        void SelectUnits(JObject s, StepResult r)
+        {
+            var sel = root.Units.Selected;
+            var st = root.Sim.State;
+            int me = st.PlayerCountry;
+            if (!((bool?)s["add"] ?? false)) sel.Clear();
+            if ((bool?)s["clear"] ?? false) { root.Units.Sync(); r.Detail = "cleared"; return; }
+            int tile = s["tile"] != null ? Tile(s["tile"]) : -1;
+            int region = s["region"] != null ? RegionIndex(s["region"]) : -1;
+            var ids = s["ids"] as JArray;
+            foreach (var u in st.Units)
+            {
+                if (u.Owner != me) continue;
+                bool hit = (bool?)s["all"] ?? false;
+                if (tile >= 0 && u.Tile == tile) hit = true;
+                if (region >= 0 && st.Tiles[u.Tile].Region == region) hit = true;
+                if (ids != null) foreach (var id in ids) if ((int)id == u.Id) hit = true;
+                if (hit) sel.Add(u.Id);
+            }
+            root.Units.Sync();
+            r.Detail = sel.Count + " units";
+            if (sel.Count == 0) r.Fail("no player units matched");
+        }
+
+        void RunCommand(JObject s, StepResult r)
+        {
+            string type = (string)s["type"];
+            var t = FindCommandType(type);
+            if (t == null) { r.Fail("unknown command '" + type + "'"); return; }
+            var args = s["args"] as JObject ?? new JObject();
+            var norm = new JObject();
+            foreach (var kv in args) norm[kv.Key] = NormalizeArg(kv.Key, kv.Value);
+            var cmd = (ICommand)norm.ToObject(t);
+            var cb = cmd as CommandBase;
+            if (cb != null && args["CountryIndex"] == null) cb.CountryIndex = root.Sim.State.PlayerCountry;
+            root.Issue(cmd);
+            string err = root.LastCommandError, expect = (string)s["expect"];
+            r.Detail = t.Name + " -> " + (err ?? "ok");
+            if (expect != null)
+            {
+                if ((expect == "ok" ? null : expect) != err) { r.Fail("expected " + expect + ", got " + (err ?? "ok")); commandErrors.Add(t.Name + ": expected " + expect + ", got " + (err ?? "ok")); }
+            }
+            else if (err != null) commandErrors.Add(t.Name + ": " + err);
+        }
+
+        static Type FindCommandType(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            foreach (var t in typeof(ICommand).Assembly.GetTypes())
+                if (typeof(ICommand).IsAssignableFrom(t) && !t.IsAbstract && (t.Name == name || t.Name == name + "Command")) return t;
+            return null;
+        }
+
+        JToken NormalizeArg(string name, JToken v)
+        {
+            if (v.Type == JTokenType.String)
+            {
+                string str = (string)v;
+                if (name == "UnitIds" && str == "selected") return new JArray(root.Units.Selected);
+                if (name == "Target" || name == "CountryIndex" || name == "Country" || name == "Owner") return Country(v);
+                if (name.Contains("Region")) return RegionIndex(v);
+                if (name.Contains("Tile")) return Tile(v);
+            }
+            if (v.Type == JTokenType.Array && name.Contains("Tile"))
+            {
+                var arr = new JArray();
+                foreach (var e in v) arr.Add(Tile(e));
+                return arr;
+            }
+            return v;
+        }
+
+        void Assert(JObject s, StepResult r)
+        {
+            string what = (string)s["what"];
+            var st = root.Sim.State;
+            switch (what)
+            {
+                case "no_command_errors":
+                    if (commandErrors.Count > 0) r.Fail(commandErrors.Count + " command error(s): " + string.Join("; ", commandErrors));
+                    break;
+                case "no_exceptions":
+                    lock (logLock) if (logErrors.Count > 0) r.Fail(logErrors.Count + " logged error(s), first: " + logErrors[0].Message);
+                    break;
+                case "country_alive":
+                    {
+                        int c = Country(s["id"]);
+                        if (!st.Countries[c].Alive) r.Fail(st.Countries[c].Tag + " is not alive");
+                        break;
+                    }
+                case "tile_owner":
+                    {
+                        int tile = Tile(s["tile"]);
+                        int want = s["owner"] != null && s["owner"].Type == JTokenType.Integer && (int)s["owner"] < 0 ? -1 : Country(s["owner"]);
+                        if (st.Tiles[tile].Owner != want) r.Fail("tile " + tile + " owner is " + st.Tiles[tile].Owner + ", expected " + want);
+                        break;
+                    }
+                case "units_count":
+                    {
+                        int c = Country(s["country"]), n = 0;
+                        foreach (var u in st.Units) if (u.Owner == c) n++;
+                        int min = (int?)s["min"] ?? 0, max = (int?)s["max"] ?? int.MaxValue;
+                        r.Detail = st.Countries[c].Tag + " has " + n + " units";
+                        if (n < min || n > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "inf" : max.ToString()));
+                        break;
+                    }
+                case "days_elapsed":
+                    {
+                        long d = st.Tick - tickBase;
+                        r.Detail = d + " days since start";
+                        if (d < (int)s["min"]) r.Fail("only " + d + " days elapsed, expected at least " + (int)s["min"]);
+                        break;
+                    }
+                default: r.Fail("unknown assert '" + what + "'"); break;
+            }
+        }
+
+        // ------------------------------------------------------------------ reference resolving
+
+        int Country(JToken t)
+        {
+            var cs = root.Sim.State.Countries;
+            if (t == null) throw new Exception("country missing");
+            if (t.Type == JTokenType.Integer) { int i = (int)t; if (i < 0 || i >= cs.Count) throw new Exception("bad country index " + i); return i; }
+            string tag = (string)t;
+            for (int i = 0; i < cs.Count; i++) if (cs[i].Tag == tag) return i;
+            throw new Exception("unknown country '" + tag + "'");
+        }
+
+        int RegionIndex(JToken t)
+        {
+            var rs = root.Sim.State.Regions;
+            if (t.Type == JTokenType.Integer) return (int)t;
+            string id = (string)t;
+            for (int i = 0; i < rs.Count; i++) if (rs[i].Id == id) return i;
+            throw new Exception("unknown region '" + id + "'");
+        }
+
+        int Tile(JToken t)
+        {
+            if (t == null) throw new Exception("tile missing");
+            var st = root.Sim.State;
+            if (t.Type == JTokenType.Integer)
+            {
+                int i = (int)t;
+                if (i < 0 || i >= st.Tiles.Length) throw new Exception("bad tile " + i);
+                return i;
+            }
+            string s = (string)t;
+            foreach (var reg in st.Regions) if (reg.Id == s) return reg.CityTile;
+            foreach (var c in st.Countries) if (c.Tag == s && c.CapitalRegion >= 0) return st.Regions[c.CapitalRegion].CityTile;
+            throw new Exception("cannot resolve tile '" + s + "'");
+        }
+
+        // ------------------------------------------------------------------ report + exit
+
+        void Finish()
+        {
+            if (finished) return;
+            finished = true;
+            int exit = 0;
+            var failures = new JArray();
+            // GameHud shows a red "Data loading error" panel for this; it is a failure even if nothing was logged
+            if (root != null && !string.IsNullOrEmpty(root.LoadError)) { exit = 1; failures.Add("GameRoot.LoadError: '" + root.LoadError + "'"); }
+            foreach (var r in results) if (!r.Ok) { exit = 1; failures.Add("step " + r.Index + " " + r.Op + ": " + r.Detail); }
+            var errs = new JArray();
+            lock (logLock)
+            {
+                foreach (var e in logErrors)
+                {
+                    exit = 1;
+                    errs.Add(new JObject { ["type"] = e.Type, ["count"] = e.Count, ["message"] = e.Message, ["stack"] = e.Stack });
+                    failures.Add(e.Type + " x" + e.Count + ": " + e.Message);
+                }
+            }
+            var steps = new JArray();
+            foreach (var r in results) steps.Add(new JObject { ["i"] = r.Index, ["op"] = r.Op, ["ok"] = r.Ok, ["ms"] = r.Ms, ["detail"] = r.Detail });
+            var report = new JObject
+            {
+                ["script"] = scriptPath,
+                ["name"] = (string)script["name"] ?? Path.GetFileNameWithoutExtension(scriptPath ?? ""),
+                ["result"] = exit == 0 ? "PASS" : "FAIL",
+                ["exitCode"] = exit,
+                ["startedUtc"] = startedUtc.ToString("o"),
+                ["durationSec"] = Math.Round(Time.realtimeSinceStartup - startTime, 1),
+                ["mode"] = Application.isEditor ? "editor" : "player",
+                ["unity"] = Application.unityVersion,
+                ["resolution"] = Screen.width + "x" + Screen.height,
+                ["date"] = root != null && root.Sim != null ? root.Sim.State.Date.ToString() : null,
+                ["tick"] = root != null && root.Sim != null ? (long?)root.Sim.State.Tick : null,
+                ["warnings"] = warnings,
+                ["commandErrors"] = new JArray(commandErrors),
+                ["failures"] = failures,
+                ["logErrors"] = errs,
+                ["screenshots"] = new JArray(screenshots),
+                ["steps"] = steps,
+            };
+            try
+            {
+                File.WriteAllText(Path.Combine(outDir, "report.json"), report.ToString(Formatting.Indented), new UTF8Encoding(false));
+                lock (logLock) File.WriteAllText(Path.Combine(outDir, "game_log.txt"), logText.ToString(), new UTF8Encoding(false));
+            }
+            catch (Exception e) { Debug.LogWarning("autotest: cannot write report: " + e.Message); exit = 1; }
+            Debug.Log("[autotest] " + report["result"] + " exit " + exit + " -> " + outDir);
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.Exit(exit);
+#else
+            Application.Quit(exit);
+#endif
+        }
+    }
+}
