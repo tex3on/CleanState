@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace GS.Game
 {
-    public enum GKey { W, A, S, D, Up, Down, Left, Right, Space, D1, D2, D3, D4, D5, F5, F9, Escape, Shift, R, F, G, L, Q, Plus, Minus }
+    public enum GKey { W, A, S, D, Up, Down, Left, Right, Space, D1, D2, D3, D4, D5, F5, F9, Escape, Shift, R, F, G, L, Q, E, P, M, T, Plus, Minus }
 
     /// <summary>
     /// One place that reads input. Works with the new Input System (Unity 6 default) and with the old Input Manager,
@@ -95,7 +95,7 @@ namespace GS.Game
                 case GKey.Space: return Key.Space; case GKey.D1: return Key.Digit1; case GKey.D2: return Key.Digit2; case GKey.D3: return Key.Digit3;
                 case GKey.D4: return Key.Digit4; case GKey.D5: return Key.Digit5; case GKey.F5: return Key.F5; case GKey.F9: return Key.F9;
                 case GKey.Escape: return Key.Escape; case GKey.Shift: return Key.LeftShift; case GKey.R: return Key.R; case GKey.F: return Key.F;
-                case GKey.G: return Key.G; case GKey.L: return Key.L; case GKey.Q: return Key.Q; case GKey.Plus: return Key.Equals; case GKey.Minus: return Key.Minus;
+                case GKey.G: return Key.G; case GKey.L: return Key.L; case GKey.Q: return Key.Q; case GKey.E: return Key.E; case GKey.P: return Key.P; case GKey.M: return Key.M; case GKey.T: return Key.T; case GKey.Plus: return Key.Equals; case GKey.Minus: return Key.Minus;
             }
             return Key.None;
         }
@@ -109,7 +109,7 @@ namespace GS.Game
                 case GKey.Space: return KeyCode.Space; case GKey.D1: return KeyCode.Alpha1; case GKey.D2: return KeyCode.Alpha2; case GKey.D3: return KeyCode.Alpha3;
                 case GKey.D4: return KeyCode.Alpha4; case GKey.D5: return KeyCode.Alpha5; case GKey.F5: return KeyCode.F5; case GKey.F9: return KeyCode.F9;
                 case GKey.Escape: return KeyCode.Escape; case GKey.Shift: return KeyCode.LeftShift; case GKey.R: return KeyCode.R; case GKey.F: return KeyCode.F;
-                case GKey.G: return KeyCode.G; case GKey.L: return KeyCode.L; case GKey.Q: return KeyCode.Q; case GKey.Plus: return KeyCode.Equals; case GKey.Minus: return KeyCode.Minus;
+                case GKey.G: return KeyCode.G; case GKey.L: return KeyCode.L; case GKey.Q: return KeyCode.Q; case GKey.E: return KeyCode.E; case GKey.P: return KeyCode.P; case GKey.M: return KeyCode.M; case GKey.T: return KeyCode.T; case GKey.Plus: return KeyCode.Equals; case GKey.Minus: return KeyCode.Minus;
             }
             return KeyCode.None;
         }

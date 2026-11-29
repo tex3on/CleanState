@@ -1,0 +1,82 @@
+# UI map: where every function lives
+
+HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*.cs`). Everything draws on a virtual canvas 900 units high (1600 wide at 16:9) that scales with the window, so layout and fonts scale together. Checked at 1280x720, 1600x900 and 1920x1080.
+
+"Clicks" = UI clicks counted from the map with no panel open. Clicking on the map to select a tile or divisions is map interaction and is not counted. Every function below is reachable in 3 clicks or fewer.
+
+## Screen layout
+
+```
++------+--------------------------------------------------------------+----------------------+
+| FLAG | Money | Pol.power | Stability | Manpower | Prod. | Food | Sci.  | Fronts  date  II 1 2 3 4 5 |
++------+--------------------------------------------------------------+----------------------+
+| Government   >  | (slide-out panel: one at a time)                    | selected tile/region |
+| Research     >  |                                                      | (build, recruit,     |
+| Diplomacy    >  |                                                      |  supply point, links,|
+| Construction &  |                                                      |  units)              |
+|  Economy     >  |                                                      |                      |
+| Army         >  |                                                      |                      |
+| event log       |                                                      | map modes            |
++-----------------+------------------------------------------------------+----------------------+
+```
+
+* **Flag** (top-left): the country colour with its tag (placeholder until flag art exists). Click = Government panel.
+* **Hotbar**: money and net income per day; political power and per day; stability in percent with a trend arrow (computed by the HUD from the last days); manpower pool and change per day; military production per day; food balance; science per day. Only values that exist in Core. Every chip has a tooltip with the exact numbers.
+* **Top-right**: Fronts button (summary), date, pause, speed 1-5. There is no era label any more.
+* **Side buttons**: Government, Research, Diplomacy, Construction & Economy, Army. One panel is open at a time, a click on the open button closes it, Esc closes it, the X in the corner closes it.
+* **Right**: the selected tile (unchanged): terrain, owner, region, buildings, supply point, build and recruit buttons, links, units.
+* **Bottom-left**: event log. **Bottom-right**: map modes.
+
+## Function table
+
+| Function | Where it lives | Clicks |
+|---|---|---|
+| Pause / resume | top-right "II" (Space) | 1 |
+| Game speed 1-5 | top-right buttons (keys 1-5, +/-) | 1 |
+| Money, political power, stability, manpower, production, food, science | hotbar (hover for details) | 0 |
+| Government overview: ideology, stability, development, national spirits | flag, or Government > Overview | 1 |
+| National focus (political tasks) | Government > National focus | 2 |
+| Laws | Government > Laws | 2 (3 to change a law) |
+| Decisions | Government > Overview (placeholder: not implemented) | 1 |
+| Research | Research (placeholder + a temporary prototype list) | 1 (2 to start a tech) |
+| Relations with a country, relation value | Diplomacy > Relations | 1 |
+| Declare war / make peace | Diplomacy > Relations > button on the country's row | 2 |
+| Improve relations / ally | Diplomacy > Relations > button on the row | 2 |
+| List of wars | Diplomacy > Wars | 2 |
+| Alliance blocs | Diplomacy > Alliances | 2 |
+| Construction queue, recruit queue | Construction & Economy > Queue | 1 |
+| Supply points list | Construction & Economy > Queue | 1 |
+| Build a supply point | click a tile of yours, then "Build supply point" (right panel) | 1 |
+| Build a building in a region | click the region, then the building (right panel) | 1 |
+| Region list with development, develop a region | Construction & Economy > Regions > "+ Develop" | 3 |
+| Show a region on the map | Construction & Economy > Regions > "Show" | 3 |
+| Recruit a division | click a tile of yours, then a template (right panel) | 1 |
+| Division template editor | Army > Divisions & Templates | 1 |
+| Doctrines | Army > Doctrines (disabled tab, tooltip "Planned") | n/a |
+| Army groups, form an army from selected divisions | Army > Armies > name > "+ New group" (selected divisions move in at once) | 3 |
+| Assign / change / remove a commander | Army > Armies > click a commander (free ones are listed under a group without one) | 3 |
+| Commander roster (level, traits, XP in the tooltip) | Army > Armies | 2 |
+| Train selected divisions, cancel training | Army > Armies > "Train" / "Cancel training" | 3 |
+| Reinforcement priority for selected divisions | Army > Armies > "Reinforcement priority" | 3 |
+| Orders for fronts: auto directions, hold/attack, main operation, pin divisions | Army > Armies > "Orders for fronts" | 3 |
+| Front summary: losses, supply shortage, enemies, air/fleet (n/a) | Fronts (top) | 1 |
+| Map modes (political, terrain, regions, supply, resources) | bottom-right | 1 |
+| Select tile / divisions, move order | map: left click, drag a box, right click | 0 |
+| Close the open panel | Esc, the X, or the same side button | 0-1 |
+| Save / load | F5 / F9 (main menu: Load) | 0 |
+| Language, settings, help | Esc (no panel open) > main menu > Settings / Help | 3 |
+
+## Hotkeys
+
+G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Fronts, Space pause, 1-5 speed, Esc closes the panel (then clears the selection, then opens the menu), F5 / F9 save / load, WASD / arrows / wheel camera. Hotkeys are off while a text field has the keyboard (template name, army group name).
+
+## Things shown as "n/a" or "not implemented yet" on purpose
+
+* Fronts summary: air support and fleet support need (no air force or fleet in Core). The "Losses" column is the strength missing in the divisions on the front (current damage); casualties over time are not counted.
+* Government: Decisions (no such mechanic yet).
+* Research: no technology tree yet. The panel says so and keeps the old prototype list below it, marked as temporary.
+* Army: Doctrines (disabled tab).
+
+## Code map
+
+`GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.

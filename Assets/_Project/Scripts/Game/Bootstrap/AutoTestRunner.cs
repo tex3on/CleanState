@@ -26,7 +26,11 @@ namespace GS.Game
     ///   start_game{country}                  choose the country and enter the game (like "Play as")
     ///   wait_days{n, timeout?}               simulate exactly n days at the speed of set_speed, then pause
     ///   set_speed{n}                         speed (1..5) used by the following wait_days; the game stays paused between waits
-    ///   click_tile{tile, shift?, focus?}     left click on a tile (selects it and the player's units there); the camera follows unless focus=false
+    ///   click_tile{tile, shift?, ///   open_panel{name, tab?, country?}     government|research|diplomacy|economy|army|fronts|none|main_menu|settings|help|pick_country|map_political|map_terrain|map_regions|map_supply|map_resources
+    ///                                        tab: government overview|focus|laws, diplomacy relations|wars|alliances, economy queue|regions, army divisions|armies
+    ///                                        (old names focus, laws, queue, divisions still work); the slide-out is skipped so screenshots are stable
+    ///   hover{x, y}                          pretend the mouse is at (x, y) of the 900-unit-high HUD canvas (16:9 = 1600 wide) so the tooltip under it shows; no x/y = release
+    ///                                        (tooltips: top bar chips, side buttons, Fronts columns, disabled tabs)?}     left click on a tile (selects it and the player's units there); the camera follows unless focus=false
     ///   box_select{from, to}                 select the player's units inside the rectangle spanned by two tiles
     ///   select_units{ids? | tile? | region? | all? | clear?, add?}
     ///   command{type, args, expect?}         any ICommand by class name ("DeclareWar" or "DeclareWarCommand"); args are its public fields;
@@ -206,6 +210,7 @@ namespace GS.Game
                 case "select_units": return Instant(() => SelectUnits(s, r));
                 case "command": return Instant(() => RunCommand(s, r));
                 case "open_panel": return OpenPanel(s, r);
+                case "hover": return Instant(() => Hover(s, r));
                 case "camera": return CameraStep(s, r);
                 case "screenshot": return Screenshot(s, r);
                 case "assert": return Instant(() => Assert(s, r));
@@ -283,9 +288,16 @@ namespace GS.Game
                 root.Select(tile);
                 if (tile >= 0) root.Cam.FocusOn(MapSpace.Center(root.Sim.Graph, tile));
             }
-            else if (!root.Hud.OpenPanel(name)) { r.Fail("unknown panel '" + name + "'"); yield break; }
+            else if (!root.Hud.OpenPanel(name, (string)s["tab"])) { r.Fail("unknown panel '" + name + "'" + (s["tab"] != null ? " / tab '" + (string)s["tab"] + "'" : "")); yield break; }
             r.Detail = name;
             yield return null;
+        }
+
+        void Hover(JObject s, StepResult r)
+        {
+            if (s["x"] == null || s["y"] == null) { root.Hud.SetHover(null); r.Detail = "released"; return; }
+            root.Hud.SetHover(new Vector2((float)s["x"], (float)s["y"]));
+            r.Detail = "hover " + (float)s["x"] + "," + (float)s["y"];
         }
 
         IEnumerator CameraStep(JObject s, StepResult r)

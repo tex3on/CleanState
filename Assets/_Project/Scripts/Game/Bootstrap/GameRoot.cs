@@ -162,14 +162,16 @@ namespace GS.Game
 
         void HandleInput(bool overUi)
         {
-            if (GInput.Down(GKey.Escape))
+            bool typing = Hud.Typing;   // a text field has the keyboard: no keyboard hotkeys (mouse input still works)
+            if (!typing && GInput.Down(GKey.Escape))
             {
-                if (Units.Selected.Count > 0 || SelectedTile >= 0) { Units.Selected.Clear(); Select(-1); Units.Sync(); }
+                if (Hud.ClosePanel()) { }   // Esc first closes the open side panel
+                else if (Units.Selected.Count > 0 || SelectedTile >= 0) { Units.Selected.Clear(); Select(-1); Units.Sync(); }
                 else Current = Phase.MainMenu;
             }
-            if (Current == Phase.Playing)
+            if (Current == Phase.Playing && !typing)
             {
-                if (GInput.Down(GKey.Space)) { if (Speed == 0) Speed = lastSpeed; else { lastSpeed = Speed; Speed = 0; } }
+                if (GInput.Down(GKey.Space)) TogglePause();
                 if (GInput.Down(GKey.D1)) Speed = 1; if (GInput.Down(GKey.D2)) Speed = 2; if (GInput.Down(GKey.D3)) Speed = 3;
                 if (GInput.Down(GKey.D4)) Speed = 4; if (GInput.Down(GKey.D5)) Speed = 5;
                 if (GInput.Down(GKey.Plus)) Speed = Mathf.Min(5, Speed + 1);
@@ -190,6 +192,9 @@ namespace GS.Game
                 RightClickTile(MapSpace.TileAt(Sim.Graph, world));
             }
         }
+
+        /// <summary>Pause button / Space: pause, or resume at the speed it had.</summary>
+        public void TogglePause() { if (Speed == 0) Speed = lastSpeed; else { lastSpeed = Speed; Speed = 0; } }
 
         /// <summary>Left click on a tile (-1 = open sea): select it and, while playing, select the player's units there. Also used by the autotest runner.</summary>
         public void ClickTile(int tile, bool additive)
