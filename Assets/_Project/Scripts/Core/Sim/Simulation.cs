@@ -8,7 +8,8 @@ namespace GS.Core
         TileControllerChanged, RegionOwnerChanged, UnitCreated, UnitDestroyed, UnitMoved,
         BattleStarted, BattleEnded, TechResearched, FocusCompleted, BuildingCompleted,
         WarDeclared, PeaceMade, EraAdvanced, CountryDefeated, Message,
-        SupplyPointBuilt, SupplyPointDestroyed
+        SupplyPointBuilt, SupplyPointDestroyed,
+        CommanderLevelUp   // Country = owner, Other = commander id, Text = new level
     }
 
     public struct SimEvent
@@ -61,6 +62,8 @@ namespace GS.Core
             systems.Add(new FocusSystem());
             systems.Add(new LinkSystem());
             systems.Add(new SupplySystem());
+            systems.Add(new TrainingSystem());        // after supply: needs today's Supplied flag; before movement: a training division stays put
+            systems.Add(new ReinforcementSystem());
             systems.Add(new MovementSystem());
             systems.Add(new CombatSystem());
             systems.Add(new SiegeSystem());

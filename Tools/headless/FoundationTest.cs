@@ -259,6 +259,8 @@ public static class FoundationTest {
     err = simM.ExecuteNow(new MoveUnitsCommand { CountryIndex = owner, UnitIds = new List<int> { edge.Id }, TargetTile = s0 });
     Check(err == null && edge.Path.Count > 0, "orders onto own land work as before: " + err);
 
+    fails += CommanderTests.Run(db, sc, map);
+
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);
     Check(h1 == h2, "same commands -> same checksum " + h1);

@@ -81,6 +81,7 @@ namespace GS.Core
             var c = C(sim);
             c.Groups.Remove(FindGroup(c, GroupId));
             foreach (var u in sim.State.Units) if (u.Owner == CountryIndex && u.Group == GroupId) u.Group = 0;
+            foreach (var cmd in c.Commanders) if (cmd.AssignedArmy == GroupId) cmd.AssignedArmy = 0;   // the army is gone, its commander is free again
             foreach (var f in sim.State.Fronts) if (f.Owner == CountryIndex && f.Group == GroupId) f.Group = 0;
         }
         public static ArmyGroup FindGroup(CountryState c, int id) { foreach (var g in c.Groups) if (g.Id == id) return g; return null; }

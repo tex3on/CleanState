@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="..\..\Assets\_Project\Scripts\Core\**\*.cs" />
     <Compile Include="FoundationTest.cs" />
+    <Compile Include="CommanderTests.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

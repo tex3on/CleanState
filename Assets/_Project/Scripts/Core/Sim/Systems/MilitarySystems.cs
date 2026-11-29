@@ -23,17 +23,20 @@ namespace GS.Core
             {
                 var u = s.Units[i];
                 var st = Divisions.StatsOf(sim, u);
+                var cm = Commanders.ModsFor(sim, u);   // zero for divisions outside an army or without a commander
                 u.Supplied = sim.Cache.IsSupplied(u.Owner, u.Tile) || AdjacentSupplied(sim, u.Owner, u.Tile);
                 bool fighting = u.BattleId != 0 || CombatSystem.IsDefending(sim, u);
                 if (!u.Supplied)
                 {
-                    u.Organization -= orgLoss; if (u.Organization < 0) u.Organization = 0;
-                    u.Strength -= strLoss;
+                    long keep = Fx.One - cm.SupplyEfficiency;   // logistician: less attrition out of supply
+                    u.Organization -= Fx.Mul(orgLoss, keep); if (u.Organization < 0) u.Organization = 0;
+                    u.Strength -= Fx.Mul(strLoss, keep);
                     if (u.Strength <= 0) { sim.DestroyUnit(u); continue; }
                 }
                 else if (!fighting && u.Path.Count == 0)
                 {
-                    u.Organization = u.Organization + orgGain > st.MaxOrganization ? st.MaxOrganization : u.Organization + orgGain;
+                    long og = Fx.Mul(orgGain, Fx.One + cm.OrgRecovery); if (og < 0) og = 0;
+                    u.Organization = u.Organization + og > st.MaxOrganization ? st.MaxOrganization : u.Organization + og;
                     u.Strength = u.Strength + strGain > st.MaxStrength ? st.MaxStrength : u.Strength + strGain;
                 }
 
@@ -49,6 +52,7 @@ namespace GS.Core
                 else if (u.BattleId == 0)
                 {
                     long gain = Fx.Mul(Fx.Mul(Fx.FromDouble(rules.TrenchPerDay), st.TrenchRate), Fx.One + sim.State.Countries[u.Owner].Mod(Modifiers.TrenchFactor));
+                    gain = Fx.Mul(gain, Fx.One + cm.Trench); if (gain < 0) gain = 0;
                     u.Trench = Fx.Clamp(u.Trench + gain, 0, Fx.FromDouble(rules.TrenchMax));
                 }
             }
@@ -159,6 +163,7 @@ namespace GS.Core
             foreach (var u in buffer)
             {
                 if (u.Path.Count == 0 || u.BattleId != 0) continue;
+                if (u.TrainingDays > 0) continue;   // a division in training stays put (its order, if any, waits)
                 if (!sim.Cache.UnitById.ContainsKey(u.Id)) continue;
                 int next = u.Path[0];
                 if (!sim.CanEnter(u.Owner, next)) { u.Path.Clear(); u.MoveProgress = 0; continue; }
@@ -316,6 +321,9 @@ namespace GS.Core
             foreach (var a in attackers) a.Experience = Fx.Clamp(a.Experience + Fx.Mul(xp, Fx.One + s.Countries[a.Owner].Mod(Modifiers.ExperienceGain)), 0, xpMax);
             foreach (var d in defenders) d.Experience = Fx.Clamp(d.Experience + Fx.Mul(xp, Fx.One + s.Countries[d.Owner].Mod(Modifiers.ExperienceGain)), 0, xpMax);
             foreach (var d in defenders) d.Trench = Fx.Clamp(d.Trench, 0, Fx.FromDouble(rules.TrenchMax));
+
+            // commanders earn XP for the battle day (once each, however many of his divisions fight)
+            Commanders.GrantBattleXp(sim, attackers); Commanders.GrantBattleXp(sim, defenders);
         }
 
         static long Power(Simulation sim, UnitState u, List<UnitState> enemies, bool attacking, int tile)

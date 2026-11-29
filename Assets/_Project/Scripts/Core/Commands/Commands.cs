@@ -31,6 +31,10 @@ namespace GS.Core
         public override string Validate(Simulation sim)
         {
             if (TargetTile < 0 || TargetTile >= sim.State.Tiles.Length) return "bad_tile";
+            // divisions in training cannot be ordered away (cancel the training first); if every selected division trains, say so
+            int own = 0, training = 0;
+            foreach (int id in UnitIds) { UnitState tu; if (sim.Cache.UnitById.TryGetValue(id, out tu) && tu.Owner == CountryIndex) { own++; if (tu.TrainingDays > 0) training++; } }
+            if (own > 0 && training == own) return "training";
             if (sim.CanEnter(CountryIndex, TargetTile)) return null;
             // closed target (foreign land, no war/alliance; water): the division walks to the border, so at least one must have a first step
             foreach (int id in UnitIds)
@@ -49,6 +53,7 @@ namespace GS.Core
             {
                 UnitState u;
                 if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex) continue;
+                if (u.TrainingDays > 0) continue;
                 // enterable target: normal path (if unreachable by open ground, go as far as possible); closed target: stop before the border
                 var path = open ? sim.Paths.FindPath(CountryIndex, u.Tile, TargetTile) : null;
                 if (path == null) path = sim.Paths.FindPathToward(CountryIndex, u.Tile, TargetTile);

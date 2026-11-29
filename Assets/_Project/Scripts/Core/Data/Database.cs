@@ -22,6 +22,10 @@ namespace GS.Core
         public List<FocusTreeDef> FocusTrees = new List<FocusTreeDef>();
         public List<SpiritDef> Spirits = new List<SpiritDef>();
         public readonly Dictionary<string, SpiritDef> SpiritById = new Dictionary<string, SpiritDef>();
+        /// <summary>Commander traits in file order (the order matters: it is what the deterministic generator indexes into).</summary>
+        public List<TraitDef> Traits = new List<TraitDef>();
+        public readonly Dictionary<string, TraitDef> TraitById = new Dictionary<string, TraitDef>();
+        public List<string> CommanderNames = new List<string>();
 
         public readonly Dictionary<string, TerrainDef> TerrainById = new Dictionary<string, TerrainDef>();
         public readonly Dictionary<string, ResourceDef> ResourceById = new Dictionary<string, ResourceDef>();
@@ -83,6 +87,13 @@ namespace GS.Core
             foreach (var i in Ideologies) { BakeEffects(i.Effects); IdeologyById[i.Id] = i; }
             foreach (var l in Laws) { l.PoliticalPowerCostFx = Fx.FromDouble(l.PoliticalPowerCost); BakeEffects(l.Effects); LawById[l.Id] = l; }
             foreach (var sp in Spirits) { BakeEffects(sp.Effects); SpiritById[sp.Id] = sp; }
+            TraitById.Clear();
+            foreach (var tr in Traits)
+            {
+                tr.AttackFx = Fx.FromDouble(tr.Attack); tr.DefenseFx = Fx.FromDouble(tr.Defense); tr.OrgRecoveryFx = Fx.FromDouble(tr.OrgRecovery);
+                tr.TrenchFx = Fx.FromDouble(tr.Trench); tr.SupplyEfficiencyFx = Fx.FromDouble(tr.SupplyEfficiency);
+                TraitById[tr.Id] = tr;
+            }
             foreach (var tree in FocusTrees)
             {
                 FocusTreeById[tree.Id] = tree;
@@ -147,6 +158,9 @@ namespace GS.Core
                 Merge(db.Laws, ReadList<LawDef>(defs, "laws.json"), x => x.Id);
                 Merge(db.FocusTrees, ReadList<FocusTreeDef>(defs, "focus_trees.json"), x => x.Id);
                 Merge(db.Spirits, ReadList<SpiritDef>(defs, "spirits.json"), x => x.Id);
+                Merge(db.Traits, ReadList<TraitDef>(defs, "traits.json"), x => x.Id);
+                var names = ReadOptional<CommanderNamesDef>(Path.Combine(defs, "commander_names.json"));
+                if (names != null && names.Names != null && names.Names.Count > 0) db.CommanderNames = names.Names;
             }
             db.Bake();
             return db;
@@ -237,6 +251,15 @@ namespace GS.Core
             check(rl.SupplyPointMaxPerRegion >= 1 && rl.SupplyPointMaxPerCountry >= 1, "rules: supply point limits must be >= 1");
             check(rl.AiMaxWarSide >= 1, "rules: aiMaxWarSide must be >= 1");
             check(rl.SupplyPointBaseRange >= 0 && rl.SupplyPointRangePerDevelopment >= 0 && rl.SupplyPointMaxDevelopmentBonus >= 0, "rules: supply point ranges must be >= 0");
+            check(rl.CommanderBaseCount >= 0 && rl.CommanderRegionsPerExtra >= 1, "rules: commander count rules invalid");
+            check(rl.CommanderMaxLevel >= 1 && rl.CommanderXpLevels != null && rl.CommanderXpLevels.Count >= rl.CommanderMaxLevel - 1, "rules: commanderXpLevels needs one entry per level above 1");
+            if (rl.CommanderXpLevels != null)
+                for (int i = 1; i < rl.CommanderXpLevels.Count; i++) check(rl.CommanderXpLevels[i] > rl.CommanderXpLevels[i - 1], "rules: commanderXpLevels must increase");
+            check(rl.TrainingMinDays >= 1 && rl.TrainingMaxDays >= rl.TrainingMinDays, "rules: training day limits invalid");
+            check(rl.TrainingExperienceCap > 0 && rl.TrainingExperienceCap <= rl.ExperienceMax, "rules: trainingExperienceCap must be in (0, experienceMax]");
+            check(rl.TrainingMoneyPerDay >= 0 && rl.TrainingManpowerPerDay >= 0 && rl.ReinforceStrengthPerDay >= 0, "rules: training/reinforce costs must be >= 0");
+            foreach (var tr in db.Traits) check(tr.SupplyEfficiency <= 1.0, "trait " + tr.Id + ": supplyEfficiency above 1.0");
+            check(db.Traits.Count == db.TraitById.Count, "traits.json: duplicate trait id");
             for (int i = 0; i < db.Eras.Count; i++) check(db.Eras[i].Index == i, "eras: indexes must be 0..N-1 without gaps");
 
             if (scenario != null)

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "trait_trench_engineer",
+    "trench": 0.5,
+    "defense": 0.03
+  },
+  {
+    "id": "trait_logistician",
+    "supplyEfficiency": 0.4,
+    "orgRecovery": 0.2
+  },
+  {
+    "id": "trait_assault_specialist",
+    "attack": 0.1,
+    "orgRecovery": -0.1
+  },
+  {
+    "id": "trait_defender",
+    "defense": 0.1,
+    "attack": -0.05,
+    "trench": 0.15
+  },
+  {
+    "id": "trait_cautious",
+    "defense": 0.05,
+    "orgRecovery": 0.25,
+    "attack": -0.05
+  },
+  {
+    "id": "trait_aggressive",
+    "attack": 0.15,
+    "defense": -0.08,
+    "orgRecovery": -0.05
+  }
+]

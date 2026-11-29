@@ -11,7 +11,9 @@ namespace GS.Core
 
     public sealed class GameState
     {
-        public int Version = 1;
+        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement). SaveSystem rejects other versions with a clear error.</summary>
+        public const int CurrentVersion = 2;
+        public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
         public long Tick;
@@ -117,6 +119,21 @@ namespace GS.Core
     public sealed class ArmyGroup { public int Id; public string Name; }
 
     /// <summary>
+    /// A general. Leads one army group: its divisions get the commander's level bonus and trait modifiers (see Commanders).
+    /// Names are placeholders from defs/commander_names.json until the author supplies real ones.
+    /// </summary>
+    public sealed class CommanderState
+    {
+        public int Id;                  // unique within the owner
+        public int Owner;               // country index
+        public string Name;
+        public int Level = 1;           // 1..Rules.CommanderMaxLevel
+        public long Xp;                 // Fx, total earned
+        public List<string> Traits = new List<string>();   // trait ids (defs/traits.json)
+        public int AssignedArmy;        // ArmyGroup.Id of the owner, 0 = free
+    }
+
+    /// <summary>
     /// A front = the war border between Owner and Enemy. Created automatically when a war has a border,
     /// removed when it disappears. Directions are what the player draws on it.
     /// </summary>
@@ -183,6 +200,9 @@ namespace GS.Core
         public int NextTemplateId = 1;
         public List<ArmyGroup> Groups = new List<ArmyGroup>();
         public int NextGroupId = 1;
+        /// <summary>Generals of this country (generated at game start, ascending Id). A commander leads one army group (AssignedArmy).</summary>
+        public List<CommanderState> Commanders = new List<CommanderState>();
+        public int NextCommanderId = 1;
         /// <summary>Active national spirits (ids from spirits.json). Their modifiers live in Modifiers.</summary>
         public List<string> Spirits = new List<string>();
 
@@ -211,6 +231,8 @@ namespace GS.Core
         public int Direction;         // direction id the auto-distribution put it on, 0 = none
         public bool Pinned;           // manual orders: auto-distribution leaves it alone
         public long Trench;           // 0..Rules.TrenchMax (Fx fraction), grows while standing still
+        public int TrainingDays;      // days of training left, 0 = not training (a training division cannot move)
+        public bool Reinforce;        // priority: extra strength recovery paid from the manpower pool
     }
 
     public sealed class WarState

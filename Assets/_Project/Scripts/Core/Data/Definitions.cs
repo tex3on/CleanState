@@ -210,6 +210,28 @@ namespace GS.Core
         public List<EffectDef> Effects = new List<EffectDef>();
     }
 
+    /// <summary>
+    /// Commander trait (defs/traits.json). Every field is a fraction (0.1 = +10 %, negative = a drawback) that applies to the divisions
+    /// of the army the commander leads. The commander's level scales it (Rules.CommanderTraitLevelScale).
+    /// </summary>
+    public sealed class TraitDef
+    {
+        public string Id;
+        public double Attack;            // added to the attack channel
+        public double Defense;           // added to the defense channel
+        public double OrgRecovery;       // x organization recovery per day
+        public double Trench;            // x dig-in (trench) speed
+        public double SupplyEfficiency;  // cuts the organization/strength lost out of supply (0.4 = 40 % less attrition)
+
+        [JsonIgnore] public long AttackFx, DefenseFx, OrgRecoveryFx, TrenchFx, SupplyEfficiencyFx;
+    }
+
+    /// <summary>Placeholder commander names (defs/commander_names.json). The author supplies real ones later.</summary>
+    public sealed class CommanderNamesDef
+    {
+        public List<string> Names = new List<string>();
+    }
+
     /// <summary>Global tuning numbers (defines), like Paradox's defines file.</summary>
     public sealed class RulesDef
     {
@@ -298,5 +320,27 @@ namespace GS.Core
         public double ExperiencePerBattleDay = 0.5;
         public double ExperienceMax = 100;
         public double ExperienceBonusMax = 0.15;
+
+        // ---- commanders (generated per country at game start)
+        public int CommanderBaseCount = 3;              // commanders per country ...
+        public int CommanderRegionsPerExtra = 10;       // ... plus one per this many regions owned at the start
+        public int CommanderMaxLevel = 5;
+        /// <summary>XP needed to reach level 2, 3, 4, 5 (one entry per level step).</summary>
+        public List<double> CommanderXpLevels = new List<double> { 50, 150, 350, 700 };
+        public double CommanderXpPerBattleDay = 2.0;    // per battle day, once per commander (not per division)
+        public double CommanderLevelBonus = 0.02;       // attack AND defense bonus per level, even without traits
+        public double CommanderTraitLevelScale = 0.15;  // trait modifiers are multiplied by 1 + this x (level - 1)
+        public int CommanderTraitLevel = 3;             // a commander of this level (or higher) with a free trait slot learns one more trait
+
+        // ---- training (division sits on an own tile and gains experience)
+        public int TrainingMinDays = 5;
+        public int TrainingMaxDays = 90;
+        public double TrainingExperiencePerDay = 1.0;   // x (1 + experience_gain); a battle day gives experiencePerBattleDay
+        public double TrainingExperienceCap = 50;       // training alone never takes a division above this (of experienceMax)
+        public double TrainingMoneyPerDay = 1.0;        // per division per day
+        public int TrainingManpowerPerDay = 10;         // per division per day (upkeep of the men tied up in the drill)
+
+        // ---- reinforcement priority (extra strength recovery paid from the manpower pool)
+        public double ReinforceStrengthPerDay = 3.0;    // on top of the free natural strengthRecoveryPerDay
     }
 }

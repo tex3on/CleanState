@@ -161,6 +161,7 @@ namespace GS.Core
                 foreach (var tag in w.Defenders) if (tagToIndex.ContainsKey(tag)) war.Defenders.Add(tagToIndex[tag]);
                 if (war.Attackers.Count > 0 && war.Defenders.Count > 0) s.Wars.Add(war);
             }
+            Commanders.Generate(db, s, scenario.Seed);
             return s;
         }
 

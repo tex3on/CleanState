@@ -315,7 +315,7 @@ namespace GS.Core
             // orders for idle divisions on a direction
             foreach (var u in s.Units.ToArray())
             {
-                if (u.Direction == 0 || u.Path.Count > 0 || u.BattleId != 0) continue;
+                if (u.Direction == 0 || u.Path.Count > 0 || u.BattleId != 0 || u.TrainingDays > 0) continue;
                 FrontState f; var dir = DirectionById(sim, u.Direction, out f);
                 if (dir == null) { u.Direction = 0; continue; }
                 Order(sim, u, f, dir);

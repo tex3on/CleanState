@@ -74,6 +74,8 @@ namespace GS.Core
                 sim.ExecuteNow(new BuildCommand { CountryIndex = c.Index, Region = region, Building = building });
             }
 
+            ThinkArmy(sim, c);
+
             // army size target grows with territory, doubles at war
             int regions = 0; foreach (var r in s.Regions) if (r.Owner == c.Index) regions++;
             int target = 2 + regions / 2;
@@ -113,6 +115,40 @@ namespace GS.Core
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Minimal army management (every think): all divisions go into one army group, the best free commander leads it, and damaged
+        /// divisions get the reinforcement priority while the manpower pool can afford it (switched off again when it cannot).
+        /// No training logic. Goes through the same commands as a player.
+        /// </summary>
+        static void ThinkArmy(Simulation sim, CountryState c)
+        {
+            var s = sim.State;
+            bool any = false;
+            foreach (var u in s.Units) if (u.Owner == c.Index) { any = true; break; }
+            if (!any) return;
+            if (c.Groups.Count == 0) { sim.ExecuteNow(new CreateGroupCommand { CountryIndex = c.Index, Name = "Army 1" }); if (c.Groups.Count == 0) return; }
+            int army = c.Groups[0].Id;
+
+            var loose = new List<int>(); var on = new List<int>(); var off = new List<int>();
+            foreach (var u in s.Units)
+            {
+                if (u.Owner != c.Index) continue;
+                if (u.Group == 0) loose.Add(u.Id);
+                var st = Divisions.StatsOf(sim, u);
+                bool affordable = c.Manpower > (long)st.Manpower * 3;
+                if (!u.Reinforce && affordable && u.Strength * 10 < st.MaxStrength * 9) on.Add(u.Id);
+                else if (u.Reinforce && !affordable) off.Add(u.Id);
+            }
+            if (loose.Count > 0) sim.ExecuteNow(new AssignGroupCommand { CountryIndex = c.Index, GroupId = army, UnitIds = loose });
+            if (Commanders.OfArmy(c, army) == null)
+            {
+                var best = Commanders.BestFree(c);
+                if (best != null) sim.ExecuteNow(new AssignCommanderCommand { CountryIndex = c.Index, Commander = best.Id, Army = army });
+            }
+            if (on.Count > 0) sim.ExecuteNow(new ReinforceCommand { CountryIndex = c.Index, UnitIds = on, On = true });
+            if (off.Count > 0) sim.ExecuteNow(new ReinforceCommand { CountryIndex = c.Index, UnitIds = off, On = false });
         }
 
         /// <summary>At war: one supply point on the city tile of every own border region (a region with a tile next to an enemy-held tile), only while money >= 2 x cost.</summary>

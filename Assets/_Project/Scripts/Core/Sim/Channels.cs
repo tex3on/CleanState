@@ -10,7 +10,7 @@ namespace GS.Core
         public static long Attack(Simulation sim, UnitState u)
         {
             var c = sim.State.Countries[u.Owner];
-            long m = c.Mod(Modifiers.AttackFactor) + Experience(sim, u) + Season(sim, u) + Doctrine(sim, c, true);
+            long m = c.Mod(Modifiers.AttackFactor) + Experience(sim, u) + Season(sim, u) + Doctrine(sim, c, true) + Commanders.ModsFor(sim, u).Attack;
             if (u.Direction != 0)
             {
                 FrontState f; var d = FrontSystem.DirectionById(sim, u.Direction, out f);
@@ -22,7 +22,7 @@ namespace GS.Core
         public static long Defense(Simulation sim, UnitState u, int tile)
         {
             var c = sim.State.Countries[u.Owner];
-            long m = c.Mod(Modifiers.DefenseFactor) + Experience(sim, u) + u.Trench + Season(sim, u) + Doctrine(sim, c, false);
+            long m = c.Mod(Modifiers.DefenseFactor) + Experience(sim, u) + u.Trench + Season(sim, u) + Doctrine(sim, c, false) + Commanders.ModsFor(sim, u).Defense;
             if (sim.State.Tiles[tile].Owner == u.Owner) m += c.Mod(Modifiers.HomeDefense);   // spirits like "defend the homeland"
             return Floor(Fx.One + m);
         }

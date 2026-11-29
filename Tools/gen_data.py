@@ -36,8 +36,27 @@ rules = {
  # fronts, fog
  "visionRange":2,"estimateError":0.3,"mainOpMinWidth":3,"mainOpMinEnemyDivisions":2,"mainOpAttackBonus":0.10,"frontRefreshDays":5,"frontOrderDays":3,
  # combat channels
- "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15}
+ "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15,
+ # commanders (generated per country at start: base + 1 per N regions), training, reinforcement priority
+ "commanderBaseCount":3,"commanderRegionsPerExtra":10,"commanderMaxLevel":5,"commanderXpLevels":[50,150,350,700],"commanderXpPerBattleDay":2.0,
+ "commanderLevelBonus":0.02,"commanderTraitLevelScale":0.15,"commanderTraitLevel":3,
+ "trainingMinDays":5,"trainingMaxDays":90,"trainingExperiencePerDay":1.0,"trainingExperienceCap":50,"trainingMoneyPerDay":1.0,"trainingManpowerPerDay":10,
+ "reinforceStrengthPerDay":3.0}
 w("defs/rules.json", rules)
+
+# commander traits: fractions that apply to the divisions of the commander's army (scaled by his level).
+# attack/defense -> combat channels; orgRecovery -> x organization recovery; trench -> x dig-in speed; supplyEfficiency -> less attrition out of supply
+traits = [
+ {"id":"trait_trench_engineer","trench":0.5,"defense":0.03},
+ {"id":"trait_logistician","supplyEfficiency":0.4,"orgRecovery":0.2},
+ {"id":"trait_assault_specialist","attack":0.10,"orgRecovery":-0.10},
+ {"id":"trait_defender","defense":0.10,"attack":-0.05,"trench":0.15},
+ {"id":"trait_cautious","defense":0.05,"orgRecovery":0.25,"attack":-0.05},
+ {"id":"trait_aggressive","attack":0.15,"defense":-0.08,"orgRecovery":-0.05},
+]
+w("defs/traits.json", traits)
+# placeholder names only: the author supplies the real ones later (do not invent lore names here)
+w("defs/commander_names.json", {"names":["Commander %d" % i for i in range(1, 61)]})
 
 terrain = [
  {"id":"ocean","color":"#2b4a6f","isWater":True,"passable":False,"moveCost":1.0,"yields":Y(food=0.1,money=0.05)},
@@ -269,6 +288,33 @@ ru.update({
  "err_region_limit":"В регионе достигнут лимит пунктов снабжения","err_country_limit":"Достигнут лимит пунктов снабжения страны",
  "err_no_supply_point":"Здесь нет пункта снабжения","err_no_access":"Граница закрыта: дивизия не может сделать ни шагу",
 })
+# commanders, training, reinforcement (English first, then Russian; same keys in both)
+CMD_EN = {
+ "trait_trench_engineer":"Trench Engineer","trait_logistician":"Logistician","trait_assault_specialist":"Assault Specialist",
+ "trait_defender":"Defender","trait_cautious":"Cautious","trait_aggressive":"Aggressive",
+ "ui_commanders":"Commanders","ui_commander":"Commander","ui_level":"Level","ui_traits":"Traits","ui_xp":"XP",
+ "ui_assign_commander":"Assign commander","ui_unassign_commander":"Remove commander","ui_no_commander":"no commander",
+ "ui_train":"Train","ui_training":"Training","ui_cancel_training":"Cancel training","ui_reinforce":"Reinforce","ui_reinforce_priority":"Reinforcement priority",
+ "ui_commander_level_up":"Commander promoted",
+ "err_unknown_commander":"Unknown commander","err_army_has_commander":"This army already has a commander","err_already_assigned":"The commander already leads this army",
+ "err_not_assigned":"The commander has no army","err_bad_days":"Training length out of range","err_no_units":"No divisions selected","err_unknown_unit":"Unknown division",
+ "err_in_battle":"The division is in battle","err_not_on_own_tile":"Training needs your own territory","err_already_training":"Already training",
+ "err_fully_trained":"Training cannot raise experience further","err_not_training":"Not training","err_training":"The division is training: cancel the training first",
+}
+CMD_RU = {
+ "trait_trench_engineer":"Инженер окопов","trait_logistician":"Снабженец","trait_assault_specialist":"Мастер штурма",
+ "trait_defender":"Защитник","trait_cautious":"Осторожный","trait_aggressive":"Агрессивный",
+ "ui_commanders":"Командиры","ui_commander":"Командир","ui_level":"Уровень","ui_traits":"Черты","ui_xp":"Опыт",
+ "ui_assign_commander":"Назначить командира","ui_unassign_commander":"Снять командира","ui_no_commander":"нет командира",
+ "ui_train":"Обучать","ui_training":"Обучение","ui_cancel_training":"Отменить обучение","ui_reinforce":"Пополнять","ui_reinforce_priority":"Приоритет пополнения",
+ "ui_commander_level_up":"Командир повышен",
+ "err_unknown_commander":"Нет такого командира","err_army_has_commander":"У этой армии уже есть командир","err_already_assigned":"Командир уже ведёт эту армию",
+ "err_not_assigned":"У командира нет армии","err_bad_days":"Срок обучения вне допустимых пределов","err_no_units":"Дивизии не выбраны","err_unknown_unit":"Нет такой дивизии",
+ "err_in_battle":"Дивизия в бою","err_not_on_own_tile":"Обучать можно только на своей территории","err_already_training":"Уже обучается",
+ "err_fully_trained":"Обучение больше не повышает опыт","err_not_training":"Не обучается","err_training":"Дивизия обучается: сначала отмените обучение",
+}
+assert set(CMD_EN) == set(CMD_RU), "commander strings: en/ru keys differ"
+ru.update(CMD_RU)
 w("localization/ru.json", ru)
 en = {
  # terrain, resources
@@ -334,6 +380,7 @@ en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpow
  "err_bad_mode":"Bad mode","err_main_too_narrow":"Main operation: segment too narrow","err_main_too_few_enemies":"Main operation: too few enemy divisions","err_main_already_set":"This front already has a main operation",
  "err_no_link":"No link between regions","err_already_building":"Already building","err_max_level":"Max level","err_need_road":"Road level 2 first","err_bad_kind":"Bad kind",
  "ui_hint":"LMB select, RMB move order, Space pause, 1-5 speed, WASD/wheel camera, F5/F9 save/load"})
+en.update(CMD_EN)
 import re as _re
 assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
 assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"
