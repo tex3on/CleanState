@@ -97,8 +97,11 @@ namespace GS.Game
         {
             if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
             Rect l = GUILayoutUtility.GetLastRect();
-            Vector2 p = GUIUtility.GUIToScreenPoint(new Vector2(l.x, l.y));
-            tips.Add(new TipEntry { R = new Rect(p.x / scale, p.y / scale, l.width, l.height), Text = text, Bounds = tipBounds });
+            // GUIToScreenPoint(zero) = offset of the enclosing areas / scroll views in canvas units: it applies the GUI.matrix scale only to the point it is given,
+            // so the rectangle is that offset + the layout rect. (It used to be GUIToScreenPoint(l.position) / scale: wrong at every scale but 1, so tooltips of
+            // GUILayout controls only worked at 1600x900 and were shifted at 1280x720 and 1920x1080.)
+            Vector2 o = GUIUtility.GUIToScreenPoint(Vector2.zero);
+            tips.Add(new TipEntry { R = new Rect(o.x + l.x, o.y + l.y, l.width, l.height), Text = text, Bounds = tipBounds });
         }
 
         void DrawTooltip(float W, float H)

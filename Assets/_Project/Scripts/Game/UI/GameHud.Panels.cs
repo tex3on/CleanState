@@ -60,6 +60,7 @@ namespace GS.Game
             tabDip = Tabs(tabDip, new[] { Loc.T("ui_relations"), Loc.T("ui_wars"), Loc.T("ui_alliances") },
                                   new[] { Loc.T("ui_tip_tab_relations"), Loc.T("ui_tip_tab_wars"), Loc.T("ui_tip_tab_alliances") }, null);
             GUILayout.Space(8);
+            if (tabDip != 1) dealWar = 0;        // the deal screen lives on the Wars tab only
             switch (tabDip)
             {
                 case 0: DipRelations(); break;
@@ -132,22 +133,6 @@ namespace GS.Game
             var sb = new StringBuilder();
             foreach (int i in members) { if (sb.Length > 0) sb.Append(", "); sb.Append(Loc.T(Root.Sim.State.Countries[i].Tag)); }
             return sb.ToString();
-        }
-
-        void DipWars()
-        {
-            var s = Root.Sim.State; var me = Root.Player;
-            scroll = GUILayout.BeginScrollView(scroll);
-            if (s.Wars.Count == 0) GUILayout.Label(Loc.T("ui_no_wars"), wrap);
-            foreach (var w in s.Wars)
-            {
-                bool mine = w.Attackers.Contains(me.Index) || w.Defenders.Contains(me.Index);
-                GUILayout.Label((mine ? "<color=#ffcc55>★ </color>" : "") + "<b>" + Loc.T("ui_war") + " #" + w.Id + "</b>  <color=#aaaaaa>" + w.Started + "</color>", label);
-                GUILayout.Label("<color=#ff8a7a>" + Loc.T("ui_attackers") + ":</color> " + TagList(w.Attackers), wrap);
-                GUILayout.Label("<color=#8fd18f>" + Loc.T("ui_defenders") + ":</color> " + TagList(w.Defenders), wrap);
-                GUILayout.Space(6);
-            }
-            GUILayout.EndScrollView();
         }
 
         void DipAlliances()

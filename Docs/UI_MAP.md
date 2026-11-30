@@ -44,7 +44,10 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 | Relations with a country, relation value | Diplomacy > Relations | 1 |
 | Declare war / make peace | Diplomacy > Relations > button on the country's row | 2 |
 | Improve relations / ally | Diplomacy > Relations > button on the row | 2 |
-| List of wars | Diplomacy > Wars | 2 |
+| List of wars with, for every side, the war score and the tiles it holds of the other side | Diplomacy > Wars | 2 |
+| Peace deal: pick enemy regions (price, share of the region you hold, development, population), the total price against your war score, Accept (regions change owner, the war ends for everybody) | Diplomacy > Wars > "Peace" on the war row; then "+" on regions and "Accept deal" on the deal screen | 3 to open the screen |
+| White peace for the whole war (each enemy answers for itself) | Diplomacy > Wars > "Peace" > "Offer white peace" | 3 |
+| Leave the deal screen | "Back" on the screen, or Esc (a second Esc closes the panel) | 0-1 |
 | Alliance blocs | Diplomacy > Alliances | 2 |
 | Construction queue, recruit queue | Construction & Economy > Queue | 1 |
 | Supply points list | Construction & Economy > Queue | 1 |
@@ -99,4 +102,4 @@ G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Front
 
 ## Code map
 
-`GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and army panel (every button calls a public method the autotest also calls); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.
+`GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and army panel (every button calls a public method the autotest also calls); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Deal.cs` Diplomacy > Wars: war rows with scores and the peace deal screen (every button calls a public method the autotest also calls: OpenDeal, DealToggle, DealAccept, DealWhitePeace, CloseDeal); `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.

@@ -304,14 +304,17 @@ namespace GS.Game
             {
                 switch (e.Type)
                 {
-                    case SimEventType.TileControllerChanged:
-                    case SimEventType.RegionOwnerChanged: mapDirty = true; break;
+                    case SimEventType.TileControllerChanged: mapDirty = true; break;
+                    case SimEventType.RegionOwnerChanged:
+                        mapDirty = true;
+                        if (e.Country >= 0) AddLog(string.Format(Loc.T("ui_region_changed"), e.Text, Loc.T(Sim.State.Countries[e.Country].Tag)));
+                        break;
                     case SimEventType.WarDeclared:
                         AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " → " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T("ui_declare_war"));
                         if (e.Other == me || e.Country == me) Speed = 0; // HoI4-style auto-pause on war
                         break;
                     case SimEventType.PeaceMade:
-                        if (e.Country >= 0 && e.Other >= 0) AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " ↔ " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T("ui_peace_made"));
+                        if (e.Country >= 0 && e.Other >= 0) AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " ↔ " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T(e.Text == "deal" ? "ui_peace_deal_made" : "ui_peace_made"));
                         break;
                     case SimEventType.CountryDefeated: AddLog(Loc.T(e.Text) + ": " + Loc.T("ui_capitulated")); mapDirty = true; break;
                     case SimEventType.TechResearched: if (e.Country == me) AddLog(Loc.T("ui_research") + ": " + Loc.T(e.Text)); break;
@@ -369,6 +372,13 @@ namespace GS.Game
                 return false;
             }
             mapDirty = true;
+            if (cmd is PeaceDealCommand)
+            {
+                var deal = (PeaceDealCommand)cmd;   // the events of a command run between ticks are not consumed: log it here
+                AddLog(Loc.T(Sim.State.Countries[deal.CountryIndex].Tag) + ": " + Loc.T("ui_peace_deal_made"));
+                foreach (int ri in deal.Regions) AddLog(string.Format(Loc.T("ui_region_changed"), Sim.State.Regions[ri].Id, Loc.T(Sim.State.Countries[Sim.State.Regions[ri].Owner].Tag)));
+            }
+            if (cmd is PeaceDealCommand || cmd is ProposePeaceCommand) { Map.Recolor(); Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; }   // land changed hands while the clock may be paused: redraw now
             if (cmd is BuildSupplyPointCommand || cmd is RemoveSupplyPointCommand) Map.RebuildCities();   // markers update at once, also while paused
             return true;
         }

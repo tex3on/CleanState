@@ -545,6 +545,65 @@ ARMY_RU = {
 }
 assert set(ARMY_EN) == set(ARMY_RU), "ARMY strings: en/ru keys differ: " + str(sorted(set(ARMY_EN) ^ set(ARMY_RU)))
 ru.update(ARMY_RU)
+# War score and peace deals: Diplomacy > Wars (English first, then Russian; same keys in both)
+PEACE_EN = {
+ "ui_back":"Back","ui_score":"Score","ui_tiles_held":"Tiles held","ui_peace_btn":"Peace","ui_held":"Held","ui_dev_short":"Dev.","ui_price":"Price","ui_capital":"capital",
+ "ui_tip_peace_btn":"Open the peace deal: pick the enemy regions you want to take, pay for them with your war score, or offer white peace.",
+ "ui_tip_score":"War score of a side. It grows every day for each enemy tile the side has held for 30+ days (more for developed regions, cities and the enemy capital) and for each destroyed enemy division; every division the side loses costs points. It is spent on regions in a peace deal.",
+ "ui_tip_back_wars":"Back to the list of wars",
+ "ui_deal_title":"Peace deal - war #{0}",
+ "ui_deal_scores":"Your score: {0}      Enemy score: {1}",
+ "ui_deal_tiles":"Enemy land you hold: {0} tiles      Your land the enemy holds: {1} tiles",
+ "ui_tip_held_tiles":"Tiles of the other side that this side holds right now (they pay score every day after 30 days).",
+ "ui_deal_hint":"Pick the enemy regions you want. The total price must not be more than your score. Regions you do not take go back to their owners, every army goes home and the war ends for everybody; an enemy country always keeps at least one region.",
+ "ui_deal_no_regions":"The enemy side owns no regions.",
+ "ui_tip_deal_pick":"Add this region to the deal or take it out again.",
+ "ui_tip_held":"How much of the region your side already holds (tiles; the city counts as several). Held regions are cheaper.",
+ "ui_tip_price":"Price in war score: more for developed, populous regions, cities and capitals; less the more of the region you hold. A taken region comes with all its tiles, buildings and people; it is restless for a while.",
+ "ui_deal_total":"Total price: {0} of your score {1}      Regions picked: {2}",
+ "ui_tip_total":"The total price of the picked regions against your war score. Red = you cannot pay it.",
+ "ui_deal_accept":"Accept deal - regions: {0}","ui_deal_end":"End the war, no regions",
+ "ui_tip_deal_accept":"The regions change owner at once and the war ends for every country in it.",
+ "ui_tip_deal_end":"End the war without taking any region. Occupied land goes back to its owners.",
+ "ui_deal_white":"Offer white peace",
+ "ui_tip_deal_white":"Ask every enemy for white peace: occupied land goes back, nothing is paid. The AI may refuse.",
+ "ui_deal_done":"Peace deal made. Regions taken: {0}",
+ "ui_region_changed":"Region {0} now belongs to {1}","ui_peace_deal_made":"peace deal",
+ "ui_supply_point_annexed":"Supply point destroyed: region annexed",
+ "err_unknown_war":"This war is over","err_not_in_war":"You are not in this war","err_duplicate_region":"A region is picked twice",
+ "err_not_enemy_region":"A picked region does not belong to the enemy side","err_leaves_nothing":"An enemy country must keep at least one region",
+ "err_score_too_low":"Not enough war score for this deal",
+}
+PEACE_RU = {
+ "ui_back":"Назад","ui_score":"Счёт","ui_tiles_held":"Тайлов занято","ui_peace_btn":"Мир","ui_held":"Занято","ui_dev_short":"Разв.","ui_price":"Цена","ui_capital":"столица",
+ "ui_tip_peace_btn":"Открыть мирный договор: выберите вражеские регионы, оплатите их очками войны или предложите белый мир.",
+ "ui_tip_score":"Счёт войны стороны. Растёт каждый день за каждый вражеский тайл, который сторона держит 30+ дней (больше за развитые регионы, города и столицу врага), и за каждую уничтоженную вражескую дивизию; каждая потерянная дивизия отнимает очки. Тратится на регионы в мирном договоре.",
+ "ui_tip_back_wars":"Назад к списку войн",
+ "ui_deal_title":"Мирный договор - война #{0}",
+ "ui_deal_scores":"Ваш счёт: {0}      Счёт врага: {1}",
+ "ui_deal_tiles":"Вражеской земли у вас: {0} тайлов      Вашей земли у врага: {1} тайлов",
+ "ui_tip_held_tiles":"Тайлы другой стороны, которые эта сторона держит сейчас (после 30 дней каждый приносит очки каждый день).",
+ "ui_deal_hint":"Выберите вражеские регионы. Сумма цен не должна быть больше вашего счёта. Регионы, которые вы не берёте, возвращаются владельцам, армии идут домой, и война заканчивается для всех; у вражеской страны всегда остаётся хотя бы один регион.",
+ "ui_deal_no_regions":"У вражеской стороны нет регионов.",
+ "ui_tip_deal_pick":"Добавить регион в договор или убрать его.",
+ "ui_tip_held":"Какую часть региона уже держит ваша сторона (тайлы; город считается за несколько). Занятые регионы дешевле.",
+ "ui_tip_price":"Цена в очках войны: выше для развитых, людных регионов, городов и столиц; чем большая часть региона у вас в руках, тем он дешевле. Регион переходит со всеми тайлами, зданиями и людьми; какое-то время в нём неспокойно.",
+ "ui_deal_total":"Итого: {0} при вашем счёте {1}      Выбрано регионов: {2}",
+ "ui_tip_total":"Общая цена выбранных регионов против вашего счёта войны. Красный цвет - вы не можете её оплатить.",
+ "ui_deal_accept":"Принять договор - регионов: {0}","ui_deal_end":"Закончить войну, без регионов",
+ "ui_tip_deal_accept":"Регионы сразу меняют владельца, война заканчивается для всех её участников.",
+ "ui_tip_deal_end":"Закончить войну, не беря регионов. Занятая земля возвращается владельцам.",
+ "ui_deal_white":"Предложить белый мир",
+ "ui_tip_deal_white":"Предложить белый мир каждому врагу: занятая земля возвращается, платить не нужно. ИИ может отказаться.",
+ "ui_deal_done":"Мирный договор заключён. Взято регионов: {0}",
+ "ui_region_changed":"Регион {0} теперь принадлежит: {1}","ui_peace_deal_made":"мирный договор",
+ "ui_supply_point_annexed":"Пункт снабжения уничтожен: регион присоединён",
+ "err_unknown_war":"Эта война уже закончилась","err_not_in_war":"Вы не участвуете в этой войне","err_duplicate_region":"Регион выбран дважды",
+ "err_not_enemy_region":"Выбранный регион не принадлежит вражеской стороне","err_leaves_nothing":"У вражеской страны должен остаться хотя бы один регион",
+ "err_score_too_low":"Не хватает очков войны для этого договора",
+}
+assert set(PEACE_EN) == set(PEACE_RU), "PEACE strings: en/ru keys differ: " + str(sorted(set(PEACE_EN) ^ set(PEACE_RU)))
+ru.update(PEACE_RU)
 w("localization/ru.json", ru)
 en = {
  # terrain, resources
@@ -619,6 +678,7 @@ en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpow
 en.update(CMD_EN)
 en.update(HUD_EN)
 en.update(ARMY_EN)
+en.update(PEACE_EN)
 import re as _re
 assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
 assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"

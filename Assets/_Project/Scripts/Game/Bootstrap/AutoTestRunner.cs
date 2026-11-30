@@ -41,11 +41,14 @@ namespace GS.Game
     ///   box_select{from, to, shift?}         like dragging a rectangle between two tiles (the mouse drag calls the same GameRoot.BoxSelect)
     ///   ui{action, ...}                      HUD action by name = what the button does: form_army{name?} | select_army{name} | assign_general{commander? | index?} | general_list{open}
     ///                                        | create_front{tile} | standing_front{country} | auto_cover{on} | front_list | army_mode{mode:hold|attack} | direction_mode{index,mode} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
+    ///                                        | deal_open{war?} (the peace deal screen of the player's war) | deal_pick{region, on?} | deal_accept | deal_white | deal_close
     ///   camera{tile?, size?}                 move / zoom the camera
-    ///   debug{what, ...}                     test scaffolding (changes the state directly, never used by the game): spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
+    ///   debug{what, ...}                     test scaffolding (changes the state directly, never used by the game): occupy_region{country, region} (every tile of the region goes to the country, as if conquered)
+    ///                                        | war_score{country, points} (adds war score to the side of the country in its first war)
+    ///                                        | spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
     ///                                        = a division of `country` standing `depth` tiles inside the land of `enemy`, selected, camera on it (its tile is remembered for the assert debug_tile_held_by)
     ///   screenshot{name}                     PNG of the screen (paused, camera settled)
-    ///   assert{what, ...}                    selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
     ///   log{text}                            a line in the report and the log
     /// </summary>
     public sealed class AutoTestRunner : MonoBehaviour
@@ -400,6 +403,11 @@ namespace GS.Game
                 case "train": ok = hud.TrainArmy(); break;
                 case "reinforce": ok = hud.ToggleReinforce(); break;
                 case "supply_overlay": root.SetMapMode((s["on"] == null || (bool)s["on"]) ? MapMode.Supply : MapMode.Political); break;
+                case "deal_open": ok = hud.OpenDeal(s["war"] != null ? (int)s["war"] : 0); break;
+                case "deal_pick": ok = hud.DealToggle(RegionIndex(s["region"]), (bool?)s["on"] ?? true); break;
+                case "deal_accept": ok = hud.DealAccept(); break;
+                case "deal_white": ok = hud.DealWhitePeace(); break;
+                case "deal_close": hud.CloseDeal(); break;
                 default: r.Fail("unknown ui action '" + action + "'"); return;
             }
             if (!ok && !((bool?)s["expect_fail"] ?? false)) r.Fail("ui action " + action + " failed" + (root.LastCommandError != null ? " (" + root.LastCommandError + ")" : ""));
@@ -447,6 +455,28 @@ namespace GS.Game
         {
             var sim = root.Sim; var st = sim.State;
             string what = (string)s["what"];
+            if (what == "occupy_region")
+            {
+                int oc = Country(s["country"]), ori = RegionIndex(s["region"]), moved = 0;
+                foreach (int t in st.Regions[ori].Tiles) if (st.Tiles[t].Controller != oc) { sim.SetController(t, oc); moved++; }
+                if (st.Regions[ori].CityTile >= 0) root.Cam.FocusOn(MapSpace.Center(sim.Graph, st.Regions[ori].CityTile));
+                r.Detail = st.Countries[oc].Tag + " now holds " + moved + " tiles of " + st.Regions[ori].Id;
+                return;
+            }
+            if (what == "war_score")
+            {
+                int wc = Country(s["country"]); double points = (double?)s["points"] ?? 0.0; bool found = false;
+                foreach (var w in st.Wars)
+                {
+                    int side = WarScore.SideOf(w, wc);
+                    if (side == 0) continue;
+                    WarScore.Add(w, side == 1, Fx.FromDouble(points)); found = true;
+                    r.Detail = "war #" + w.Id + " score " + Fx.Format(w.AttackerScore, 0) + " : " + Fx.Format(w.DefenderScore, 0);
+                    break;
+                }
+                if (!found) r.Fail(st.Countries[wc].Tag + " is in no war");
+                return;
+            }
             if (what != "spawn_deep") { r.Fail("unknown debug '" + what + "'"); return; }
             int c = Country(s["country"]), enemy = Country(s["enemy"]), depth = (int?)s["depth"] ?? 3;
             var dist = new int[st.Tiles.Length]; var q = new List<int>();
@@ -531,6 +561,20 @@ namespace GS.Game
                 case "no_exceptions":
                     lock (logLock) if (logErrors.Count > 0) r.Fail(logErrors.Count + " logged error(s), first: " + logErrors[0].Message);
                     break;
+                case "region_owner":
+                    {
+                        int ri = RegionIndex(s["region"]); int want = Country(s["owner"]);
+                        r.Detail = st.Regions[ri].Id + " belongs to " + (st.Regions[ri].Owner >= 0 ? st.Countries[st.Regions[ri].Owner].Tag : "nobody");
+                        if (st.Regions[ri].Owner != want) r.Fail(r.Detail + ", expected " + st.Countries[want].Tag);
+                        break;
+                    }
+                case "war_count":
+                    {
+                        int min = (int?)s["min"] ?? 0, max = (int?)s["max"] ?? int.MaxValue;
+                        r.Detail = st.Wars.Count + " wars";
+                        if (st.Wars.Count < min || st.Wars.Count > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "any" : max.ToString()));
+                        break;
+                    }
                 case "country_alive":
                     {
                         int c = Country(s["id"]);

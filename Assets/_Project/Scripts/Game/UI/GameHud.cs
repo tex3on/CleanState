@@ -61,6 +61,7 @@ namespace GS.Game
         /// <summary>Esc: closes the open panel. Returns true when there was one (GameRoot then ignores that Esc).</summary>
         public bool ClosePanel()
         {
+            if (dealWar != 0) { CloseDeal(); return true; }   // the deal screen is a sub-screen of Diplomacy > Wars: Esc goes back to the war list first
             if (naming || generalList || Root.PickTile != null) { naming = false; generalList = false; Root.PickTile = null; return true; }   // modal bits first
             if (panel == Panel.None) return false;
             panel = Panel.None;
@@ -83,7 +84,7 @@ namespace GS.Game
         void Toggle(Panel p)
         {
             if (panel == p) { panel = Panel.None; return; }
-            panel = p; slide = 0f;
+            panel = p; slide = 0f; dealWar = 0;
             scroll = scrollB = scrollF = Vector2.zero;
         }
 
@@ -177,7 +178,7 @@ namespace GS.Game
         // ------------------------------------------------------------------ autotest access
         /// <summary>Names accepted by <see cref="OpenPanel"/> (the autotest ui_tour walks this list). Old names stay as aliases.</summary>
         public static readonly string[] PanelNames = { "government", "research", "diplomacy", "economy", "army", "fronts", "main_menu", "settings", "help", "none",
-                                                       "focus", "laws", "queue", "divisions" };
+                                                       "focus", "laws", "queue", "divisions", "peace_deal" };
 
         static readonly string[] GovTabs = { "overview", "focus", "laws" }, DipTabs = { "relations", "wars", "alliances" }, EcoTabs = { "queue", "regions" }, ArmyTabs = { "divisions", "doctrines", "armies" };
 
@@ -211,6 +212,7 @@ namespace GS.Game
                 case "army": p = Panel.Army; break;
                 case "divisions": p = Panel.Army; defTab = "divisions"; break;
                 case "fronts": p = Panel.Fronts; break;
+                case "peace_deal": showSettings = showHelp = false; if (Root.Player != null) Root.Current = GameRoot.Phase.Playing; return OpenDeal(0);   // the deal screen of the player's first war
                 default: return false;
             }
             tab = tab ?? defTab;
