@@ -190,6 +190,14 @@ namespace GS.Game
             return list;
         }
 
+        /// <summary>Autotest helper: set the stance of ONE direction (by index in the army's direction list) so a front can show Hold and Attack side by side.</summary>
+        public bool SetDirectionMode(int index, bool attack)
+        {
+            var dirs = ArmyDirections(CurrentArmyGroup());
+            if (index < 0 || index >= dirs.Count) return false;
+            return dirs[index].Mode == (attack ? 1 : 0) || Root.Issue(new SetDirectionModeCommand { CountryIndex = Root.Player.Index, Direction = dirs[index].Id, Mode = attack ? 1 : 0 });
+        }
+
         public bool SetArmyMode(bool attack)
         {
             var me = Root.Player; bool ok = false;

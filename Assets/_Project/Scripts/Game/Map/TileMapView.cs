@@ -19,6 +19,7 @@ namespace GS.Game
     {
         Simulation sim;
         MapViewData view;
+        public MapViewData View { get { return view; } }
         Mesh fillMesh, edgeMesh, borderMesh, cityMesh, selectMesh, supplyMesh;
         Color32[] fillColors;
         Material mat;

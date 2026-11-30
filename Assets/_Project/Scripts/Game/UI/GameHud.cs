@@ -26,6 +26,8 @@ namespace GS.Game
         const float TopH = 56f, SideX = 8f, SideW = 212f, PanelX = 232f, RightW = 432f, LogH = 140f;
 
         Panel panel = Panel.None;
+        /// <summary>The Fronts summary panel is open: the map then shows every front line in full.</summary>
+        public bool FrontsPanelOpen { get { return panel == Panel.Fronts; } }
         int tabGov, tabDip, tabEco, tabArmy;   // selected tab of each panel
         float slide = 1f;                       // 0 = panel just opened (off to the left), 1 = fully out
         bool showSettings, showHelp;

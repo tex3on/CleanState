@@ -40,7 +40,7 @@ namespace GS.Game
     ///   open_panel{name, country?}           research|focus|diplomacy|laws|queue|divisions|fronts|none|main_menu|settings|help|pick_country|map_political|map_terrain|map_regions|map_supply|map_resources
     ///   box_select{from, to, shift?}         like dragging a rectangle between two tiles (the mouse drag calls the same GameRoot.BoxSelect)
     ///   ui{action, ...}                      HUD action by name = what the button does: form_army{name?} | select_army{name} | assign_general{commander? | index?} | general_list{open}
-    ///                                        | create_front{tile} | standing_front{country} | auto_cover{on} | front_list | army_mode{mode:hold|attack} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
+    ///                                        | create_front{tile} | standing_front{country} | auto_cover{on} | front_list | army_mode{mode:hold|attack} | direction_mode{index,mode} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
     ///   camera{tile?, size?}                 move / zoom the camera
     ///   debug{what, ...}                     test scaffolding (changes the state directly, never used by the game): spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
     ///                                        = a division of `country` standing `depth` tiles inside the land of `enemy`, selected, camera on it (its tile is remembered for the assert debug_tile_held_by)
@@ -395,6 +395,7 @@ namespace GS.Game
                 case "standing_front": ok = hud.CreateStandingFront(Country(s["country"])); break;
                 case "auto_cover": { bool want = s["on"] == null || (bool)s["on"]; ok = me.AutoCover == want || hud.ToggleAutoCover(); break; }
                 case "front_list": hud.StartFrontPick(); break;
+                case "direction_mode": ok = hud.SetDirectionMode((int)(long)s["index"], ((string)s["mode"] ?? "hold").ToLowerInvariant() == "attack"); break;
                 case "army_mode": ok = hud.SetArmyMode(((string)s["mode"] ?? "hold").ToLowerInvariant() == "attack"); break;
                 case "train": ok = hud.TrainArmy(); break;
                 case "reinforce": ok = hud.ToggleReinforce(); break;

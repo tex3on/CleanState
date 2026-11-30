@@ -35,7 +35,7 @@ namespace GS.Game
         public int Speed;
         int lastSpeed = 2;
         float clock;
-        static readonly float[] SecondsPerDay = { 0f, 1.0f, 0.5f, 0.25f, 0.12f, 0.06f };
+        static readonly float[] SecondsPerDay = { 0f, 1.1f, 0.6f, 0.3f, 0.144f, 0.072f };
 
         public int SelectedTile = -1, SelectedRegion = -1;
         public readonly List<string> Log = new List<string>();
@@ -129,7 +129,7 @@ namespace GS.Game
             Map.PlayerCountry = sim.State.PlayerCountry;
             Map.Build(sim, ViewData);
             Units.Init(sim);
-            FrontView.Init(sim);
+            FrontView.Init(sim, Map.View, this);
             Cam.Frame(MapSpace.Bounds(sim.Graph));
             SelectedTile = SelectedRegion = -1;
             Map.ShowSelection(-1, -1);

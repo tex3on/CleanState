@@ -34,7 +34,7 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 | Function | Where it lives | Clicks |
 |---|---|---|
 | Pause / resume | top-right "II" (Space) | 1 |
-| Game speed 1-5 | top-right buttons (keys 1-5, +/-) | 1 |
+| Game speed 1-5 (1.1 / 0.6 / 0.3 / 0.144 / 0.072 s per game day) | top-right buttons (keys 1-5, +/-) | 1 |
 | Money, political power, stability, manpower, production, food, science | hotbar (hover for details) | 0 |
 | Government overview: ideology, stability, development, national spirits | flag, or Government > Overview | 1 |
 | National focus (political tasks) | Government > National focus | 2 |
@@ -68,6 +68,7 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 | Reinforcement priority for the army | army panel > Reinforce | 1 |
 | Supply overlay: ranges, hatching, warning triangles, supply route | bottom-right "Supply" map mode or key V | 1 |
 | Experience pips, trench bars, numbers | on every division counter; hover the divisions for the exact numbers | 0 |
+| Front lines: Hold = solid blue; Attack = solid red + one arrow to the enemy; standing (peace) front = dashed blue. Full lines for the selected army or while the Fronts panel is open, otherwise a thin faint line | on the map | 0 |
 | Army groups, form an army from selected divisions | Army > Armies > name > "+ New group" (selected divisions move in at once) | 3 |
 | Assign / change / remove a commander | Army > Armies > click a commander (free ones are listed under a group without one) | 3 |
 | Commander roster (level, traits, XP in the tooltip) | Army > Armies | 2 |
