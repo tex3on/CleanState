@@ -13,6 +13,8 @@ namespace GS.Core
             var s = sim.State;
             if (s.Tick % 7 != 0) return;
 
+            WarCoalitions.Step(sim);   // allies that waited outside the war may join now
+
             foreach (var c in s.Countries)
             {
                 if (!c.Alive || !sim.IsAtAnyWar(c.Index)) continue;

@@ -249,7 +249,9 @@ namespace GS.Core
             var rl = db.Rules;
             check(rl.SupplyPointCostMoney >= 0 && rl.SupplyPointBuildDays >= 0, "rules: supply point cost/days must be >= 0");
             check(rl.SupplyPointMaxPerRegion >= 1 && rl.SupplyPointMaxPerCountry >= 1, "rules: supply point limits must be >= 1");
-            check(rl.AiMaxWarSide >= 1, "rules: aiMaxWarSide must be >= 1");
+            check(rl.AiWarMinDivisions >= 1 && rl.AiWarPowerRatio > 0 && rl.AiWarReadyFraction > 0 && rl.AiWarReadyFraction <= 1 && rl.AiWarBorderRadius >= 1, "rules: AI war readiness rules invalid");
+            check(rl.AiGoalMaxRegions >= 1 && rl.AiGoalMinValue >= 0 && rl.AiWarReserveDays >= 0 && rl.AiOtherBorderCover >= 0 && rl.AiWarCooldownDays >= 0 && rl.AllyJoinDelayDays >= 0, "rules: AI war goal and cooldown rules invalid");
+            check(rl.AiWarSideBase >= 1 && rl.AiWarSideMax >= rl.AiWarSideBase && rl.AiWarSideRatioStep > 0, "rules: AI war side cap invalid");
             check(rl.FrontMaxSalientDepth >= 1 && rl.FrontFlankRadius >= 1, "rules: frontMaxSalientDepth and frontFlankRadius must be >= 1");
             check(rl.EnclaveMaxTiles >= 1 && rl.EnclaveCollapseDays >= 1 && rl.EnclaveSurrenderDays >= 1 && rl.EnclaveRetreatSteps >= 0, "rules: enclave limits invalid");
             check(rl.EnclaveOrgLossPerDay >= 0 && rl.EnclaveStrengthLossPerDay >= 0, "rules: enclave losses must be >= 0");

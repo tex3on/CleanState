@@ -128,3 +128,42 @@ Reading (honest):
 
 Mechanism: `CombatSystem.Collect` drops an attacker with `Organization <= 0` from the battle but leaves its `Path`; `SupplySystem` restores organization only for divisions with an empty `Path`, so a division that stands on supplied own land with org 0 and an attack path waits for ever. Retreat mode does not touch it on purpose: a division on own, connected, supplied land is "at home" and `retreat_not_needed`. A division with org 0 standing on enemy ground does retreat (that is part of the request), which clears its path.
 What the fix would take: in `Collect`, when an attacker is dropped for `Organization <= 0`, also clear `u.Path` and `u.MoveProgress` (one line, `MilitarySystems.cs`), or let `SupplySystem` recover organization for divisions whose first step is blocked. Either changes combat and front behaviour (the division stops attacking until it has recovered) and needs a balance run. Decision left to Daniil.
+
+---
+
+## AI war evaluation and coalitions (2026-11-30, session 11)
+
+Rules: Bible 4.18 (`Core/Sim/WarEvaluation.cs`, `WarCoalitions.cs`; `ai*` and `allyJoinDelayDays` keys in `rules.json` via `Tools/gen_data.py`). Same tool, same 5 seeds x 5 years, same scenario. "Before" = commit `876f796` (HEAD before this change) run with the new `BalanceReport.cs` (it only reads events and tile data, so it measures old and new code the same way); "after" = this change. The report has new sections: wars per year, outcomes, who won, a per-war list, P7 and "why the AI did not declare".
+
+| | before | after |
+|---|---|---|
+| wars declared (5 seeds x 5 years) | 25 | 25 (exactly 1 per seed-year) |
+| who declares | TAR, LAT, OPA (targets LAT, IST, SAA, FOR) | VAL 23, LAB 2, always against TNR |
+| ended wars: attacker won / stalemate / defender won | 9 / 6 / 1 (+9 still running) | 20 / 0 / 0 (+5 still running) |
+| futile wars (the attackers never held a region-worth, 20 tiles) | 5 | 0 |
+| costly wars (declarer lost > 25 % of its divisions in 180 days) | 1 (LAT -> IST, 8 of 11 divisions) | 0 |
+| **P7 suicidal wars (costly AND futile)** | **0** | **0** |
+| first war (median over seeds) | day 80 | day 58 |
+| passive player attacked within 365 days (95 cases) | 16, median day 110 | 15, median day 58 |
+| P1 (more than 3 enemies at once in the first 90 days) | 0 of 95 | 0 of 95 |
+| pathology flags in the all-AI runs | 22 | 7 |
+
+Reading (honest):
+* **P7 as specified was 0 before and 0 after**: the old AI's wars were not suicidal in the sense "lose 25 % and gain nothing" (the loss in LAT -> IST was bought with 118 tiles). What the old rule did produce are *futile* wars: 5 of 25 never held a region-worth, 6 ended in a stalemate, 1 was lost by the attacker (a 2/3 power ratio at best, a 15 % roll). After the change none of the 20 finished wars is futile, stalemate or lost, so the rule does what was asked, but the pathology the tool measures was not the one that was present.
+* **The price is variety.** Every war in all 25 games is VAL or LAB (with their bloc) against TNR, starting on day 58 and then once per year (cooldown 365 days, wars last about 388 days). `why the AI did not declare` shows the reason: of the sampled AI-country/neighbour pairs the first failed condition is `no_ready_army` 1377, `other_border_uncovered` 903, `power` 470, `offensive_war_running` 244, cooldown 24; only 22 samples had every condition true. The AI spreads idle divisions over *all* its borders (peacetime logic, unchanged), so only the biggest armies (VAL 22+ divisions, LAB 42) have 4 ready divisions at one border AND a cover division at every other one. A country with several neighbours almost never qualifies. The five seeds are almost identical for the same reason: the evaluation uses no random numbers.
+* **TNR is farmed.** It cannot declare war (treaty), is the weakest neighbour of the strongest bloc, and the wars end in a white peace that returns every tile, so the same war repeats every year. TNR's income stays <= 0 for 95 days in one seed (P2 threshold 60). The war goals are recorded with the war but nothing acts on them yet (peace is still white peace); that is the missing half of "a war with a goal".
+* **Allies:** all 25 wars pulled allies in (average attacking side 3.0): VAL and LAB each have two bordering allies who join at once (cap 3 at ratio < 2.5, up to 6 above). LIT (borders nobody involved) stays pending in all 25 wars: it joins only when the attackers lose on some front, and they never do. Losing is evaluated per enemy member: the summed power of the side's members that border it against its own power. The first version compared single members and let LIT in on day 34 because weak VER alone was weaker than TNR; the aggregated form is closer to "some front".
+* Divisions stuck with an order (P3) fell from about 11.7k / 22.4k / 1.3k / 16.0k / 14.3k division-days per seed to 12 / 1261 / 0 / 154 / 35, only because TAR/LAT/SAA wars (where most stuck divisions were) no longer happen. Not a fix of the stuck divisions; the cause of P3 is still unknown.
+* Out of supply at war went up from about 3 % (3.1 % mean over seeds) to about 13 % (13.4 %) (VAL/LAB fight far from their capitals and the war lasts a year). Nothing in this change touches supply.
+
+Interpretations of mine (Daniil can overrule):
+* "or the ally was attacked": understood as *the partner of the joining country was attacked*. A defender's far ally joins after `allyJoinDelayDays` because the target was attacked; an attacker's far ally joins only when its side is losing on some front.
+* "Allies that would actually join" in the power ratio = the allies that border an enemy (join at once). The defence counts the target's whole coalition, including far allies who would come later.
+* The relation modifier is `-relation x 0.004`, capped at +-0.25, applied to the power ratio (a hated target looks up to 25 % easier). At relation 0 the ratio is untouched, so relations are never needed to declare.
+* Industrial base = (construction + military production per day) x 0.5; one division is about 16 attack points, so the industry is 10-20 % of a country's power.
+* "Manpower reserve for N days of upkeep": there is no manpower upkeep in the game, so it is modelled as 1 % of each division's manpower cost per day (replacements) for 60 days; money needs 60 days of the real division upkeep. Both numbers are in `rules.json`.
+* "Other borders still covered by Hold divisions": at least `aiOtherBorderCover` (1) division within 4 tile steps of every other non-allied neighbour border, not counting the divisions that make up the ready army. The AI has no Hold stance in peace, so any division there counts.
+* A war goal = a region of the target within 4 steps of the border worth at least 350 (development x 40 + 60 for a big city + 15 per resource tile + 0.4 per 1000 inhabitants; the median region is worth about 360); the best 3 are recorded.
+* Max one offensive war is checked together with "in a defensive war": a country at any war does not declare (`at_war`), because its army is committed.
+
+Not done (needs a decision): (1) a staging plan for the AI (collect divisions at the border of its best candidate, keep one at the others) so that more countries than VAL and LAB can qualify; (2) acting on the war goal at peace (annex or cede the goal regions held by the attacker instead of a white peace), which also stops the same war repeating every year; (3) both change the game noticeably, so I did not do them unasked.

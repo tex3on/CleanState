@@ -255,38 +255,23 @@ namespace GS.Core
                     }
             }
 
-            // start a war: rarely, only against a weaker neighbor we dislike, never more than one war at a time
-            if (sim.IsAtAnyWar(c.Index) || c.Minor) return;
-            var neighbors = DiplomacySystem.Neighbors(sim, c.Index);
-            int myArmy = ArmyPower(sim, c.Index);
-            foreach (int n in neighbors)
+            // start a war only with a real advantage and a plan (WarEvaluation: ready army, power ratio, war goal, sustainability, cooldown, side cap);
+            // no random roll, relations only nudge the power ratio. The best candidate (highest effective ratio, lowest index on a tie) is declared.
+            if (c.Minor || sim.IsAtAnyWar(c.Index)) return;
+            var cx = new WarEvaluation.Context(sim, c.Index, WarEvaluation.OwnerAdjacency(sim));
+            WarEvaluation best = null;
+            for (int n = 0; n < s.Countries.Count; n++)
             {
-                if (!s.Countries[n].Alive || sim.Allied(c.Index, n)) continue;
-                if (sim.Relation(c.Index, n) > -20) continue;
-                if (ArmyPower(sim, n) * 3 > myArmy * 2) continue; // need 1.5x
-                // no dog-piling (balance report P1): DeclareWar drags in every ally, so a 4-country bloc declaring on one country
-                // put 4 enemies on it at once, silently. The AI does not start a war whose attacking side is bigger than the cap.
-                if (AttackerSide(sim, c.Index, n) > sim.Db.Rules.AiMaxWarSide) continue;
-                if (!s.Rng.Chance(150)) continue;
+                if (n == c.Index || !s.Countries[n].Alive || cx.BorderTiles[n] == null || sim.Allied(c.Index, n)) continue;
+                var ev = WarEvaluation.Evaluate(cx, n);
+                if (ev.Ok && (best == null || ev.EffectiveRatio > best.EffectiveRatio)) best = ev;
+            }
+            if (best != null)
                 sim.ExecuteNow(new DeclareWarCommand
                 {
-                    CountryIndex = c.Index, Target = n,
-                    Reason = "ai:border_tension relation=" + sim.Relation(c.Index, n) + " myPower=" + myArmy + " theirPower=" + ArmyPower(sim, n)
-                        + (s.Countries[n].IsAI ? "" : " target_is_player")
+                    CountryIndex = c.Index, Target = best.Target, Goals = best.Goals,
+                    Reason = best.Breakdown + (s.Countries[best.Target].IsAI ? "" : " target_is_player")
                 });
-                return;
-            }
-            // relations slowly worsen with bigger neighbors (border tension) so wars can happen at all
-            foreach (int n in neighbors) if (s.Rng.Chance(300)) sim.AddRelation(c.Index, n, -5);
-        }
-
-        /// <summary>Size of the attacking side if `attacker` declared war on `target`: itself plus every living ally (same rule as DeclareWarCommand).</summary>
-        public static int AttackerSide(Simulation sim, int attacker, int target)
-        {
-            var side = new HashSet<int> { attacker };
-            foreach (var al in sim.State.Alliances)
-                if (al.Contains(attacker)) foreach (int m in al) if (m != target && sim.State.Countries[m].Alive) side.Add(m);
-            return side.Count;
         }
 
         public static bool WouldAcceptPeace(Simulation sim, int country, int enemy)
@@ -302,13 +287,6 @@ namespace GS.Core
             if (days > 365 && held >= enemyHeld - 100) return true;   // stalemate after a year
             if (sim.State.Countries[country].Stability < 200) return true;
             return false;
-        }
-
-        static int ArmyPower(Simulation sim, int country)
-        {
-            long p = 0;
-            foreach (var u in sim.State.Units) if (u.Owner == country) { var st = Divisions.StatsOf(sim, u); p += Fx.Mul(st.Attack, Fx.Div(u.Strength, st.MaxStrength)); }
-            return (int)(p / Fx.One) + 1;
         }
 
         static int DaysBetween(GameDate a, GameDate b)

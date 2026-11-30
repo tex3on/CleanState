@@ -252,6 +252,8 @@ namespace GS.Core
         public int Target;
         /// <summary>Debug only: why this war was declared ("player", "ai:border_tension ..."). Not part of GameState, never read by the rules.</summary>
         public string Reason;
+        /// <summary>War goal: region indexes of the target the declarer wants (set by the AI war evaluation, empty for a human). Stored in WarState.Goals.</summary>
+        public List<int> Goals;
 
         public override string Validate(Simulation sim)
         {
@@ -273,15 +275,13 @@ namespace GS.Core
             bool free = sim.Db.IdeologyById.TryGetValue(c.Ideology, out ide) && ide.FreeWarDeclaration;
             if (!free) c.PoliticalPower -= Fx.FromDouble(sim.Db.Rules.DeclareWarPoliticalPower);
 
-            var war = new WarState { Id = sim.State.NextWarId++, Started = sim.State.Date };
+            var war = new WarState { Id = sim.State.NextWarId++, Started = sim.State.Date, StartTick = sim.State.Tick, Declarer = CountryIndex, Target = Target };
+            if (Goals != null) war.Goals.AddRange(Goals);
             war.Attackers.Add(CountryIndex);
             war.Defenders.Add(Target);
-            // allies of both sides join automatically (factions)
-            foreach (var al in sim.State.Alliances)
-            {
-                if (al.Contains(CountryIndex)) foreach (int m in al) if (!war.Attackers.Contains(m) && m != Target && sim.State.Countries[m].Alive) war.Attackers.Add(m);
-                if (al.Contains(Target)) foreach (int m in al) if (!war.Defenders.Contains(m) && !war.Attackers.Contains(m) && sim.State.Countries[m].Alive) war.Defenders.Add(m);
-            }
+            c.LastWarDeclaredTick = sim.State.Tick;
+            // allies that border an enemy join at once, the others wait (WarCoalitions)
+            WarCoalitions.Recruit(sim, war);
             sim.State.Wars.Add(war);
             sim.Cache.FrontsDirty = true;
             sim.AddRelation(CountryIndex, Target, -50);
@@ -291,7 +291,16 @@ namespace GS.Core
             foreach (int m in war.Attackers) if (m != CountryIndex) sim.Emit(SimEventType.WarDeclared, m, Target, "joined:" + c.Tag);
             foreach (int m in war.Defenders) if (m != Target) sim.Emit(SimEventType.WarDeclared, CountryIndex, m, "joined:" + sim.State.Countries[Target].Tag);
             sim.Debug("war#" + war.Id + " " + c.Tag + " -> " + sim.State.Countries[Target].Tag + " reason=" + (Reason ?? "unspecified")
-                + " | attackers " + TagList(sim, war.Attackers) + " | defenders " + TagList(sim, war.Defenders));
+                + " | attackers " + TagList(sim, war.Attackers) + " | defenders " + TagList(sim, war.Defenders)
+                + (war.PendingAttackers.Count + war.PendingDefenders.Count > 0 ? " | pending " + TagList(sim, war.PendingAttackers) + " / " + TagList(sim, war.PendingDefenders) : "")
+                + (war.Goals.Count > 0 ? " | goals " + GoalList(sim, war.Goals) : ""));
+        }
+
+        static string GoalList(Simulation sim, List<int> l)
+        {
+            var parts = new List<string>();
+            foreach (int i in l) parts.Add(sim.State.Regions[i].Id);
+            return string.Join(",", parts);
         }
 
         static string TagList(Simulation sim, List<int> l)

@@ -16,6 +16,7 @@
     <Compile Include="FrontRulesTests.cs" />
     <Compile Include="StandingFrontTests.cs" />
     <Compile Include="RetreatTests.cs" />
+    <Compile Include="WarAiTests.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

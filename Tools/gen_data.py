@@ -20,7 +20,10 @@ rules = {
  "populationPerWorkedTile":20000,"productionToIndustry":0.1,"recruitableFraction":0.02,"supplyRangeHexes":8,
  "outOfSupplyOrgLossPerDay":3.0,"outOfSupplyStrengthLossPerDay":0.5,"orgRecoveryPerDay":4.0,
  "strengthRecoveryPerDay":1.0,"stackSoftLimit":3,"stackHardLimit":6,"stackOrgLossPerDay":2.0,"declareWarPoliticalPower":50,"battleDamageScale":0.08,
- "orgDamageMultiplier":1.5,"aiThinkIntervalDays":7,"aiMaxWarSide":3,"startingStability":0.6,
+ "orgDamageMultiplier":1.5,"aiThinkIntervalDays":7,"aiWarMinDivisions":4,"aiWarReadyFraction":0.8,"aiWarBorderRadius":4,"aiWarPowerRatio":1.5,"aiIndustryPower":0.5,"aiRelationWeight":0.004,"aiRelationModMax":0.25,
+ "aiGoalDevWeight":40,"aiGoalCityBonus":60,"aiGoalResourceWeight":15,"aiGoalPopWeight":0.4,"aiGoalMinValue":350,"aiGoalMaxRegions":3,
+ "aiWarReserveDays":60,"aiWarManpowerUpkeepPerDay":0.01,"aiOtherBorderCover":1,"aiWarCooldownDays":365,"allyJoinDelayDays":30,
+ "aiWarSideBase":3,"aiWarSideRatioStart":2.0,"aiWarSideRatioStep":0.5,"aiWarSideMax":6,"startingStability":0.6,
  # divisions
  "divisionMaxBattalions":9,"divisionMaxSupport":3,"divisionCostFactor":0.12,
  # supply points (tile supply sources; replace the old supply_hub building)

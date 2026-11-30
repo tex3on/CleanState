@@ -21,6 +21,9 @@ public static class BalanceReport
     const int ThrNoSupplyDays = 30;       // AI at war for 30+ days, money >= 2 x point cost, owns no supply point, for more than 30 such days
     const int ThrEliminatedDays = 365;    // any country eliminated within the first year
     const int ThrPeaceLosses = 3;         // P6 (added after the first run): more than 3 divisions destroyed while the country was at peace, per 5-year game
+    const int ThrSuicideDays = 180;       // P7: an AI-declared war ...
+    const int ThrSuicideLossPercent = 25; // ... in which the declarer loses more than 25 % of its divisions within 180 days ...
+                                          // ... without ever holding a region-worth (average tiles per region) of enemy-owned tiles
 
     sealed class Agg
     {
@@ -33,8 +36,21 @@ public static class BalanceReport
         public int MaxEnemiesFirst90;
     }
 
+    sealed class WarTrack
+    {
+        public int Id, Declarer, Target, StartDay, EndDay = -1, D0, Lost;
+        public string Reason;
+        public int PeakOcc, LastOccAtt, LastOccDef;        // tiles of the other side (by owner) held by the attackers / by the defenders
+        public bool TargetDefeated, DeclarerDefeated, Finalized, Suicidal;
+        public string Outcome = "ongoing";
+        public int LostWindow;                              // divisions lost by the declarer inside the 180-day window
+    }
+
     sealed class SeedResult
     {
+        public List<WarTrack> Wars = new List<WarTrack>();
+        public Dictionary<string, int> Rejects = new Dictionary<string, int>();
+        public int RegionWorth;
         public int Seed; public ulong ScenarioSeed;
         public Agg[] A;
         public int FirstWarDay = -1; public string FirstWar = "none";
@@ -101,6 +117,8 @@ public static class BalanceReport
         int warsY = 0, tilesY = 0, regionsY = 0; var sw = Stopwatch.StartNew();
         int sidesSum = 0;
         int days = years * 365;
+        int regionWorth = Math.Max(1, st.Tiles.Length / Math.Max(1, st.Regions.Count));   // average tiles per region = "a region-worth"
+        r.RegionWorth = regionWorth;
         for (int d = 0; d < days; d++)
         {
             sim.Tick();
@@ -116,21 +134,37 @@ public static class BalanceReport
                         r.A[ev.Country].WarsAttacked++; r.A[ev.Other].WarsDefended++;
                         if (r.FirstWarDay < 0) { r.FirstWarDay = d + 1; r.FirstWar = st.Countries[ev.Country].Tag + " -> " + st.Countries[ev.Other].Tag; }
                         var war = st.Wars.LastOrDefault(w => w.Attackers.Contains(ev.Country) && w.Defenders.Contains(ev.Other));
+                        if (war != null)
+                        {
+                            var line = sim.DebugLog.LastOrDefault(l => l.Contains("war#" + war.Id + " "));
+                            int k = line == null ? -1 : line.IndexOf("reason=");
+                            r.Wars.Add(new WarTrack { Id = war.Id, Declarer = ev.Country, Target = ev.Other, StartDay = d + 1, D0 = st.Units.Count(x => x.Owner == ev.Country), Reason = k >= 0 ? line.Substring(k + 7) : "-" });
+                        }
                         if (war != null) { sidesSum += war.Attackers.Count; if (war.Attackers.Count + war.Defenders.Count > 2) r.Cascades++; }
                         break;
                     case SimEventType.TileControllerChanged: tilesY++; break;
                     case SimEventType.RegionOwnerChanged: regionsY++; break;
                     case SimEventType.UnitDestroyed:
                         if (disbandedNow.Contains(ev.Country)) r.A[ev.Country].Disbanded++;
-                        else { r.A[ev.Country].Lost++; if (!sim.IsAtAnyWar(ev.Country)) r.A[ev.Country].LostInPeace++; }
+                        else
+                        {
+                            r.A[ev.Country].Lost++; if (!sim.IsAtAnyWar(ev.Country)) r.A[ev.Country].LostInPeace++;
+                            foreach (var wt in r.Wars) if (!wt.Finalized && wt.Declarer == ev.Country) wt.Lost++;   // P7: only losses inside the window count (a track is finalized after 180 days or at the end of its war)
+                        }
                         break;
                     case SimEventType.SupplyPointBuilt: r.A[ev.Country].SpBuilt++; break;
                     case SimEventType.CountryDefeated:
                         r.A[ev.Country].FirstDefeatDay = d + 1;
+                        foreach (var wt in r.Wars) if (wt.EndDay < 0) { if (wt.Target == ev.Country) wt.TargetDefeated = true; if (wt.Declarer == ev.Country) wt.DeclarerDefeated = true; }
                         r.Defeated.Add(st.Date + " (day " + (d + 1) + ") " + st.Countries[ev.Country].Tag);
                         break;
                 }
             }
+
+            TrackWars(st, r, d, regionWorth);
+#if HAS_WAR_EVAL
+            if (d % 30 == 15) TallyEvaluations(sim, r);
+#endif
 
             // daily samplers
             foreach (var c in st.Countries)
@@ -194,8 +228,68 @@ public static class BalanceReport
             if (a.LostInPeace > ThrPeaceLosses) r.Flags.Add(a.Tag + ": " + a.LostInPeace + " divisions destroyed while at peace (threshold " + ThrPeaceLosses + ")");
             if (a.FirstDefeatDay > 0 && a.FirstDefeatDay <= ThrEliminatedDays) r.Flags.Add(a.Tag + ": eliminated on day " + a.FirstDefeatDay + " (first year)");
         }
+        foreach (var wt in r.Wars)
+            if (wt.Suicidal) r.Flags.Add("P7 suicidal war #" + wt.Id + " " + st.Countries[wt.Declarer].Tag + " -> " + st.Countries[wt.Target].Tag + " (day " + wt.StartDay + "): lost " + wt.Lost + " of " + wt.D0 + " divisions, peak " + wt.PeakOcc + " tiles held (a region-worth is " + regionWorth + ")");
         return r;
     }
+
+    // ---- wars: outcomes and the "suicidal war" pathology (P7). Works on events + tile data only, so it also runs on the code before the war evaluation.
+    static void TrackWars(GameState st, SeedResult r, int d, int regionWorth)
+    {
+        foreach (var wt in r.Wars)
+        {
+            if (wt.EndDay >= 0) continue;
+            var w = st.Wars.FirstOrDefault(x => x.Id == wt.Id);
+            int age = d + 1 - wt.StartDay;
+            if (w != null)
+            {
+                int occA = 0, occD = 0;
+                var att = new bool[st.Countries.Count]; var def = new bool[st.Countries.Count];
+                foreach (int x in w.Attackers) att[x] = true;
+                foreach (int x in w.Defenders) def[x] = true;
+                for (int t = 0; t < st.Tiles.Length; t++)
+                {
+                    int o = st.Tiles[t].Owner, c = st.Tiles[t].Controller;
+                    if (o < 0 || c < 0 || o == c) continue;
+                    if (def[o] && att[c]) occA++; else if (att[o] && def[c]) occD++;
+                }
+                wt.LastOccAtt = occA; wt.LastOccDef = occD;
+                if (occA > wt.PeakOcc) wt.PeakOcc = occA;
+            }
+            else
+            {
+                wt.EndDay = d + 1;   // the war ended during this tick; the occupation sampled yesterday is the state before the peace reset the tiles
+                int diff = wt.LastOccAtt - wt.LastOccDef;
+                wt.Outcome = wt.TargetDefeated ? "attacker" : wt.DeclarerDefeated ? "defender" : diff >= regionWorth ? "attacker" : diff <= -regionWorth ? "defender" : "stalemate";
+            }
+            if (!wt.Finalized && (w == null || age >= ThrSuicideDays))
+            {
+                wt.Finalized = true;
+                wt.LostWindow = wt.Lost;
+                wt.Suicidal = wt.D0 > 0 && wt.Lost * 100 > wt.D0 * ThrSuicideLossPercent && wt.PeakOcc < regionWorth;
+            }
+        }
+    }
+
+#if HAS_WAR_EVAL
+    // why the AI did not start a war: the first failed condition of every (AI country at peace, neighbour) pair, sampled every 30 days
+    static void TallyEvaluations(Simulation sim, SeedResult r)
+    {
+        var s = sim.State; var adj = WarEvaluation.OwnerAdjacency(sim);
+        foreach (var c in s.Countries)
+        {
+            if (!c.IsAI || !c.Alive || c.Minor) continue;
+            var cx = new WarEvaluation.Context(sim, c.Index, adj);
+            for (int n = 0; n < s.Countries.Count; n++)
+            {
+                if (n == c.Index || !s.Countries[n].Alive || cx.BorderTiles[n] == null || sim.Allied(c.Index, n)) continue;
+                var ev = WarEvaluation.Evaluate(cx, n);
+                string key = ev.Ok ? "ok" : ev.Fail; int k = key.IndexOf(':'); if (k > 0 && !key.StartsWith("not_declarable")) key = key.Substring(0, k);   // not_declarable keeps its reason (treaty, political power, ...)
+                int cnt; r.Rejects.TryGetValue(key, out cnt); r.Rejects[key] = cnt + 1;
+            }
+        }
+    }
+#endif
 
     static List<int> UncoveredWarBorder(Simulation sim, CountryState c)
     {
@@ -258,6 +352,69 @@ public static class BalanceReport
     }
 
     // ------------------------------------------------------------------------------------------------ rendering
+    static void RenderWars(StringBuilder sb, List<SeedResult> results, int years)
+    {
+        sb.AppendLine("## Wars: outcomes, winners, suicidal wars (P7)");
+        sb.AppendLine();
+        sb.AppendLine("Outcome of a war (declarer = attacker): `attacker` if the target was eliminated or, just before the end, the attackers held at least a region-worth more enemy-owned tiles than the defenders; `defender` the same the other way round; `stalemate` otherwise (white peace after a stand-off); `ongoing` = still running when the game ended. Occupation is sampled every day; the peace resets the tiles, so the last sample before the end is used.");
+        sb.AppendLine();
+        sb.AppendLine("| seed | wars | per year | attacker won | defender won | stalemate | ongoing | median length (days) | futile | costly | suicidal (P7) |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        int tw = 0, ta = 0, td = 0, ts = 0, to = 0, tsu = 0, tfu = 0, tco = 0; var lengths = new List<long>();
+        foreach (var r in results)
+        {
+            var w = r.Wars; var ended = w.Where(x => x.EndDay >= 0).ToList();
+            var len = ended.Select(x => (long)(x.EndDay - x.StartDay)).ToList(); lengths.AddRange(len);
+            int a = w.Count(x => x.Outcome == "attacker"), dd = w.Count(x => x.Outcome == "defender"), s = w.Count(x => x.Outcome == "stalemate"), o = w.Count(x => x.EndDay < 0), su = w.Count(x => x.Suicidal);
+            int fu = w.Count(x => x.Finalized && x.PeakOcc < r.RegionWorth), co = w.Count(x => x.Finalized && x.D0 > 0 && x.Lost * 100 > x.D0 * ThrSuicideLossPercent);
+            tw += w.Count; ta += a; td += dd; ts += s; to += o; tsu += su; tfu += fu; tco += co;
+            sb.AppendLine("| " + r.Seed + " | " + w.Count + " | " + string.Join(" / ", r.WarsPerYear) + " | " + a + " | " + dd + " | " + s + " | " + o + " | " + (len.Count == 0 ? "-" : Median(len).ToString()) + " | " + fu + " | " + co + " | " + su + " |");
+        }
+        sb.AppendLine("| **all** | **" + tw + "** | " + (results.Count == 0 ? "-" : ((double)tw / (results.Count * years)).ToString("0.00")) + " | " + ta + " | " + td + " | " + ts + " | " + to + " | " + (lengths.Count == 0 ? "-" : Median(lengths).ToString()) + " | " + tfu + " | " + tco + " | **" + tsu + "** |");
+        sb.AppendLine();
+        sb.AppendLine("Futile = the attackers never held a region-worth (average tiles per region) of enemy-owned tiles; costly = the declarer lost more than " + ThrSuicideLossPercent + " % of its divisions inside the " + ThrSuicideDays + "-day window (both only for wars whose window is complete). Suicidal (P7) = futile AND costly.");
+        sb.AppendLine();
+
+        sb.AppendLine("Who won: per country as declarer (attacker won / stalemate / defender won) and as target (defended successfully = `defender` outcome / stalemate / lost = `attacker` outcome), all seeds together.");
+        sb.AppendLine();
+        sb.AppendLine("| country | declared: won / stalemate / lost | targeted: held / stalemate / lost |");
+        sb.AppendLine("|---|---|---|");
+        var tags = results[0].A.Select(x => x.Tag).ToList();
+        for (int i = 0; i < tags.Count; i++)
+        {
+            var asDecl = results.SelectMany(r => r.Wars).Where(x => x.Declarer == i && x.EndDay >= 0).ToList();
+            var asTarget = results.SelectMany(r => r.Wars).Where(x => x.Target == i && x.EndDay >= 0).ToList();
+            if (asDecl.Count + asTarget.Count == 0) continue;
+            sb.AppendLine("| " + tags[i] + " | " + asDecl.Count(x => x.Outcome == "attacker") + " / " + asDecl.Count(x => x.Outcome == "stalemate") + " / " + asDecl.Count(x => x.Outcome == "defender")
+                + " | " + asTarget.Count(x => x.Outcome == "defender") + " / " + asTarget.Count(x => x.Outcome == "stalemate") + " / " + asTarget.Count(x => x.Outcome == "attacker") + " |");
+        }
+        sb.AppendLine();
+        sb.AppendLine("Only wars that ended inside the game are counted in the country table.");
+        sb.AppendLine();
+
+        sb.AppendLine("Every war (seed: day, declarer -> target, outcome, length, losses of the declarer inside the window / divisions at declaration, peak enemy-owned tiles held by the attackers):");
+        sb.AppendLine();
+        sb.AppendLine("```");
+        foreach (var r in results)
+            foreach (var x in r.Wars)
+                sb.AppendLine("s" + r.Seed + " d" + x.StartDay + " " + r.A[x.Declarer].Tag + "->" + r.A[x.Target].Tag + " " + x.Outcome + (x.EndDay >= 0 ? " " + (x.EndDay - x.StartDay) + "d" : "") + " lost " + (x.Finalized ? x.LostWindow : x.Lost) + "/" + x.D0 + " peak " + x.PeakOcc + (x.Suicidal ? "  SUICIDAL" : ""));
+        if (tw == 0) sb.AppendLine("(no wars)");
+        sb.AppendLine("```");
+        sb.AppendLine();
+
+        var rej = new Dictionary<string, int>();
+        foreach (var r in results) foreach (var kv in r.Rejects) { int c; rej.TryGetValue(kv.Key, out c); rej[kv.Key] = c + kv.Value; }
+        if (rej.Count > 0)
+        {
+            sb.AppendLine("Why the AI did not declare (first failed condition of the war evaluation for every AI country at peace and every neighbour it is not allied with, sampled every 30 days, all seeds; `ok` = all conditions held at that moment):");
+            sb.AppendLine();
+            sb.AppendLine("| first failed condition | samples |");
+            sb.AppendLine("|---|---|");
+            foreach (var kv in rej.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal)) sb.AppendLine("| " + kv.Key + " | " + kv.Value + " |");
+            sb.AppendLine();
+        }
+    }
+
     static long Median(List<long> v) { if (v.Count == 0) return 0; var s = v.OrderBy(x => x).ToList(); return s[s.Count / 2]; }
 
     static string Render(Database db, ScenarioDef sc, List<SeedResult> results, List<List<ProbeResult>> probes, int years, int probeDays, ulong baseSeed)
@@ -278,6 +435,7 @@ public static class BalanceReport
         sb.AppendLine("| P4 | AI ignores supply points | AI at war for " + ThrNoSupplyDays + "+ days, money >= 2 x point cost, and one specific own war-border region (next to an enemy-held tile) stays without a supply point for more than " + ThrNoSupplyDays + " days although limits allow one (weekly samples) |");
         sb.AppendLine("| P5 | Early elimination | any country eliminated within the first " + ThrEliminatedDays + " days |");
         sb.AppendLine("| P6 | Peacetime attrition (added after the first run, see analysis) | more than " + ThrPeaceLosses + " divisions destroyed while their country was at peace (nothing to fight: out-of-supply starvation) |");
+        sb.AppendLine("| P7 | Suicidal war (added with the AI war evaluation) | an AI-declared war in which the declarer loses more than " + ThrSuicideLossPercent + " % of its divisions (counted at the declaration) within " + ThrSuicideDays + " days (or until the war ends) and never holds a region-worth (average tiles per region) of enemy-owned tiles |");
         sb.AppendLine();
 
         sb.AppendLine("## Summary per seed");
@@ -291,6 +449,8 @@ public static class BalanceReport
         sb.AppendLine();
         sb.AppendLine("Wars/year, tiles/year and s/year list years 1..N. 'Tiles changed hands' counts every controller change (also the reset after a white peace and annexation of whole regions).");
         sb.AppendLine();
+
+        RenderWars(sb, results, years);
 
         foreach (var r in results)
         {

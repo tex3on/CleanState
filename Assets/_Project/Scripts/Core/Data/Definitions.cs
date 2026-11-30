@@ -262,8 +262,31 @@ namespace GS.Core
         public double BattleDamageScale = 0.08;
         public double OrgDamageMultiplier = 1.5;
         public int AiThinkIntervalDays = 7;
-        /// <summary>The AI never starts a war whose attacking side (itself + the allies that would join) is bigger than this: no dog-piling on one country.</summary>
-        public int AiMaxWarSide = 3;
+        // ---- AI war evaluation (WarEvaluation.cs): every condition must hold, relations only modify the power ratio
+        public int AiWarMinDivisions = 4;               // ready divisions near the target border
+        public double AiWarReadyFraction = 0.8;         // ready = strength and organization at least this share of the maximum, in supply
+        public int AiWarBorderRadius = 4;               // "near the border" = within this many tile steps of an own tile touching the target
+        public double AiWarPowerRatio = 1.5;            // own side power / target side power
+        public double AiIndustryPower = 0.5;            // army-power points per 1.0 of daily construction + military production
+        public double AiRelationWeight = 0.004;         // power-ratio modifier per relation point (hated target = stronger case); negative relations only help
+        public double AiRelationModMax = 0.25;          // cap of that modifier (+-)
+        public double AiGoalDevWeight = 40;             // goal region value per development level
+        public double AiGoalCityBonus = 60;             // ... for a big city
+        public double AiGoalResourceWeight = 15;        // ... per resource tile
+        public double AiGoalPopWeight = 0.4;            // ... per 1000 inhabitants
+        public double AiGoalMinValue = 350;             // a region counts as a war goal from this value
+        public int AiGoalMaxRegions = 3;                // goals recorded with the war
+        public int AiWarReserveDays = 60;               // money and manpower must cover this many days of upkeep
+        public double AiWarManpowerUpkeepPerDay = 0.01; // manpower upkeep per division per day, as a share of its manpower cost (replacements)
+        public int AiOtherBorderCover = 1;              // divisions that must stay near every other non-allied neighbour border
+        public int AiWarCooldownDays = 365;             // between two wars declared by the same AI country
+        // coalitions: allies that border an enemy join at once, the others after AllyJoinDelayDays and only if their side is losing (defenders: also because the partner was attacked)
+        public int AllyJoinDelayDays = 30;
+        // dynamic cap of the attacking side (members bordering the target): base, +1 per RatioStep of power ratio above RatioStart, at most Max
+        public int AiWarSideBase = 3;
+        public double AiWarSideRatioStart = 2.0;
+        public double AiWarSideRatioStep = 0.5;
+        public int AiWarSideMax = 6;
         public double StartingStability = 0.6;
 
         // ---- divisions

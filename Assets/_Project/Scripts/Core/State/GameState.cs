@@ -11,8 +11,8 @@ namespace GS.Core
 
     public sealed class GameState
     {
-        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 5;
+        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown). SaveSystem rejects other versions with a clear error.</summary>
+        public const int CurrentVersion = 6;
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -175,6 +175,8 @@ namespace GS.Core
         public bool Alive = true;
         public bool Minor;
         public bool CannotDeclareWar;
+        /// <summary>Tick of the last war this country declared (-1 = never). The AI waits Rules.AiWarCooldownDays between its own offensive wars.</summary>
+        public long LastWarDeclaredTick = -1;
         public int CapitalRegion = -1;
         public int Era;
 
@@ -255,6 +257,13 @@ namespace GS.Core
         public List<int> Attackers = new List<int>();
         public List<int> Defenders = new List<int>();
         public GameDate Started;
+        public long StartTick;
+        /// <summary>Who declared the war and who was attacked (-1 = scenario war). Attackers[0]/Defenders[0] can change after a separate peace, these do not.</summary>
+        public int Declarer = -1, Target = -1;
+        /// <summary>Region indexes of the target (and its allies) the declarer wanted: the war goal recorded by the AI war evaluation. Empty for a human war.</summary>
+        public List<int> Goals = new List<int>();
+        /// <summary>Allies that did not join at once (they do not border any enemy). They join after Rules.AllyJoinDelayDays if their side is losing or, for the defenders, because their partner was attacked (see WarCoalitions).</summary>
+        public List<int> PendingAttackers = new List<int>(), PendingDefenders = new List<int>();
     }
 
     public sealed class BattleState

@@ -34,7 +34,7 @@ public static class RetreatTests
         int tpl = st.Countries[a].Templates[0].Id;
         Check(rl.RetreatOrgThreshold > 0 && rl.RetreatCutoffDays > 0 && rl.RetreatSiegeDays > 0 && rl.RetreatMaxSteps == 2 * rl.EnclaveRetreatSteps && rl.RetreatCooldownDays > 0,
             "rules loaded: threshold " + rl.RetreatOrgThreshold + ", cutoff " + rl.RetreatCutoffDays + " d, siege " + rl.RetreatSiegeDays + " d, max steps " + rl.RetreatMaxSteps + " (2 x enclaveRetreatSteps), cooldown " + rl.RetreatCooldownDays + " d");
-        Check(GameState.CurrentVersion == 5, "save version is 5");
+        Check(GameState.CurrentVersion >= 5, "save version is at least 5 (retreat fields)");
 
         // ---- 1. org below the threshold, standing three tiles inside enemy land: walks home through two hostile tiles without capturing them
         var u1 = sim.SpawnUnit(a, tpl, L.T3); u1.Organization = 0;

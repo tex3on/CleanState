@@ -7,6 +7,7 @@
     <UseAppHost>false</UseAppHost>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
+    <DefineConstants>HAS_WAR_EVAL</DefineConstants>
     <NoWarn>CS1591;CS0168;CS0219;CS0414;CS0649;CS0169</NoWarn>
   </PropertyGroup>
   <ItemGroup>
