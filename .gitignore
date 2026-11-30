@@ -22,3 +22,6 @@ Tools/headless/obj/
 
 # autotest output (screenshots, logs, reports)
 Tools/autotest/out/
+
+# Claude Code machine-local settings
+.claude/settings.local.json
