@@ -69,6 +69,7 @@ namespace GS.Core
             systems.Add(new SiegeSystem());
             systems.Add(new EnclaveSystem());         // after combat and siege: tiles have changed hands for today
             systems.Add(new RetreatSystem());         // after the enclave rule (it decides small cut-off groups first), before the front system and the AI (they skip retreating divisions)
+            systems.Add(new WarScoreSystem());        // occupied tiles earn score for the occupier every day; kills and losses are booked when they happen (LoseUnit)
             systems.Add(new DiplomacySystem());
             systems.Add(new FrontSystem());
             systems.Add(new AISystem());
@@ -149,6 +150,14 @@ namespace GS.Core
             State.Relations[k] = v < -100 ? -100 : (v > 100 ? 100 : v);
         }
 
+        /// <summary>True while the AI of `a` and `b` may not start a war against each other (set by every peace).</summary>
+        public bool Truce(int a, int b) { long until; return State.Truces.TryGetValue(GameState.PairKey(a, b), out until) && State.Tick < until; }
+        public void SetTruce(int a, int b)
+        {
+            long days = Db.Rules.WarTruceDays; if (days <= 0 || a == b) return;
+            State.Truces[GameState.PairKey(a, b)] = State.Tick + days;
+        }
+
         public bool Allied(int a, int b)
         {
             foreach (var al in State.Alliances) if (al.Contains(a) && al.Contains(b)) return true;
@@ -169,6 +178,7 @@ namespace GS.Core
         {
             if (State.Tiles[tile].Controller == country) return;
             State.Tiles[tile].Controller = country;
+            State.Tiles[tile].ControlSince = (int)State.Tick;
             Cache.InvalidateNetwork();
             Cache.FrontsDirty = true;   // war borders moved
             Emit(SimEventType.TileControllerChanged, country, tile, null);
@@ -219,6 +229,14 @@ namespace GS.Core
             foreach (var e in sp.Effects) Effects.Revert(c, e);
         }
 
+        /// <summary>A division is lost in the war (destroyed in battle, starved, surrendered, encircled): removes it and books the war score (WarScore.OnLoss). `killer` = the country that destroyed it, -1 = no enemy (attrition).</summary>
+        public void LoseUnit(UnitState u, int killer)
+        {
+            WarScore.OnLoss(this, u.Owner, killer);
+            DestroyUnit(u);
+        }
+
+        /// <summary>Removes a division without any war consequence (disbanding after a defeat).</summary>
         public void DestroyUnit(UnitState u)
         {
             Cache.RemoveUnit(u);

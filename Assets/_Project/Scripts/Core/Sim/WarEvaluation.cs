@@ -14,7 +14,7 @@ namespace GS.Core
     {
         public int Attacker, Target;
         public bool Ok;
-        /// <summary>Key of the first failed condition (null when Ok): not_declarable, cooldown, at_war, no_ready_army, other_borders, income, reserves, power, no_goal, side_cap.</summary>
+        /// <summary>Key of the first failed condition (null when Ok): not_declarable, cooldown, truce (a peace with the target is recent), at_war, no_ready_army, other_borders, income, reserves, power, no_goal, side_cap.</summary>
         public string Fail;
         /// <summary>Not Ok only because of the army layout (no_ready_army / other_border_uncovered) and possibly the money / manpower reserve: the target the concentration plan (WarPlan) can work towards (it also saves for the reserve).</summary>
         public bool PlanCandidate;
@@ -259,6 +259,7 @@ namespace GS.Core
             string fail = null;
             if (legal != null) fail = "not_declarable:" + legal;
             else if (sinceLast < rules.AiWarCooldownDays) fail = "cooldown";
+            else if (sim.Truce(a, target)) fail = "truce";
             else if (offensive) fail = "offensive_war_running";
             else if (defensive) fail = "at_war";
             else if (readyNear < rules.AiWarMinDivisions) fail = "no_ready_army";
@@ -274,6 +275,7 @@ namespace GS.Core
             string otherFail = null;
             if (legal != null) otherFail = legal;
             else if (sinceLast < rules.AiWarCooldownDays) otherFail = "cooldown";
+            else if (sim.Truce(a, target)) otherFail = "truce";
             else if (offensive || defensive) otherFail = "at_war";
             else if (c.MoneyRate <= 0) otherFail = "income";
             else if (ev.EffectiveRatio < needRatio) otherFail = "power";

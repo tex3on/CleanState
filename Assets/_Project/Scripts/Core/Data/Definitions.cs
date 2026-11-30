@@ -293,6 +293,37 @@ namespace GS.Core
         public int AiPlanMaxDays = 365;                 // a plan that did not end in a war after this many days is dropped ...
         public int AiPlanCooldownDays = 180;            // ... and the country plans nothing for this long
         public int AiPlanWalkSteps = 60;                // longest walk (tile steps) of a concentrating division
+        // ---- war score, peace deals, capitulation (WarScore.cs, PeaceDeal.cs); all weights in score points, rates per day
+        public int WarScoreOccupyDays = 30;             // an occupied enemy tile counts for the score after being held this long
+        public double WarScoreTileRate = 0.05;          // points per occupied tile per day ...
+        public double WarScoreDevWeight = 0.5;          // ... x (1 + this x development of its region)
+        public double WarScoreCityMult = 5;             // ... x this for a region city tile
+        public double WarScoreCapitalMult = 10;         // ... x this for the enemy capital city tile (instead of the city multiplier)
+        public double WarScoreKill = 4;                 // points for destroying an enemy division in battle
+        public double WarScoreLoss = 2;                 // points a side loses for each of its own destroyed divisions
+        public double WarCostBase = 30;                 // region price in score points: base + development x PerDev + millions of people x PerMillionPop + big city + capital
+        public double WarCostPerDev = 15;
+        public double WarCostPerMillionPop = 20;
+        public double WarCostBigCity = 60;
+        public double WarCostCapital = 150;
+        public double WarCostCityTileWeight = 5;        // the city tile counts this many tiles when the occupied share of a region is measured
+        public double WarCostNotOccupiedMult = 2.0;     // price x this when the winner side holds nothing of the region ...
+        public double WarCostOccupiedMult = 0.6;        // ... x this when it holds all of it (linear in between)
+        public int WarCapitulationDays = 60;            // the capital city tile held by the enemy for this long ...
+        public double WarCapitulationShare = 0.5;       // ... and more than this share of the country's tiles held by enemies at war: the country is defeated
+        public int WarTruceDays = 1095;                 // after any peace the AI of those two countries does not declare war on each other for this long
+        public int WarAnnexUnrestDays = 180;            // a newly annexed region is restless this long
+        public double WarAnnexOutputPenalty = 0.25;     // its money, production and science are cut by this share meanwhile
+        public double WarAnnexStabilityPenalty = 0.01;  // the annexing country's stability target drops by this per restless region ...
+        public double WarAnnexStabilityMax = 0.05;      // ... at most this much
+        // AI peace: the winner demands its war goals up to its score, the loser accepts when exhausted or when it would otherwise lose more
+        public int AiPeaceMinDays = 60;                 // no deal in the first days of a war
+        public int AiExhaustionDays = 730;              // exhaustion from time: days / this
+        public double AiExhaustionOccupied = 2.0;       // ... plus this x the share of the side's own tiles held by enemies
+        public double AiExhaustionScore = 300;          // ... plus the score deficit / this
+        public int AiDealMaxRegions = 1;                // regions an AI winner asks for in one deal (no land rush)
+        public double AiAcceptExhaustion = 0.5;         // a loser accepts a deal at this exhaustion
+        public double AiWhitePeaceExhaustion = 1.0;     // an AI at this exhaustion accepts / offers white peace
         public double StartingStability = 0.6;
 
         // ---- divisions

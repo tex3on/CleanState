@@ -252,6 +252,10 @@ namespace GS.Core
             check(rl.AiWarMinDivisions >= 1 && rl.AiWarPowerRatio > 0 && rl.AiWarReadyFraction > 0 && rl.AiWarReadyFraction <= 1 && rl.AiWarBorderRadius >= 1, "rules: AI war readiness rules invalid");
             check(rl.AiGoalMaxRegions >= 1 && rl.AiGoalMinValue >= 0 && rl.AiWarReserveDays >= 0 && rl.AiOtherBorderCover >= 0 && rl.AiWarCooldownDays >= 0 && rl.AllyJoinDelayDays >= 0, "rules: AI war goal and cooldown rules invalid");
             check(rl.AiWarSideBase >= 1 && rl.AiWarSideMax >= rl.AiWarSideBase && rl.AiWarSideRatioStep > 0, "rules: AI war side cap invalid");
+            check(rl.WarScoreOccupyDays >= 0 && rl.WarScoreTileRate >= 0 && rl.WarScoreKill >= 0 && rl.WarScoreLoss >= 0 && rl.WarScoreCityMult >= 1 && rl.WarScoreCapitalMult >= 1, "rules: war score rates invalid");
+            check(rl.WarCostBase >= 0 && rl.WarCostPerDev >= 0 && rl.WarCostPerMillionPop >= 0 && rl.WarCostNotOccupiedMult >= rl.WarCostOccupiedMult && rl.WarCostOccupiedMult > 0 && rl.WarCostCityTileWeight >= 1, "rules: war cost invalid");
+            check(rl.WarCapitulationDays >= 0 && rl.WarCapitulationShare >= 0 && rl.WarCapitulationShare < 1 && rl.WarTruceDays >= 0 && rl.WarAnnexUnrestDays >= 0 && rl.WarAnnexOutputPenalty >= 0 && rl.WarAnnexOutputPenalty < 1, "rules: capitulation, truce or annexation numbers invalid");
+            check(rl.AiPeaceMinDays >= 0 && rl.AiDealMaxRegions >= 1 && rl.AiExhaustionDays >= 1 && rl.AiExhaustionScore > 0 && rl.AiAcceptExhaustion >= 0 && rl.AiWhitePeaceExhaustion >= 0, "rules: AI peace numbers invalid");
             check(rl.AiPlanGarrison >= 0 && rl.AiPlanMovesPerThink >= 1 && rl.AiPlanMaxDays >= 1 && rl.AiPlanCooldownDays >= 0 && rl.AiPlanWalkSteps >= 1, "rules: AI concentration plan rules invalid");
             check(rl.FrontMaxSalientDepth >= 1 && rl.FrontFlankRadius >= 1, "rules: frontMaxSalientDepth and frontFlankRadius must be >= 1");
             check(rl.EnclaveMaxTiles >= 1 && rl.EnclaveCollapseDays >= 1 && rl.EnclaveSurrenderDays >= 1 && rl.EnclaveRetreatSteps >= 0, "rules: enclave limits invalid");

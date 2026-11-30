@@ -251,6 +251,8 @@ namespace GS.Core
             {
                 bool att = w.Attackers.Contains(c.Index), def = w.Defenders.Contains(c.Index);
                 if (!att && !def) continue;
+                // the winning attacker asks for its war goal when its score pays for it and the loser would accept (PeaceDeal)
+                if (att && PeaceDeal.AiTryDeal(sim, c, w)) continue;
                 var enemies = att ? w.Defenders : w.Attackers;
                 foreach (int e in enemies.ToArray())
                     if (WouldAcceptPeace(sim, c.Index, e) && (!s.Countries[e].IsAI || WouldAcceptPeace(sim, e, c.Index)))
@@ -293,6 +295,8 @@ namespace GS.Core
             int days = DaysBetween(war.Started, sim.State.Date);
             long held = DiplomacySystem.HeldShare(sim, country);
             long enemyHeld = DiplomacySystem.HeldShare(sim, enemy);
+            // war exhaustion (time, own land lost, score deficit) of the whole side
+            if (PeaceDeal.Exhaustion(sim, war, war.Attackers.Contains(country)) >= Fx.FromDouble(sim.Db.Rules.AiWhitePeaceExhaustion)) return true;
             if (held < 700 && held < enemyHeld) return true;          // losing badly
             if (days > 365 && held >= enemyHeld - 100) return true;   // stalemate after a year
             if (sim.State.Countries[country].Stability < 200) return true;

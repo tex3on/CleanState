@@ -25,7 +25,9 @@ namespace GS.Core
                     own++;
                     if (r.Controller == c.Index) held++;
                 }
-                if (own > 0 && held == 0) Capitulate(sim, c);
+                if (own > 0 && held == 0) { Capitulate(sim, c, -1); continue; }
+                int occupier = CapitalOccupier(sim, c);
+                if (occupier >= 0) Capitulate(sim, c, occupier);
             }
 
             // end wars where one side has nobody left
@@ -41,14 +43,38 @@ namespace GS.Core
             }
         }
 
-        public static void Capitulate(Simulation sim, CountryState c)
+        /// <summary>
+        /// A country whose capital city tile an enemy at war with it has held for WarCapitulationDays, while enemies at war with it hold more than WarCapitulationShare
+        /// of its tiles, is defeated. Returns the occupier of the capital (the country that takes what it still holds) or -1.
+        /// </summary>
+        public static int CapitalOccupier(Simulation sim, CountryState c)
+        {
+            var s = sim.State; var rules = sim.Db.Rules;
+            if (c.CapitalRegion < 0) return -1;
+            int tile = s.Regions[c.CapitalRegion].CityTile; if (tile < 0) return -1;
+            int ctrl = s.Tiles[tile].Controller;
+            if (ctrl < 0 || ctrl == c.Index || !sim.AtWar(c.Index, ctrl)) return -1;
+            if (s.Tick - s.Tiles[tile].ControlSince < rules.WarCapitulationDays) return -1;
+            int total = 0, held = 0;
+            for (int t = 0; t < s.Tiles.Length; t++)
+            {
+                if (s.Tiles[t].Owner != c.Index) continue;
+                total++;
+                int k = s.Tiles[t].Controller;
+                if (k >= 0 && k != c.Index && sim.AtWar(c.Index, k)) held++;
+            }
+            return total > 0 && (long)held * Fx.One > (long)total * Fx.FromDouble(rules.WarCapitulationShare) ? ctrl : -1;
+        }
+
+        /// <summary>Defeat: every region goes to the country that holds its city (or to `fallback`, the occupier of the capital, when nobody does), the army is disbanded, the country is dead.</summary>
+        public static void Capitulate(Simulation sim, CountryState c, int fallback)
         {
             var s = sim.State;
             for (int ri = 0; ri < s.Regions.Count; ri++)
             {
                 var r = s.Regions[ri];
                 if (r.Owner != c.Index) continue;
-                int newOwner = r.Controller >= 0 && r.Controller != c.Index ? r.Controller : -1;
+                int newOwner = r.Controller >= 0 && r.Controller != c.Index ? r.Controller : fallback;
                 TransferRegion(sim, ri, newOwner);
             }
             for (int i = s.Units.Count - 1; i >= 0; i--) if (s.Units[i].Owner == c.Index) sim.DestroyUnit(s.Units[i]);
@@ -58,10 +84,16 @@ namespace GS.Core
             sim.Emit(SimEventType.CountryDefeated, c.Index, -1, c.Tag);
         }
 
+        /// <summary>
+        /// A region changes owner as a whole: owner and controller of every tile, the city; buildings and people stay with the land. The old owner loses its queued
+        /// buildings and recruits there and its supply points on the tiles (a new capital is chosen if it was the capital); the siege is over; the new owner gets
+        /// WarAnnexUnrestDays of unrest. Fronts, supply networks and the map refresh (dirty flags + RegionOwnerChanged).
+        /// </summary>
         public static void TransferRegion(Simulation sim, int regionIndex, int newOwner)
         {
             var s = sim.State;
             var r = s.Regions[regionIndex];
+            int old = r.Owner;
             r.Owner = newOwner;
             foreach (int t in r.Tiles)
             {
@@ -69,7 +101,34 @@ namespace GS.Core
                 sim.SetController(t, newOwner);
             }
             r.Controller = newOwner;
+            r.SiegeProgress = 0; r.SiegeBy = -1;
+            for (int i = s.SupplyPoints.Count - 1; i >= 0; i--)
+            {
+                var sp = s.SupplyPoints[i];
+                if (s.Tiles[sp.Tile].Region == regionIndex && sp.Owner != newOwner) sim.RemoveSupplyPoint(sp, "annexed");
+            }
+            if (old >= 0 && old != newOwner)
+            {
+                var oc = s.Countries[old];
+                oc.Construction.RemoveAll(item => item.Region == regionIndex);
+                oc.Recruitment.RemoveAll(item => item.Region == regionIndex);
+                if (oc.CapitalRegion == regionIndex) oc.CapitalRegion = BestCapital(sim, old);
+                if (newOwner >= 0) r.UnrestDays = sim.Db.Rules.WarAnnexUnrestDays;
+            }
+            sim.Cache.FrontsDirty = true; sim.Cache.InvalidateNetwork();
             sim.Emit(SimEventType.RegionOwnerChanged, newOwner, regionIndex, r.Id);
+        }
+
+        /// <summary>The most populous region a country still owns (ties: lowest index), -1 when it owns none.</summary>
+        public static int BestCapital(Simulation sim, int country)
+        {
+            int best = -1; long pop = -1;
+            for (int ri = 0; ri < sim.State.Regions.Count; ri++)
+            {
+                var r = sim.State.Regions[ri];
+                if (r.Owner == country && r.Population > pop) { pop = r.Population; best = ri; }
+            }
+            return best;
         }
 
         /// <summary>White peace between two countries: occupied hexes go back to their owners.</summary>
@@ -113,6 +172,7 @@ namespace GS.Core
                 }
             }
             sim.AddRelation(a, b, 20);
+            sim.SetTruce(a, b);
             sim.Emit(SimEventType.PeaceMade, a, b, "white_peace");
         }
 

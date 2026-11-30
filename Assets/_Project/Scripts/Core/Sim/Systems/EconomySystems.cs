@@ -52,6 +52,14 @@ namespace GS.Core
                 tMoney += Fx.FromDouble(rules.DevMoneyPerLevel) * r.Development;
                 tProd += Fx.FromDouble(rules.DevProductionPerLevel) * r.Development;
 
+                // A newly annexed region is restless for a while: its tile output is cut (peace deal / capitulation, see DiplomacySystem.TransferRegion).
+                if (r.UnrestDays > 0)
+                {
+                    long keep = Fx.One - Fx.FromDouble(rules.WarAnnexOutputPenalty);
+                    tProd = Fx.Mul(tProd, keep); tMoney = Fx.Mul(tMoney, keep); tSci = Fx.Mul(tSci, keep);
+                    r.UnrestDays--;
+                }
+
                 // Buildings (occupied regions keep buildings but they work for the occupier at half output).
                 long bCons = 0, bMil = 0, bMan = 0, bPP = 0;
                 foreach (var kv in r.Buildings)
@@ -100,11 +108,12 @@ namespace GS.Core
                 }
 
                 // Stability drifts slowly toward 50 % + modifiers; war weariness while at war; bankruptcy hurts.
-                long devSum = 0; int regionCount = 0;
-                foreach (var r in s.Regions) if (r.Owner == i) { devSum += r.Development; regionCount++; }
+                long devSum = 0; int regionCount = 0, restless = 0;
+                foreach (var r in s.Regions) if (r.Owner == i) { devSum += r.Development; regionCount++; if (r.UnrestDays > 0) restless++; }
                 long devStability = regionCount == 0 ? 0 : devSum * Fx.FromDouble(rules.DevStabilityPerLevel) / regionCount;   // per average level
                 long target = 500 + c.Mod(Modifiers.StabilityDaily) * 30 + devStability;
                 if (sim.IsAtAnyWar(i)) target -= 100;
+                if (restless > 0) target -= Fx.Clamp(restless * Fx.FromDouble(rules.WarAnnexStabilityPenalty), 0, Fx.FromDouble(rules.WarAnnexStabilityMax));   // newly annexed regions
                 if (c.Money < 0) target -= 200;
                 if (c.Stability < target) c.Stability += 1; else if (c.Stability > target) c.Stability -= 1;
                 c.Stability = Fx.Clamp(c.Stability, 0, Fx.One);

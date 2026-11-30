@@ -64,7 +64,11 @@ public static class BalanceReport
         public int Cascades, Declared, Joined; public double AvgSidesAttackers;
         public List<string> Flags = new List<string>();
         public int PlayerLikeEnemiesMax;
-        public int PlansStarted, PlanDays, PlanWarsFromPlan; public long StuckPeaceDays;   // concentration plan: plans started, country-days with a plan, wars declared by a country that had a plan the day before
+        public int PlansStarted, PlanDays, PlanWarsFromPlan; public long StuckPeaceDays;
+        public int Deals, WhitePeaces, Capitulations;                 // how wars ended (PeaceMade "deal" / "white_peace", CountryDefeated)
+        public List<string> RegionMoves = new List<string>();         // "d123 TNR -> VAL tnr_05 (deal|capitulation)"
+        public List<string> DealLines = new List<string>();           // the debug line of every deal: war id, scores
+        public Dictionary<string, int> GainsPerCountryYear = new Dictionary<string, int>();   // "TAG:year" -> regions gained   // concentration plan: plans started, country-days with a plan, wars declared by a country that had a plan the day before
     }
 
     sealed class ProbeResult { public string Tag; public int Day1War = -1; public string Attacker = "-"; public int MaxEnemies90, MaxEnemies365, WarsAgainst365; public int DefeatedDay = -1; public string FirstReason = "-"; }
@@ -119,6 +123,7 @@ public static class BalanceReport
         var unitTile = new Dictionary<int, int>(); var unitSince = new Dictionary<int, int>(); var unitStuck = new HashSet<int>();
         int warsY = 0, tilesY = 0, regionsY = 0; var sw = Stopwatch.StartNew();
         int sidesSum = 0;
+        var prevOwner = new int[st.Regions.Count]; for (int i = 0; i < prevOwner.Length; i++) prevOwner[i] = st.Regions[i].Owner;
         var planBefore = new int[st.Countries.Count]; for (int i = 0; i < planBefore.Length; i++) planBefore[i] = -1;
         int days = years * 365;
         int regionWorth = Math.Max(1, st.Tiles.Length / Math.Max(1, st.Regions.Count));   // average tiles per region = "a region-worth"
@@ -157,7 +162,19 @@ public static class BalanceReport
                         if (war != null) { sidesSum += war.Attackers.Count; if (war.Attackers.Count + war.Defenders.Count > 2) r.Cascades++; }
                         break;
                     case SimEventType.TileControllerChanged: tilesY++; break;
-                    case SimEventType.RegionOwnerChanged: regionsY++; break;
+                    case SimEventType.RegionOwnerChanged:
+                        regionsY++;
+                        {
+                            int from = prevOwner[ev.Other], to = ev.Country;
+                            bool byDeal = sim.Events.Any(x => x.Type == SimEventType.PeaceMade && x.Text == "deal");
+                            r.RegionMoves.Add("d" + (d + 1) + " " + (from >= 0 ? st.Countries[from].Tag : "-") + " -> " + (to >= 0 ? st.Countries[to].Tag : "-") + " " + ev.Text + (byDeal ? " (deal)" : " (capitulation)"));
+                            if (to >= 0) { string gk = st.Countries[to].Tag + ":" + (d / 365 + 1); int gv; r.GainsPerCountryYear.TryGetValue(gk, out gv); r.GainsPerCountryYear[gk] = gv + 1; }
+                        }
+                        break;
+                    case SimEventType.PeaceMade:
+                        if (ev.Text == "deal") { r.Deals++; var dl = sim.DebugLog.LastOrDefault(l => l.Contains(" ends (deal)")); if (dl != null) r.DealLines.Add(dl); }
+                        else if (ev.Text == "white_peace") r.WhitePeaces++;
+                        break;
                     case SimEventType.UnitDestroyed:
                         if (disbandedNow.Contains(ev.Country)) r.A[ev.Country].Disbanded++;
                         else
@@ -168,6 +185,7 @@ public static class BalanceReport
                         break;
                     case SimEventType.SupplyPointBuilt: r.A[ev.Country].SpBuilt++; break;
                     case SimEventType.CountryDefeated:
+                        r.Capitulations++;
                         r.A[ev.Country].FirstDefeatDay = d + 1;
                         foreach (var wt in r.Wars) if (wt.EndDay < 0) { if (wt.Target == ev.Country) wt.TargetDefeated = true; if (wt.Declarer == ev.Country) wt.DeclarerDefeated = true; }
                         r.Defeated.Add(st.Date + " (day " + (d + 1) + ") " + st.Countries[ev.Country].Tag);
@@ -175,6 +193,7 @@ public static class BalanceReport
                 }
             }
 
+            for (int i = 0; i < prevOwner.Length; i++) prevOwner[i] = st.Regions[i].Owner;
             TrackWars(st, r, d, regionWorth);
 #if HAS_WAR_EVAL
             if (d % 30 == 15) TallyEvaluations(sim, r);
@@ -467,6 +486,43 @@ public static class BalanceReport
         sb.AppendLine();
     }
 
+    // ---- conquests: how wars end, regions that changed owner, land rush
+    static void RenderConquests(StringBuilder sb, List<SeedResult> results, int years)
+    {
+        sb.AppendLine("## Conquests: war score, peace deals, regions that changed owner");
+        sb.AppendLine();
+        sb.AppendLine("A region change = a `RegionOwnerChanged` event (peace deal or capitulation). Target for an all-AI world: 0.2 - 1 region changes per game year. 'Deal' = peace deal with regions, 'white' = bilateral white peace. 'Biggest gain' = most regions one country gained in one game year (land rush if high).");
+        sb.AppendLine();
+        sb.AppendLine("| seed | wars | deals | white peaces | capitulations | regions changed | per year | countries that gained | biggest gain (one country, one year) |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+        int tw = 0, td = 0, tp = 0, tc = 0, tr = 0; var gainers = new SortedSet<string>(StringComparer.Ordinal); int big = 0;
+        foreach (var r in results)
+        {
+            var g = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var m in r.RegionMoves) { int k = m.IndexOf("-> "); g.Add(m.Substring(k + 3, 3)); }
+            foreach (var t in g) gainers.Add(t);
+            int bg = r.GainsPerCountryYear.Count == 0 ? 0 : r.GainsPerCountryYear.Values.Max(); if (bg > big) big = bg;
+            tw += r.Wars.Count; td += r.Deals; tp += r.WhitePeaces; tc += r.Capitulations; tr += r.RegionMoves.Count;
+            sb.AppendLine("| " + r.Seed + " | " + r.Wars.Count + " | " + r.Deals + " | " + r.WhitePeaces + " | " + r.Capitulations + " | " + r.RegionMoves.Count + " | " + ((double)r.RegionMoves.Count / years).ToString("0.00") + " | " + g.Count + " (" + string.Join(",", g) + ") | " + bg + " |");
+        }
+        sb.AppendLine("| **all** | " + tw + " | " + td + " | " + tp + " | " + tc + " | **" + tr + "** | **" + (results.Count == 0 ? "-" : ((double)tr / (results.Count * years)).ToString("0.00")) + "** | " + gainers.Count + " (" + string.Join(",", gainers) + ") | " + big + " |");
+        sb.AppendLine();
+        sb.AppendLine("Every region change (seed: day, old owner -> new owner, region, how):");
+        sb.AppendLine();
+        sb.AppendLine("```");
+        foreach (var r in results) foreach (var m in r.RegionMoves) sb.AppendLine("s" + r.Seed + " " + m);
+        if (tr == 0) sb.AppendLine("(none)");
+        sb.AppendLine("```");
+        sb.AppendLine();
+        sb.AppendLine("Every deal (war, final scores attacker:defender):");
+        sb.AppendLine();
+        sb.AppendLine("```");
+        foreach (var r in results) foreach (var l in r.DealLines) sb.AppendLine("s" + r.Seed + " " + l);
+        if (td == 0) sb.AppendLine("(none)");
+        sb.AppendLine("```");
+        sb.AppendLine();
+    }
+
     static long Median(List<long> v) { if (v.Count == 0) return 0; var s = v.OrderBy(x => x).ToList(); return s[s.Count / 2]; }
 
     static string Render(Database db, ScenarioDef sc, List<SeedResult> results, List<List<ProbeResult>> probes, int years, int probeDays, ulong baseSeed)
@@ -504,6 +560,7 @@ public static class BalanceReport
 
         RenderWars(sb, results, years);
         RenderAttackers(sb, results, years);
+        RenderConquests(sb, results, years);
 
         foreach (var r in results)
         {

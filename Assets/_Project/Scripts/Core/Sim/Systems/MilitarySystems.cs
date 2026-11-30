@@ -31,7 +31,7 @@ namespace GS.Core
                     long keep = Fx.One - cm.SupplyEfficiency;   // logistician: less attrition out of supply
                     u.Organization -= Fx.Mul(orgLoss, keep); if (u.Organization < 0) u.Organization = 0;
                     u.Strength -= Fx.Mul(strLoss, keep);
-                    if (u.Strength <= 0) { sim.DestroyUnit(u); continue; }
+                    if (u.Strength <= 0) { sim.LoseUnit(u, -1); continue; }
                 }
                 else if (!fighting && u.Path.Count == 0)
                 {
@@ -274,13 +274,13 @@ namespace GS.Core
                 for (int i = defenders.Count - 1; i >= 0; i--)
                 {
                     var d = defenders[i];
-                    if (d.Strength <= 0) sim.DestroyUnit(d);
+                    if (d.Strength <= 0) sim.LoseUnit(d, b.AttackerOwner);
                     else if (d.Organization <= 0) Retreat(sim, d, b.AttackerOwner);
                 }
                 for (int i = attackers.Count - 1; i >= 0; i--)
                 {
                     var a = attackers[i];
-                    if (a.Strength <= 0) { b.Attackers.Remove(a.Id); sim.DestroyUnit(a); }
+                    if (a.Strength <= 0) { b.Attackers.Remove(a.Id); sim.LoseUnit(a, b.DefenderOwner); }
                     else if (a.Organization <= 0) { b.Attackers.Remove(a.Id); a.BattleId = 0; a.Path.Clear(); }
                 }
             }
@@ -375,7 +375,7 @@ namespace GS.Core
                 if (ctrl != u.Owner && !sim.Allied(ctrl, u.Owner)) continue;
                 best = nb; break;
             }
-            if (best < 0) { sim.DestroyUnit(u); return; } // encircled
+            if (best < 0) { sim.LoseUnit(u, enemy); return; } // encircled
             u.Path.Clear();
             sim.Cache.MoveUnit(u, best);
             sim.Emit(SimEventType.UnitMoved, u.Owner, u.Id, "retreat");

@@ -11,8 +11,8 @@ namespace GS.Core
 
     public sealed class GameState
     {
-        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 7;
+        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest). SaveSystem rejects other versions with a clear error.</summary>
+        public const int CurrentVersion = 8;
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -42,6 +42,8 @@ namespace GS.Core
         /// <summary>Key "a|b" with a &lt; b (country indexes) -> relation -100..100.</summary>
         public Dictionary<string, int> Relations = new Dictionary<string, int>();
         public List<List<int>> Alliances = new List<List<int>>();
+        /// <summary>Key "a|b" (PairKey) -> tick until which the two countries do not start a war against each other on the AI's decision (set by every peace, see Simulation.SetTruce). Lookups only, never iterated for decisions.</summary>
+        public Dictionary<string, long> Truces = new Dictionary<string, long>();
         public int NextUnitId = 1, NextWarId = 1, NextBattleId = 1;
         public int PlayerCountry = -1;
 
@@ -55,6 +57,7 @@ namespace GS.Core
         public int Resource;    // index into Database.Resources, -1 = none
         public int Owner;       // country index (= region owner), -1 = none
         public int Controller;  // country index that currently holds it (occupation), -1 = none
+        public int ControlSince; // tick at which Controller last changed (set by Simulation.SetController): war score counts an occupation from WarScoreOccupyDays on
     }
 
     public sealed class RegionState
@@ -70,6 +73,8 @@ namespace GS.Core
         public long SiegeProgress;
         public int SiegeBy = -1;
         public long Population;
+        /// <summary>Days left of the unrest of a newly annexed region (peace deal or capitulation): a small output and stability penalty, see Rules.WarAnnex*.</summary>
+        public int UnrestDays;
         public Dictionary<string, int> Buildings = new Dictionary<string, int>();
         public List<int> Tiles = new List<int>();
 
@@ -267,6 +272,8 @@ namespace GS.Core
         public List<int> Goals = new List<int>();
         /// <summary>Allies that did not join at once (they do not border any enemy). They join after Rules.AllyJoinDelayDays if their side is losing or, for the defenders, because their partner was attacked (see WarCoalitions).</summary>
         public List<int> PendingAttackers = new List<int>(), PendingDefenders = new List<int>();
+        /// <summary>War score (Fx) of each side: occupied enemy tiles (weighted), destroyed enemy divisions; own losses subtract. Never below 0. See WarScore.cs.</summary>
+        public long AttackerScore, DefenderScore;
     }
 
     public sealed class BattleState

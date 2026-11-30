@@ -119,7 +119,7 @@ namespace GS.Core
             if (!firstDay) u.CutOffDays++;
             u.Organization -= Fx.FromDouble(rules.EnclaveOrgLossPerDay); if (u.Organization < 0) u.Organization = 0;
             u.Strength -= Fx.FromDouble(rules.EnclaveStrengthLossPerDay);
-            if (u.Strength <= 0 || u.CutOffDays > rules.EnclaveSurrenderDays) sim.DestroyUnit(u);
+            if (u.Strength <= 0 || u.CutOffDays > rules.EnclaveSurrenderDays) sim.LoseUnit(u, -1);
         }
 
         /// <summary>

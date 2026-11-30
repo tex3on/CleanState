@@ -194,3 +194,32 @@ Reading (honest):
 * **P3 grew (division with an order stays on its tile > 30 days): about 1.4k -> 94k division-days over the 5 seeds**, TAR (23-30 divisions per seed, up to 1,440 days) and OPA. Only about 560 of them are in peace (so not the plan walking); the rest are war-time stuck divisions of the TAR -> LAT and OPA -> SAA wars, i.e. the known cause (organization-0 attackers, see "Retreat mode" above). It was invisible before because those wars did not happen. Not fixed.
 * **Wars are no longer all against TNR.** Targets now LAT (TAR), SAA (OPA), FOR (LAB), TNR (VAL, LAB). Every war is still a white peace after about a year and the same pair returns every year (25 of 41 wars repeat a pair, 2 within 400 days): the cooldown is 365 days and the wars last 388. Acting on the war goal at peace (part B) is the answer to that.
 * **Interpretations of mine (Daniil can overrule):** plan target = the best plan candidate by effective power ratio; the reserve of money and manpower is not a plan blocker (the AI saves for it); garrison per other border = 1; quietest border = the weakest neighbour; three divisions per weekly think; a plan is dropped after 365 days with a 180-day pause.
+
+---
+
+## War score, peace deals, truce (2026-11-30, session 12, part B)
+
+Rules: Bible 4.20 (`Core/Sim/WarScore.cs`, `PeaceDeal.cs`, `DiplomacySystem.cs`; `war*` and `aiPeace*`/`aiExhaustion*` keys in `rules.json` via `Tools/gen_data.py`). Same tool, same 5 seeds x 5 years. The report has a new section "Conquests: war score, peace deals, regions that changed owner". "Before" = part A (the commit "AI concentration plan"), "after" = this change.
+
+| | part A (before) | after |
+|---|---|---|
+| wars declared (5 seeds x 5 years) | 41 (1.64 per year) | 33 (1.32 per year) |
+| distinct attackers | 4 (VAL, TAR, OPA, LAB) | 4 (VAL, TAR, OPA, LAB) |
+| how the wars ended | all white peace (about 388 days) | 23 deals, 7 white peaces, 0 capitulations, 3 still running |
+| **regions that changed owner** | **0** | **23 in 25 game years = 0.92 per game year** (0.8-1.0 per seed) |
+| countries that gained a region | 0 | 5 (VAL, TAR, OPA, LAB, VER: VER as an ally that held the city) |
+| most regions one country gained in one year (land rush) | 0 | 1 |
+| median war length | 388 days | 210 days |
+| outcomes: attacker won / defender won / stalemate / running | 23 / 0 / 3 / 15 | 27 / 0 / 3 / 3 |
+| same declarer -> target again within 400 days / ever (inside the game) | 2 / 25 of 41 | 0 / 13 of 33 (the truce is 1095 days, so every repeat comes 1100+ days later) |
+| passive player attacked within 365 days (95 cases) | 22 | 24, median day 58 |
+| P1, P7 | 0, 0 | 0, 0 |
+| pathology flags in the all-AI runs | 21 | 10 (P3 stuck divisions: 94k -> 1.4k division-days over 5 seeds, wars are shorter) |
+
+Reading (honest):
+* **The region-change target (0.2 - 1 per game year) is met only after tuning, and the number depends on three of my choices.** First run with the numbers I wrote down first: 1.48 per year (TAR took 3 regions of LAT at once). `aiDealMaxRegions` 3 -> 1: 1.24. Score rate 0.05 -> 0.025 per tile per day: 2.12 (wars were longer, the capital rule fired and two defeated countries gave 40 regions at once). Capitulation after 120 days and above 60 % of the tiles instead of 60 days / 50 %: 0.92. If Daniil wants more conquest, those three numbers are the knobs.
+* **Four attackers, five gainers; the "5 distinct attackers" target is still not reached.** The truce frees LAB (it now attacks FOR in every seed, TNR is left to VAL) but the other countries still fail on the power ratio (SAN -> SAA 1.0, IST -> LAT 0.6, FOR -> OPA 0.7-1.4, needed 1.5). Five countries gained land. Changing `aiWarPowerRatio` is a design decision I did not take.
+* **TNR and LAT are still the victims** (they are the weak neighbours of the strong blocs); the second war on the same pair comes after the truce (about day 1340-1410), then each of them loses one more region. A longer truce would remove it inside 5 years.
+* **Wars end sooner:** the attacker asks for its goal once its score pays for it (typically after 90-240 days). Stalemates (3) are OPA/LAB wars against SAA/FOR where the score never reached the price and the exhaustion rule gave a white peace after about 390 days.
+* **Stuck divisions fell from 94k to 1.4k division-days** because the TAR/OPA wars no longer last a year (it is the same unfixed cause, see "Retreat mode" above).
+* **Not checked:** a human playing against these rules (the AI never imposes a deal on a human; a human winner dictates, the AI loser has no vote); wars with more than two members were only tested at the unit level (`PeaceDealTests` uses a two-country war; the "recipient = holder of the city" rule and the whole-war peace for coalitions are untested in a long game).
