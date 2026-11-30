@@ -145,7 +145,7 @@ namespace GS.Core
 
                 int besieger = -1, count = 0; long speed = 0;
                 foreach (var u in sim.Cache.UnitsAt(r.CityTile))
-                    if (sim.AtWar(u.Owner, holder)) { count++; if (besieger < 0) besieger = u.Owner; speed += sim.State.Countries[u.Owner].Mod(Modifiers.SiegeSpeed); }
+                    if (sim.AtWar(u.Owner, holder) && !u.Retreating) { count++; if (besieger < 0) besieger = u.Owner; speed += sim.State.Countries[u.Owner].Mod(Modifiers.SiegeSpeed); }
 
                 if (count == 0)
                 {

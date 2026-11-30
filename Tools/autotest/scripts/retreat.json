@@ -1,0 +1,41 @@
+{
+  "name": "retreat",
+  "timeout": 400,
+  "steps": [
+    { "op": "log", "text": "Retreat mode: a cut-off division with organization 0 deep in enemy land walks home through enemy tiles without capturing them" },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "click_tile", "tile": "LAB" },
+    { "op": "command", "type": "DeclareWar", "args": { "Target": "FOR" } },
+    { "op": "wait_days", "n": 3 },
+
+    { "op": "log", "text": "1. a division at organization 0 stands 3 tiles inside FOR (outside the supply network, selected)" },
+    { "op": "debug", "what": "spawn_deep", "country": "LAB", "enemy": "FOR", "depth": 3, "org": 0 },
+    { "op": "camera", "size": 12 },
+    { "op": "open_panel", "name": "army", "tab": "armies" },
+    { "op": "screenshot", "name": "01_cut_off_retreat_button" },
+    { "op": "open_panel", "name": "none" },
+    { "op": "camera", "size": 12 },
+    { "op": "screenshot", "name": "02_cut_off_on_map" },
+
+    { "op": "log", "text": "2. Retreat: the order is accepted, the division walks" },
+    { "op": "command", "type": "Retreat", "args": { "UnitIds": "selected" } },
+    { "op": "wait_days", "n": 2 },
+    { "op": "hover", "selected": true },
+    { "op": "screenshot", "name": "03_retreating_tooltip" },
+    { "op": "hover" },
+    { "op": "wait_days", "n": 30 },
+    { "op": "camera", "size": 12 },
+    { "op": "screenshot", "name": "04_back_home" },
+
+    { "op": "log", "text": "3. home again: nothing was captured, retreat not needed any more" },
+    { "op": "assert", "what": "selected_home" },
+    { "op": "assert", "what": "debug_tile_held_by", "country": "FOR" },
+    { "op": "command", "type": "Retreat", "args": { "UnitIds": "selected" }, "expect": "retreat_not_needed" },
+    { "op": "open_panel", "name": "army", "tab": "armies" },
+    { "op": "screenshot", "name": "05_home_retreat_disabled" },
+    { "op": "open_panel", "name": "none" },
+    { "op": "assert", "what": "no_command_errors" },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

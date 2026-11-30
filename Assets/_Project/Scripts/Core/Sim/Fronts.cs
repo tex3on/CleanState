@@ -288,7 +288,7 @@ namespace GS.Core
                 if (slots.Count == 0) continue;
 
                 var units = new List<UnitState>();
-                foreach (var u in s.Units) if (u.Owner == ci && !(u.Pinned && u.Direction == 0) && !(cover && u.TrainingDays > 0)) units.Add(u);   // auto-cover leaves divisions in training alone
+                foreach (var u in s.Units) if (u.Owner == ci && !(u.Pinned && u.Direction == 0) && !u.Retreating && !(cover && u.TrainingDays > 0)) units.Add(u);   // a retreating division takes no orders   // auto-cover leaves divisions in training alone
                 units.Sort((x, y) => x.Id.CompareTo(y.Id));
                 if (units.Count == 0) continue;
 
@@ -327,7 +327,7 @@ namespace GS.Core
             // orders for idle divisions on a direction
             foreach (var u in s.Units.ToArray())
             {
-                if (u.Direction == 0 || u.Path.Count > 0 || u.BattleId != 0 || u.TrainingDays > 0) continue;
+                if (u.Direction == 0 || u.Path.Count > 0 || u.BattleId != 0 || u.TrainingDays > 0 || u.Retreating) continue;
                 FrontState f; var dir = DirectionById(sim, u.Direction, out f);
                 if (dir == null) { u.Direction = 0; continue; }
                 Order(sim, u, f, dir);
@@ -339,7 +339,7 @@ namespace GS.Core
         {
             foreach (var f in sim.State.Fronts) if (f.Owner == ci) AutoDirections(sim, f);
             foreach (var u in sim.State.Units)
-                if (u.Owner == ci && u.Pinned && u.Direction == 0 && u.Path.Count == 0 && u.BattleId == 0 && u.TrainingDays == 0) u.Pinned = false;
+                if (u.Owner == ci && u.Pinned && u.Direction == 0 && u.Path.Count == 0 && u.BattleId == 0 && u.TrainingDays == 0 && !u.Retreating) u.Pinned = false;
         }
 
         static bool GroupOk(FrontState f, UnitState u) { return f.Group == 0 || u.Group == f.Group; }
@@ -361,13 +361,14 @@ namespace GS.Core
             var s = sim.State;
             var st = Divisions.StatsOf(sim, u);
             bool healthy = u.Supplied && u.Organization * 2 >= st.MaxOrganization && u.Strength * 2 >= st.MaxStrength;
+            bool canAttack = healthy && u.RetreatCooldown == 0;   // right after a retreat: no attack orders (Retreat.cs)
             // divisions of this owner already walking somewhere count as standing at their destination (see "hold" below and the retreat branch)
             var arriving = new Dictionary<int, int>();
             foreach (var o in s.Units)
                 if (o.Owner == u.Owner && o.Id != u.Id && o.Path.Count > 0) { int end = o.Path[o.Path.Count - 1]; int n; arriving.TryGetValue(end, out n); arriving[end] = n + 1; }
 
 
-            if (dir.Mode == 1 && healthy && dir.TargetRegion >= 0 && sim.AtWar(f.Owner, f.Enemy))   // never an attack order in peace
+            if (dir.Mode == 1 && canAttack && dir.TargetRegion >= 0 && sim.AtWar(f.Owner, f.Enemy))   // never an attack order in peace
             {
                 var target = s.Regions[dir.TargetRegion];
                 int goalTile = target.BigCity ? target.CityTile : -1;

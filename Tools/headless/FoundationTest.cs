@@ -262,6 +262,7 @@ public static class FoundationTest {
     fails += CommanderTests.Run(db, sc, map);
     fails += FrontRulesTests.Run(db, sc, map);
     fails += StandingFrontTests.Run(db, sc, map);
+    fails += RetreatTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

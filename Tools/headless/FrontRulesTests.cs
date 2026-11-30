@@ -10,7 +10,7 @@ public static class FrontRulesTests
     static int fails;
     static void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fails++; }
 
-    sealed class Layout
+    public sealed class Layout
     {
         public GameState St; public Simulation Sim; public int A, B;
         public int TA, TB, T2, T3;      // TA: A's tile in the network; TB: B's tile next to it; T2, T3: two more B tiles in a row behind TB (not touching A)
@@ -18,12 +18,12 @@ public static class FrontRulesTests
         public int P2;                  // a B tile next to TB whose neighbours are all B (a pocket 2 steps from TA)
     }
 
-    static bool Land(Simulation s, int t) { var tr = s.Db.Terrains[s.State.Tiles[t].Terrain]; return tr.Passable && !tr.IsWater; }
+    public static bool Land(Simulation s, int t) { var tr = s.Db.Terrains[s.State.Tiles[t].Terrain]; return tr.Passable && !tr.IsWater; }
     static bool Plain(Simulation s, int t) { int r = s.State.Tiles[t].Region; return r < 0 || !s.State.Regions[r].BigCity; }
     static IEnumerable<int> Nb(Simulation s, int t) { for (int d = 0; d < TileGraph.MaxDegree; d++) { int n = s.Graph.Neighbor(t, d); if (n >= 0) yield return n; } }
     static bool AllNb(Simulation s, int t, Func<int, bool> f) { return Nb(s, t).All(f); }
 
-    static Layout Build(Database db, ScenarioDef sc, MapData map)
+    public static Layout Build(Database db, ScenarioDef sc, MapData map)
     {
         var st = ScenarioBuilder.Build(db, sc, map); var sim = ScenarioBuilder.StartGame(db, st, sc);
         foreach (var l in st.Links)

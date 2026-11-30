@@ -23,9 +23,10 @@ public static class FrontQualityReport
     {
         public string Group, Label; public int Days; public int WarDays;
         public int PocketAppear, Pocket1Appear, PocketMaxLife, PocketOwnLand, PocketTaken, PocketMixed; public int LongTooBig, LongCity, LongSource, LongOther; public List<string> LongOtherWho = new List<string>(); public string IsoWho = "", PocketWho = ""; public long PocketDays, PocketTileDays;
-        public long IsoOwnDays, IsoOwnBigDays, IsoForeignDays, IsoSiegeDays, UnitDaysAll, UnitDaysWar; public int IsoDivisions, IsoMaxStreak;
+        public long IsoOwnDays, IsoOwnBigDays, IsoForeignDays, IsoSiegeDays, IsoSiegeHexDays, IsoSiegeIdleDays, UnitDaysAll, UnitDaysWar; public int IsoDivisions, IsoMaxStreak;
         public long FrontDays, FrontPieces, FrontMultiDays; public int FrontMaxPieces;
         public int TileChanges, UnitsLost, Rejected, Wars; public string Note = "";
+        public int RetreatsAuto, RetreatsManual, RetreatsDone, RetreatsAborted; public long RetreatDays, RetreatWantedDays, RetreatNoWayDays, ClosedLongDays, ClosedLongRetreatingDays, ClosedLongExemptDays;   // retreat mode (Retreat.cs): started by the AI / auto-cover, started by hand, finished, given up; division-days spent retreating
         public double Months { get { return Days / 30.4; } }
     }
 
@@ -49,6 +50,9 @@ public static class FrontQualityReport
         string data = Environment.GetEnvironmentVariable("GS_DATA") ?? "Assets/StreamingAssets/Data";
         string outDir = Path.Combine("Tools", "headless", "out"); Directory.CreateDirectory(outDir);
         var db = DataLoader.LoadDatabase(data);
+        // GS_NO_RETREAT=1: the same games with retreat mode switched off (no division ever meets a start condition), for before/after numbers on the same code
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GS_RETREAT_STEPS"))) { db.Rules.RetreatMaxSteps = int.Parse(Environment.GetEnvironmentVariable("GS_RETREAT_STEPS")); Console.WriteLine("[frontquality] retreatMaxSteps = " + db.Rules.RetreatMaxSteps); }
+        if (Environment.GetEnvironmentVariable("GS_NO_RETREAT") == "1") { db.Rules.RetreatOrgThreshold = 0; db.Rules.RetreatCutoffDays = 1000000; db.Rules.RetreatSiegeDays = 1000000; Console.WriteLine("[frontquality] retreat mode OFF"); }
         MapData map; var sc = DataLoader.LoadScenario(data, "zemlya", out map);
         ulong baseSeed = sc.Seed;
         var runs = new List<M>();
@@ -136,7 +140,22 @@ public static class FrontQualityReport
             {
                 if (ev.Type == SimEventType.TileControllerChanged) m.TileChanges++;
                 else if (ev.Type == SimEventType.UnitDestroyed) m.UnitsLost++;
+                else if (ev.Type == SimEventType.Message && ev.Text != null && ev.Text.StartsWith("retreat:"))
+                {
+                    if (ev.Text.StartsWith("retreat:auto")) m.RetreatsAuto++; else if (ev.Text.StartsWith("retreat:manual")) m.RetreatsManual++;
+                    else if (ev.Text == "retreat:done") m.RetreatsDone++; else if (ev.Text == "retreat:abort") m.RetreatsAborted++;
+                }
                 else if (ev.Type == SimEventType.WarDeclared && (ev.Text == null || !ev.Text.StartsWith("joined"))) m.Wars++;
+            }
+            foreach (var ru in st.Units)
+            {
+                if (ru.Retreating) m.RetreatDays++;
+                else if (Retreat.Need(sim, ru) != null) { m.RetreatWantedDays++; if (Retreat.FindPath(sim, ru) == null) m.RetreatNoWayDays++; }   // meets a condition but nothing started: no way home within retreatMaxSteps
+                if (ru.ClosedRegionDays > sim.Db.Rules.RetreatSiegeDays)   // long stays in a closed big-city region: retreating now / exempt (siege or attack order) / others
+                {
+                    m.ClosedLongDays++;
+                    if (ru.Retreating) m.ClosedLongRetreatingDays++; else if (Retreat.Need(sim, ru) == null) m.ClosedLongExemptDays++;
+                }
             }
             Sample(sim, m, tr, d);
         }
@@ -338,7 +357,13 @@ public static class FrontQualityReport
                     m.IsoOwnDays++;
                     if (GroupBigger(sim, u.Tile, ci, sim.Db.Rules.EnclaveMaxTiles)) m.IsoOwnBigDays++;   // a cut-off group the enclave rule does not cover
                 }
-                else if (InBigCityRegion(sim, u.Tile, o)) m.IsoSiegeDays++;   // walking around a big city: the big-city rule lets divisions stand there
+                else if (InBigCityRegion(sim, u.Tile, o))   // walking around a big city: the big-city rule lets divisions stand there
+                {
+                    m.IsoSiegeDays++;
+                    int rg = s.Tiles[u.Tile].Region;
+                    if (s.Regions[rg].CityTile == u.Tile) m.IsoSiegeHexDays++;   // on the city hex itself: a real siege
+                    else if (u.Direction == 0 || u.Path.Count == 0) m.IsoSiegeIdleDays++;   // on a shielded tile with no direction or no order: stranded rather than sieging
+                }
                 else m.IsoForeignDays++;
                 todayIso.Add(u.Id);
                 int k; tr.IsoStreak.TryGetValue(u.Id, out k); tr.IsoStreak[u.Id] = ++k;
@@ -376,7 +401,8 @@ public static class FrontQualityReport
         string region = ri >= 0 ? s.Regions[ri].Id + (s.Regions[ri].BigCity ? (s.Regions[ri].CityTile == u.Tile ? " big-city hex" : " big-city region") : "") : "-";
         int owner = s.Tiles[u.Tile].Owner;
         return s.Countries[u.Owner].Tag + " div#" + u.Id + " on tile " + u.Tile + " (region " + region + ", owner " + (owner >= 0 ? s.Countries[owner].Tag : "-") + ", held by " + (ctrl >= 0 ? s.Countries[ctrl].Tag : "-")
-            + "), day " + s.Tick + ", supplied=" + u.Supplied + ", order=" + u.Path.Count + ", battle=" + (u.BattleId != 0) + ", cutOffDays=" + u.CutOffDays;
+            + "), day " + s.Tick + ", supplied=" + u.Supplied + ", order=" + u.Path.Count + ", battle=" + (u.BattleId != 0) + ", cutOffDays=" + u.CutOffDays
+            + ", retreat[" + (u.Retreating ? "walking" : "no") + ", need=" + (Retreat.Need(sim, u) ?? "-") + ", way=" + (Retreat.FindPath(sim, u) != null ? "yes" : "no") + ", closedDays=" + u.ClosedRegionDays + ", strandedDays=" + u.StrandedDays + ", dir=" + u.Direction + "]";
     }
 
     // ------------------------------------------------------------------------------------------------ aggregation
@@ -405,6 +431,7 @@ public static class FrontQualityReport
             d["isoForeignDaysPerGame"] = l.Sum(r => (double)r.IsoForeignDays) / games;
             d["isoOwnBigDaysPerGame"] = l.Sum(r => (double)r.IsoOwnBigDays) / games;
             d["isoSiegeDaysPerGame"] = l.Sum(r => (double)r.IsoSiegeDays) / games;
+            d["isoSiegeHexDaysPerGame"] = l.Sum(r => (double)r.IsoSiegeHexDays) / games; d["isoSiegeIdleDaysPerGame"] = l.Sum(r => (double)r.IsoSiegeIdleDays) / games;
             d["isoForeignAllPerGame"] = l.Sum(r => (double)(r.IsoForeignDays + r.IsoSiegeDays)) / games;   // what the baseline called "on a tile held by someone else"
             d["isoDivisionsPerGame"] = l.Sum(r => (double)r.IsoDivisions) / games;
             d["isoMaxStreak"] = l.Max(r => r.IsoMaxStreak);
@@ -417,6 +444,11 @@ public static class FrontQualityReport
             d["tileChangesPerGame"] = l.Sum(r => (double)r.TileChanges) / games;
             d["unitsLostPerGame"] = l.Sum(r => (double)r.UnitsLost) / games;
             d["ordersRejectedPerGame"] = l.Sum(r => (double)r.Rejected) / games;
+            d["retreatsAutoPerGame"] = l.Sum(r => (double)r.RetreatsAuto) / games; d["retreatsManualPerGame"] = l.Sum(r => (double)r.RetreatsManual) / games;
+            d["retreatsDonePerGame"] = l.Sum(r => (double)r.RetreatsDone) / games; d["retreatsAbortedPerGame"] = l.Sum(r => (double)r.RetreatsAborted) / games;
+            d["retreatDaysPerGame"] = l.Sum(r => (double)r.RetreatDays) / games;
+            d["closedLongPerGame"] = l.Sum(r => (double)r.ClosedLongDays) / games; d["closedLongRetreatingPerGame"] = l.Sum(r => (double)r.ClosedLongRetreatingDays) / games; d["closedLongExemptPerGame"] = l.Sum(r => (double)r.ClosedLongExemptDays) / games;
+            d["retreatWantedDaysPerGame"] = l.Sum(r => (double)r.RetreatWantedDays) / games; d["retreatNoWayDaysPerGame"] = l.Sum(r => (double)r.RetreatNoWayDays) / games;
             res[grp.Key] = d;
         }
         return res;
@@ -434,12 +466,18 @@ public static class FrontQualityReport
         new[] { "isoOwnBigDaysPerGame", "  of them in a cut-off group bigger than enclaveMaxTiles (no rule covers these)" },
         new[] { "isoForeignDaysPerGame", "isolated division-days per game: on enemy-held ground outside big-city regions (a column that outran its supply)" },
         new[] { "isoForeignAllPerGame", "isolated division-days per game: on any tile held by someone else (the two above together)" }, new[] { "isoSiegeDaysPerGame", "isolated division-days per game: in a big-city region or on its city hex (sieges; allowed by the big-city rule)" },
+        new[] { "isoSiegeHexDaysPerGame", "  of them on the city hex itself (a siege)" }, new[] { "isoSiegeIdleDaysPerGame", "  of them on a shielded tile without a direction or an order (stranded)" },
         new[] { "isoDivisionsPerGame", "distinct isolated divisions per game" }, new[] { "isoMaxStreak", "longest isolation of one division (days)" },
         new[] { "isoShareOfWarUnitDays", "isolated share of division-days at war" },
         new[] { "frontPiecesMean", "mean pieces of the own border line per front" }, new[] { "frontMultiShare", "share of front-days with more than one piece" },
         new[] { "frontMaxPieces", "most pieces on one front" },
         new[] { "tileChangesPerGame", "tile controller changes per game (activity)" }, new[] { "unitsLostPerGame", "divisions destroyed per game" },
         new[] { "ordersRejectedPerGame", "human orders rejected per game (march)" },
+        new[] { "retreatsAutoPerGame", "retreats started per game by the AI / auto-cover" }, new[] { "retreatsManualPerGame", "retreats started per game by RetreatCommand" },
+        new[] { "retreatsDonePerGame", "retreats finished (arrived) per game" }, new[] { "retreatsAbortedPerGame", "retreats given up per game (no way left)" },
+        new[] { "retreatDaysPerGame", "division-days spent retreating per game" },
+        new[] { "closedLongPerGame", "division-days in a closed big-city region for more than retreatSiegeDays" }, new[] { "closedLongRetreatingPerGame", "  of them retreating" }, new[] { "closedLongExemptPerGame", "  of them exempt (part of the siege / attack order, or at home)" },
+        new[] { "retreatWantedDaysPerGame", "division-days meeting a retreat condition without a retreat running" }, new[] { "retreatNoWayDaysPerGame", "  of them with no way home within retreatMaxSteps" },
     };
 
     static string F(string key, double v)

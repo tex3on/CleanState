@@ -325,6 +325,12 @@ namespace GS.Core
         public int EnclaveRetreatSteps = 4;
         public double EnclaveOrgLossPerDay = 5.0;
         public double EnclaveStrengthLossPerDay = 2.0;
+        // retreat mode (Retreat.cs): a division that cannot get home may withdraw through hostile tiles without capturing them
+        public double RetreatOrgThreshold = 0.20;       // organization below this fraction of the maximum (and not at home) -> retreat
+        public int RetreatCutoffDays = 5;               // days on an own tile outside the supply network (a group the enclave rule does not cover) before retreat
+        public int RetreatSiegeDays = 10;               // days on a closed big-city region (not part of the siege) before retreat
+        public int RetreatMaxSteps = 8;                 // the destination is at most this many tile steps away
+        public int RetreatCooldownDays = 3;             // after arriving a division cannot walk into hostile land for this many days
 
         // ---- combat channels
         public double TrenchPerDay = 0.004;       // defense bonus gained per day standing still (fraction)

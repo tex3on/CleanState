@@ -65,6 +65,7 @@ namespace GS.Game
             if (cm != null) sb.Append("\n").Append(Loc.T("ui_general")).Append(": ").Append(cm.Name).Append(" (").Append(Loc.T("ui_level")).Append(" ").Append(cm.Level).Append(")");
             if (u.TrainingDays > 0) sb.Append("\n").Append(Loc.T("ui_training")).Append(": ").Append(u.TrainingDays).Append(" ").Append(Loc.T("ui_days"));
             if (u.Reinforce) sb.Append("\n").Append(Loc.T("ui_reinforce_priority")).Append(": ").Append(Loc.T("ui_on"));
+            if (u.Retreating) sb.Append("\n<color=#ffd27a>").Append(Loc.T("ui_retreating")).Append("</color>");
             return sb.ToString();
         }
 

@@ -325,6 +325,14 @@ namespace GS.Game
                         if (e.Country == me) AddLog(Loc.T("ui_supply_point_" + e.Text) + ": " + RegionIdOfTile(e.Other));
                         break;
                     case SimEventType.Message:   // "enclave:<loser>" = a cut-off pocket collapsed (EnclaveSystem); Country = the side that took it, Other = a tile of it
+                        if (e.Text != null && e.Text.StartsWith("retreat:"))   // RetreatSystem: Country = the division's owner; only our own divisions are logged
+                        {
+                            if (e.Country != me) break;
+                            if (e.Text.StartsWith("retreat:auto") || e.Text.StartsWith("retreat:manual")) AddLog(Loc.T("ui_retreat_started"));
+                            else if (e.Text == "retreat:done") AddLog(Loc.T("ui_retreat_done"));
+                            else if (e.Text == "retreat:abort") AddLog(Loc.T("ui_retreat_abort"));
+                            break;
+                        }
                         if (e.Text != null && e.Text.StartsWith("enclave:"))
                         {
                             mapDirty = true;

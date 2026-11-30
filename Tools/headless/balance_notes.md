@@ -99,3 +99,32 @@ Pockets cannot go to zero: a pocket lives `enclaveCollapseDays` before it collap
 * **War dynamics changed a little, not much:** fewer tile flips per game (-29 % AI, -16..-28 % human), 12-20 city falls in the 5-year headless run (11 before), nobody eliminated, 24 vs 28 pathology flags in the balance report (the same kind: stuck divisions), wars per year similar. The offensive is slower on purpose (a column waits for its flanks); in the headless AI games the front still moves.
 * **Interpretations of mine (Daniil can overrule):** "supply network" = connectivity to a source through own/allied tiles, not the supply *range* (a range-based rule would stop every offensive 4-8 steps from a source); salient depth = depth beyond the flank line (above); a partly legal order is cut, not rejected (the spec says orders that violate the rule return an error: that is what happens when nothing at all is legal); breakout is an instant move (marching through enemy tiles is what the rule itself forbids); the numbers `enclaveSurrenderDays` 10, `enclaveRetreatSteps` 4, `enclaveOrgLossPerDay` 5, `enclaveStrengthLossPerDay` 2, `frontFlankRadius` 3 are my choices; big-city hexes are excluded from enclaves.
 * **Not verified by me:** a real mouse-driven game (the autotests `war` and `army` pass, no errors in the player log, the new log line shows up, but a rejected-order toast was not triggered in a screenshot); games longer than 5 years; mixed human + AI wars with the human actively managing fronts.
+
+---
+
+## Retreat mode (2026-11-30, session 10)
+
+Rules and numbers: Bible 4.17 (`Core/Sim/Retreat.cs`, `RetreatCommand`, `RetreatSystem`; `retreat*` keys in `rules.json`). Same tool, same 5 seeds x 5 years all-AI (and 3 seeds x 8 countries x 365 days for the human variants). "Before" = commit `6ae0037` (HEAD before this change, measured again today); "after" = this change with the defaults (retreatMaxSteps 8). `GS_NO_RETREAT=1 bash Tools/headless/run_tests.sh frontquality` runs the same code with retreat mode off, `GS_RETREAT_STEPS=<n>` overrides retreatMaxSteps.
+
+| all-AI, per game | before | after (8 steps) | after (16 steps, experiment) |
+|---|---|---|---|
+| isolated division-days in big-city regions | 3505 | 3578 | 3137 |
+| ... of them on the city hex itself (a siege) | 110 (retreat off, same code) | 160 | 107 |
+| ... of them on a shielded tile with no direction or order | 266 (retreat off, same code) | 265 | 302 |
+| longest isolation of one division (days) | 483 | 61 | 78 |
+| distinct isolated divisions | 152 | 156 | 150 |
+| divisions destroyed | 57.6 | 53.0 | 51.8 |
+| retreats started / finished / given up | 0 | 843 / 789 / 8.8 | 1106 / 1054 / 1.2 |
+| P3 stuck division-days (balance report, sum of 5 seeds) | 61,586 | 65,708 (an earlier build of the same rules: 39,799) | not measured |
+
+Reading (honest):
+* The long strandings are gone: the longest isolation drops from 483 to 61 days. Of the 840 division-days per game spent in a closed big-city region for more than `retreatSiegeDays`, 728 are now spent retreating and 93 are exempt (the division is part of the siege or its direction attacks that region).
+* The headline "isolated division-days in big-city regions" did NOT move (3505 -> 3578, inside the run-to-run noise: the simulation is chaotic, a different rule changes every later war). Only about a quarter of those days are stays longer than 10 days; the rest are short stays and the normal siege traffic around a big city, which the retreat rules deliberately do not touch. So "5000+ isolated division-days" is not a measure that retreat mode can bring to zero; the stays that were pathological (long ones) are what changed.
+* P3 (division with an order stays on its tile for more than 30 days) is NOT improved: 61.6k before, 39.8k and 65.7k in two builds of this change (the second differs by one small rule: a retreat only ends on a tile that is still supplied). The spread between the two builds is as large as the effect I would have claimed, so I do not claim one. The stuck divisions that remain are the organization-0 ones below.
+* 8 steps leave some divisions with no way home: 40 division-days per game in all-AI games meet a retreat condition with no supplied own land within `retreatMaxSteps` (and 150-190 in the human variants, whose enemy is AI). With 16 steps the longest isolation is 78 days, `given up` falls from 8.8 to 1.2 per game and `stranded on a shielded tile` is unchanged. Doubling the range is a one-number change in `gen_data.py` (`retreatMaxSteps`) if Daniil wants it; I kept the specified default.
+* Human divisions (AutoCover off, so no automatic retreat) are unaffected by the rule itself; the difference in the human columns comes from the AI enemy retreating.
+
+### "Organization 0 with an attack order never recovers" - NOT fixed (as requested)
+
+Mechanism: `CombatSystem.Collect` drops an attacker with `Organization <= 0` from the battle but leaves its `Path`; `SupplySystem` restores organization only for divisions with an empty `Path`, so a division that stands on supplied own land with org 0 and an attack path waits for ever. Retreat mode does not touch it on purpose: a division on own, connected, supplied land is "at home" and `retreat_not_needed`. A division with org 0 standing on enemy ground does retreat (that is part of the request), which clears its path.
+What the fix would take: in `Collect`, when an attacker is dropped for `Organization <= 0`, also clear `u.Path` and `u.MoveProgress` (one line, `MilitarySystems.cs`), or let `SupplySystem` recover organization for divisions whose first step is blocked. Either changes combat and front behaviour (the division stops attacking until it has recovered) and needs a balance run. Decision left to Daniil.

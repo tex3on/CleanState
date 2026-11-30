@@ -253,6 +253,7 @@ namespace GS.Core
             check(rl.FrontMaxSalientDepth >= 1 && rl.FrontFlankRadius >= 1, "rules: frontMaxSalientDepth and frontFlankRadius must be >= 1");
             check(rl.EnclaveMaxTiles >= 1 && rl.EnclaveCollapseDays >= 1 && rl.EnclaveSurrenderDays >= 1 && rl.EnclaveRetreatSteps >= 0, "rules: enclave limits invalid");
             check(rl.EnclaveOrgLossPerDay >= 0 && rl.EnclaveStrengthLossPerDay >= 0, "rules: enclave losses must be >= 0");
+            check(rl.RetreatOrgThreshold >= 0 && rl.RetreatOrgThreshold <= 1 && rl.RetreatCutoffDays >= 0 && rl.RetreatSiegeDays >= 0 && rl.RetreatMaxSteps >= 1 && rl.RetreatCooldownDays >= 0, "rules: retreat limits invalid");
             check(rl.SupplyPointBaseRange >= 0 && rl.SupplyPointRangePerDevelopment >= 0 && rl.SupplyPointMaxDevelopmentBonus >= 0, "rules: supply point ranges must be >= 0");
             check(rl.CommanderBaseCount >= 0 && rl.CommanderRegionsPerExtra >= 1, "rules: commander count rules invalid");
             check(rl.CommanderMaxLevel >= 1 && rl.CommanderXpLevels != null && rl.CommanderXpLevels.Count >= rl.CommanderMaxLevel - 1, "rules: commanderXpLevels needs one entry per level above 1");

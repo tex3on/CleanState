@@ -212,12 +212,12 @@ namespace GS.Core
             foreach (var u in s.Units)
             {
                 // divisions without a direction (no border, or all pinned) fall back to "go for the nearest enemy city"
-                if (u.Owner != c.Index || u.Path.Count > 0 || u.BattleId != 0 || u.Direction != 0 || u.Pinned) continue;
+                if (u.Owner != c.Index || u.Path.Count > 0 || u.BattleId != 0 || u.Direction != 0 || u.Pinned || u.Retreating) continue;
                 var stats = Divisions.StatsOf(sim, u);
                 bool healthy = u.Organization * 2 >= stats.MaxOrganization && u.Strength * 2 >= stats.MaxStrength;
 
                 List<int> path;
-                if (healthy)
+                if (healthy && u.RetreatCooldown == 0)   // right after a retreat: no attack orders (Retreat.cs)
                 {
                     // attack: nearest hex controlled by an enemy (prefer region cities: they decide capitulation)
                     path = Advance.LegalPath(sim, u, t =>

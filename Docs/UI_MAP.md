@@ -73,6 +73,7 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 | Commander roster (level, traits, XP in the tooltip) | Army > Armies | 2 |
 | Train selected divisions, cancel training | Army > Armies > "Train" / "Cancel training" | 3 |
 | Reinforcement priority for selected divisions | Army > Armies > "Reinforcement priority" | 3 |
+| Withdraw selected divisions to supplied land (retreat mode; enabled only when a division is low on organization, cut off or stuck in a closed big-city region) | select divisions on the map > Army > Armies > "Retreat" | 3 |
 | Orders for fronts: auto directions, hold/attack, main operation, pin divisions | Army > Armies > "Orders for fronts" | 3 |
 | Front summary: losses, supply shortage, enemies, air/fleet (n/a); standing fronts are marked "peace" | Fronts (top) | 1 |
 | Map modes (political, terrain, regions, supply, resources) | bottom-right | 1 |

@@ -79,7 +79,7 @@ namespace GS.Core
             if (ri < 0) return false;
             var r = sim.State.Regions[ri];
             if (!r.BigCity || r.CityTile < 0 || tile == r.CityTile || sim.State.Tiles[r.CityTile].Controller != ctrl) return false;
-            foreach (var u in sim.Cache.UnitsAt(tile)) if (u.Owner == country || sim.Allied(country, u.Owner)) return true;
+            foreach (var u in sim.Cache.UnitsAt(tile)) if ((u.Owner == country || sim.Allied(country, u.Owner)) && !u.Retreating) return true;   // a retreating division supplies nothing
             return false;
         }
 
@@ -168,12 +168,23 @@ namespace GS.Core
                 int next = u.Path[0];
                 if (!sim.CanEnter(u.Owner, next)) { u.Path.Clear(); u.MoveProgress = 0; continue; }
 
-                // enemy units in the next hex -> attack instead of moving
-                if (HasEnemies(sim, u.Owner, next)) { CombatSystem.StartOrJoin(sim, u, next); continue; }
+                if (u.Retreating)
+                {
+                    // retreat mode (Retreat.cs): never attacks, waits when an enemy division stands in the way (RetreatSystem re-routes), captures nothing
+                    if (HasEnemies(sim, u.Owner, next)) continue;
+                }
+                else
+                {
+                    // right after a retreat: no walking into hostile land (anti-exploit, Retreat.cs)
+                    if (u.RetreatCooldown > 0 && Retreat.IsHostileTile(sim, u.Owner, next)) { u.Path.Clear(); u.MoveProgress = 0; continue; }
 
-                // advance rule (Advance.cs): an enemy tile is only captured next to the connected own network and not too far ahead of the flanks.
-                // A refused step ends the order; the division stands and the next order (front system, player) is judged again.
-                if (Advance.CanCapture(sim, u.Owner, next) != null) { u.Path.Clear(); u.MoveProgress = 0; continue; }
+                    // enemy units in the next hex -> attack instead of moving
+                    if (HasEnemies(sim, u.Owner, next)) { CombatSystem.StartOrJoin(sim, u, next); continue; }
+
+                    // advance rule (Advance.cs): an enemy tile is only captured next to the connected own network and not too far ahead of the flanks.
+                    // A refused step ends the order; the division stands and the next order (front system, player) is judged again.
+                    if (Advance.CanCapture(sim, u.Owner, next) != null) { u.Path.Clear(); u.MoveProgress = 0; continue; }
+                }
 
                 int friendly = 0;
                 foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner || sim.Allied(o.Owner, u.Owner)) friendly++;
@@ -195,7 +206,7 @@ namespace GS.Core
                 sim.Cache.MoveUnit(u, next);
                 sim.Emit(SimEventType.UnitMoved, u.Owner, u.Id, null);
 
-                Logistics.Occupy(sim, u, next);
+                if (!u.Retreating) Logistics.Occupy(sim, u, next);   // a retreating division walks through hostile tiles without taking them
             }
         }
 

@@ -39,6 +39,9 @@ rules = {
  # a cut-off group of <= enclaveMaxTiles tiles, enclosed by one enemy and out of supply, flips to him after enclaveCollapseDays
  "frontMaxSalientDepth":2,"frontFlankRadius":3,"enclaveMaxTiles":3,"enclaveCollapseDays":10,"enclaveSurrenderDays":10,"enclaveRetreatSteps":4,
  "enclaveOrgLossPerDay":5.0,"enclaveStrengthLossPerDay":2.0,
+ # retreat mode: a division with organization below the threshold, cut off for N days or stuck in a closed big-city region for N days may walk home through
+ # hostile tiles without capturing them; the destination is own/allied, supplied, at most retreatMaxSteps (2 x enclaveRetreatSteps) away
+ "retreatOrgThreshold":0.20,"retreatCutoffDays":5,"retreatSiegeDays":10,"retreatMaxSteps":8,"retreatCooldownDays":3,
  # combat channels
  "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15,
  # commanders (generated per country at start: base + 1 per N regions), training, reinforcement priority
@@ -293,6 +296,10 @@ ru.update({
  "err_no_supply_point":"Здесь нет пункта снабжения","err_no_access":"Граница закрыта: дивизия не может сделать ни шагу",
  "err_advance_not_adjacent":"Туда нельзя наступать: рядом нет наших тайлов","err_advance_not_connected":"Туда нельзя наступать: наши соседние тайлы отрезаны от снабжения",
  "err_advance_too_deep":"Туда нельзя наступать: фланги отстали, наступайте шире","ui_enclave_collapsed":"Окружённый очаг пал",
+ "err_retreat_not_needed":"Отход не нужен: дивизия дома, в снабжении, и организация не ниже порога","err_retreat_no_path":"Отходить некуда: рядом нет своей снабжаемой земли",
+ "err_retreating":"Дивизия отходит и не принимает других приказов","err_retreat_cooldown":"Дивизия только что отошла: на вражескую землю пока нельзя",
+ "ui_retreat":"Отвести","ui_tip_retreat":"Отвести выбранные дивизии на ближайшую свою снабжаемую землю. Можно, если организация ниже {0}%, дивизия {1} дн. отрезана или {2} дн. стоит в закрытой области большого города. По дороге она проходит вражеские тайлы, не захватывая их; атаковать не может, а {3} дн. после отхода на вражескую землю не пойдёт.",
+ "ui_retreat_started":"Дивизия отходит","ui_retreat_done":"Отход завершён","ui_retreat_abort":"Отход прерван: путь закрыт","ui_retreating":"Отходит",
 })
 # commanders, training, reinforcement (English first, then Russian; same keys in both)
 CMD_EN = {
@@ -574,6 +581,10 @@ en = {
  "err_no_supply_point":"No supply point here","err_no_access":"Closed border: the division cannot take a single step",
  "err_advance_not_adjacent":"Cannot advance there: none of our tiles touches it","err_advance_not_connected":"Cannot advance there: our tiles next to it are cut off from supply",
  "err_advance_too_deep":"Cannot advance there: our flanks are too far behind, advance on a wider front","ui_enclave_collapsed":"Cut-off pocket collapsed",
+ "err_retreat_not_needed":"No retreat needed: the division is at home, supplied and above the organization threshold","err_retreat_no_path":"Nowhere to retreat: no supplied land of ours within reach",
+ "err_retreating":"The division is retreating and takes no other orders","err_retreat_cooldown":"The division has just retreated: it cannot enter enemy land yet",
+ "ui_retreat":"Retreat","ui_tip_retreat":"Withdraw the selected divisions to the nearest supplied land of ours. Allowed when organization is below {0}%, the division has been cut off for {1} days, or has stood {2} days in a closed big-city region. On the way it walks through enemy tiles without capturing them; it cannot attack, and for {3} days after the retreat it will not enter enemy land.",
+ "ui_retreat_started":"Division retreating","ui_retreat_done":"Retreat finished","ui_retreat_abort":"Retreat stopped: the way is closed","ui_retreating":"Retreating",
 }
 en.update({"ui_money":"Treasury","ui_pp":"Political power","ui_manpower":"Manpower","ui_science":"Science/day","ui_stability":"Stability","ui_era":"Era",
  "ui_construction":"Construction/day","ui_military":"Mil. production/day","ui_food":"Food","ui_paused":"PAUSED","ui_speed":"Speed",

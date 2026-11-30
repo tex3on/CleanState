@@ -346,7 +346,7 @@ public static class CommanderTests
                 if (b < 0 || b == a || !sim.Cache.IsSupplied(b, nb) || db.Terrains[T1.Terrain].IsWater || !db.Terrains[T1.Terrain].Passable || sim.Cache.UnitsAt(nb).Count > 0 || st.Countries[b].Minor) continue;
                 if (sim.Allied(a, b) || sim.AtWar(a, b)) continue;
                 var w = new World { St = st, Sim = sim, A = a, B = b, TileA = t, TileB = nb };
-                st.Countries[a].IsAI = false; st.Countries[b].IsAI = false;
+                st.Countries[a].IsAI = false; st.Countries[b].IsAI = false; st.Countries[a].AutoCover = false; st.Countries[b].AutoCover = false;   // no automatic retreat in the duels (Retreat.cs)
                 st.Wars.Add(new WarState { Id = st.NextWarId++, Attackers = new List<int> { a }, Defenders = new List<int> { b }, Started = st.Date });
                 w.AtkId1 = sim.SpawnUnit(a, st.Countries[a].Templates[0].Id, t).Id;
                 w.AtkId2 = sim.SpawnUnit(a, st.Countries[a].Templates[0].Id, t).Id;

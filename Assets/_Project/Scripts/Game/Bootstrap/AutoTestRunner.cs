@@ -42,8 +42,10 @@ namespace GS.Game
     ///   ui{action, ...}                      HUD action by name = what the button does: form_army{name?} | select_army{name} | assign_general{commander? | index?} | general_list{open}
     ///                                        | create_front{tile} | standing_front{country} | auto_cover{on} | front_list | army_mode{mode:hold|attack} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
     ///   camera{tile?, size?}                 move / zoom the camera
+    ///   debug{what, ...}                     test scaffolding (changes the state directly, never used by the game): spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
+    ///                                        = a division of `country` standing `depth` tiles inside the land of `enemy`, selected, camera on it (its tile is remembered for the assert debug_tile_held_by)
     ///   screenshot{name}                     PNG of the screen (paused, camera settled)
-    ///   assert{what, ...}                    selected_units{min,max} | army_count{min} | front_given | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   assert{what, ...}                    selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
     ///   log{text}                            a line in the report and the log
     /// </summary>
     public sealed class AutoTestRunner : MonoBehaviour
@@ -213,6 +215,7 @@ namespace GS.Game
                 case "box_select": return Instant(() => BoxSelect(s, r));
                 case "select_units": return Instant(() => SelectUnits(s, r));
                 case "command": return Instant(() => RunCommand(s, r));
+                case "debug": return Instant(() => DebugOp(s, r));
                 case "open_panel": return OpenPanel(s, r);
                 case "hover": return HoverStep(s, r);
                 case "ui": return Instant(() => UiAction(s, r));
@@ -436,6 +439,37 @@ namespace GS.Game
             if (sel.Count == 0) r.Fail("no player units matched");
         }
 
+        int debugTile = -1;
+
+        /// <summary>Test scaffolding for situations that are slow to reach by playing (a cut-off division deep in enemy land).</summary>
+        void DebugOp(JObject s, StepResult r)
+        {
+            var sim = root.Sim; var st = sim.State;
+            string what = (string)s["what"];
+            if (what != "spawn_deep") { r.Fail("unknown debug '" + what + "'"); return; }
+            int c = Country(s["country"]), enemy = Country(s["enemy"]), depth = (int?)s["depth"] ?? 3;
+            var dist = new int[st.Tiles.Length]; var q = new List<int>();
+            for (int t = 0; t < dist.Length; t++) { dist[t] = -1; if (sim.Cache.InNetwork(c, t)) { dist[t] = 0; q.Add(t); } }
+            for (int i = 0; i < q.Count; i++)
+                for (int d = 0; d < TileGraph.MaxDegree; d++)
+                {
+                    int nb = sim.Graph.Neighbor(q[i], d);
+                    if (nb < 0 || dist[nb] >= 0 || st.Tiles[nb].Controller != enemy) continue;
+                    var terrain = sim.Db.Terrains[st.Tiles[nb].Terrain];
+                    if (!terrain.Passable || terrain.IsWater) continue;
+                    dist[nb] = dist[q[i]] + 1; q.Add(nb);
+                }
+            int tile = -1;
+            for (int t = 0; t < dist.Length && tile < 0; t++) if (dist[t] == depth && sim.Cache.UnitsAt(t).Count == 0) tile = t;
+            if (tile < 0) { r.Fail("no free tile of " + st.Countries[enemy].Tag + " " + depth + " steps from the network of " + st.Countries[c].Tag); return; }
+            var u = sim.SpawnUnit(c, st.Countries[c].Templates[0].Id, tile);
+            u.Organization = Fx.Mul(Divisions.StatsOf(sim, u).MaxOrganization, Fx.FromDouble((double?)s["org"] ?? 0.0));
+            debugTile = tile;
+            root.Units.Selected.Clear(); root.Units.Selected.Add(u.Id); root.Units.Sync();
+            root.Cam.FocusOn(MapSpace.Center(sim.Graph, tile));
+            r.Detail = "division " + u.Id + " on tile " + tile + " (" + depth + " steps inside " + st.Countries[enemy].Tag + ")";
+        }
+
         void RunCommand(JObject s, StepResult r)
         {
             string type = (string)s["type"];
@@ -538,6 +572,27 @@ namespace GS.Game
                         int min = (int?)s["min"] ?? 0, max = (int?)s["max"] ?? int.MaxValue;
                         r.Detail = st.Countries[c].Tag + " has " + n + " units";
                         if (n < min || n > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "inf" : max.ToString()));
+                        break;
+                    }
+                case "selected_home":   // every selected division is on land of its own side and not retreating any more
+                    {
+                        int n = 0, bad = 0;
+                        foreach (int id in root.Units.Selected)
+                        {
+                            UnitState u; if (!root.Sim.Cache.UnitById.TryGetValue(id, out u)) { bad++; continue; }
+                            n++; if (u.Retreating || !Retreat.IsHome(root.Sim, u)) bad++;
+                            var ct = root.Sim.State.Tiles[u.Tile].Controller;
+                            r.Detail += "div " + id + " tile " + u.Tile + " held by " + (ct >= 0 ? root.Sim.State.Countries[ct].Tag : "-") + ", network " + root.Sim.Cache.InNetwork(u.Owner, u.Tile) + ", supplied " + root.Sim.Cache.IsSupplied(u.Owner, u.Tile) + ", retreating " + u.Retreating + ", org " + Fx.Format(u.Organization, 0) + "; ";
+                        }
+                        r.Detail += n + " selected, " + bad + " not home";
+                        if (n == 0 || bad > 0) r.Fail(r.Detail);
+                        break;
+                    }
+                case "debug_tile_held_by":   // the tile of the last debug spawn still belongs to the country (nothing was captured on the way out)
+                    {
+                        int c = Country(s["country"]);
+                        r.Detail = "tile " + debugTile + " is held by " + (st.Tiles[debugTile].Controller >= 0 ? st.Countries[st.Tiles[debugTile].Controller].Tag : "nobody");
+                        if (debugTile < 0 || st.Tiles[debugTile].Controller != c) r.Fail(r.Detail + ", expected " + st.Countries[c].Tag);
                         break;
                     }
                 case "days_elapsed":

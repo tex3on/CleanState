@@ -68,6 +68,7 @@ namespace GS.Core
             systems.Add(new CombatSystem());
             systems.Add(new SiegeSystem());
             systems.Add(new EnclaveSystem());         // after combat and siege: tiles have changed hands for today
+            systems.Add(new RetreatSystem());         // after the enclave rule (it decides small cut-off groups first), before the front system and the AI (they skip retreating divisions)
             systems.Add(new DiplomacySystem());
             systems.Add(new FrontSystem());
             systems.Add(new AISystem());

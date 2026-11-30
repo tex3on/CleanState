@@ -32,28 +32,39 @@ namespace GS.Core
         {
             if (TargetTile < 0 || TargetTile >= sim.State.Tiles.Length) return "bad_tile";
             // divisions in training cannot be ordered away (cancel the training first); if every selected division trains, say so
-            int own = 0, training = 0;
-            foreach (int id in UnitIds) { UnitState tu; if (sim.Cache.UnitById.TryGetValue(id, out tu) && tu.Owner == CountryIndex) { own++; if (tu.TrainingDays > 0) training++; } }
+            // a retreating division (Retreat.cs) takes no other orders: it may not be redirected, least of all onto hostile ground
+            int own = 0, training = 0, retreating = 0;
+            foreach (int id in UnitIds) { UnitState tu; if (sim.Cache.UnitById.TryGetValue(id, out tu) && tu.Owner == CountryIndex) { own++; if (tu.TrainingDays > 0) training++; else if (tu.Retreating) retreating++; } }
             if (own > 0 && training == own) return "training";
+            if (own > 0 && training + retreating == own) return "retreating";
             bool open = sim.CanEnter(CountryIndex, TargetTile);
             // Closed target (foreign land, no war/alliance; water): the division walks to the border, so at least one must have a first step.
             // Open target: the path is cut at the first enemy tile the advance rule (Advance.cs) refuses to capture; at least one division must be able to take
             // a step, otherwise the order fails with the reason (advance_not_adjacent / advance_not_connected / advance_too_deep).
-            bool anyPath = false; string advanceError = null;
+            bool anyPath = false, cooling = false; string advanceError = null;
             foreach (int id in UnitIds)
             {
                 UnitState u;
-                if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex || u.TrainingDays > 0) continue;
+                if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex || u.TrainingDays > 0 || u.Retreating) continue;
                 if (u.Tile == TargetTile) return null;
                 var path = PathFor(sim, u, open);
                 if (path == null) continue;
+                if (u.RetreatCooldown > 0 && WalksIntoHostile(sim, path)) { cooling = true; continue; }
                 anyPath = true;
                 string err; var legal = Advance.LegalPrefix(sim, CountryIndex, path, out err);
                 if (legal.Count > 0) return null;
                 if (advanceError == null) advanceError = err;
             }
             if (anyPath) return advanceError ?? "no_access";
+            if (cooling) return "retreat_cooldown";
             return open ? null : "no_access";
+        }
+
+        /// <summary>Right after a retreat a division may not walk into hostile land (Retreat.cs).</summary>
+        bool WalksIntoHostile(Simulation sim, List<int> path)
+        {
+            foreach (int t in path) if (Retreat.IsHostileTile(sim, CountryIndex, t)) return true;
+            return false;
         }
 
         /// <summary>Enterable target: normal path (if unreachable by open ground, go as far as possible); closed target: stop before the border.</summary>
@@ -70,9 +81,10 @@ namespace GS.Core
             {
                 UnitState u;
                 if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != CountryIndex) continue;
-                if (u.TrainingDays > 0) continue;
+                if (u.TrainingDays > 0 || u.Retreating) continue;
                 var path = PathFor(sim, u, open);
                 if (path == null) continue;
+                if (u.RetreatCooldown > 0 && WalksIntoHostile(sim, path)) continue;
                 string advErr; path = Advance.LegalPrefix(sim, CountryIndex, path, out advErr);   // stops in front of the first refused capture
                 if (path.Count == 0 && advErr != null) continue;                                  // nothing allowed for this division: it keeps its old order
                 // leaving a battle you started cancels your part in it

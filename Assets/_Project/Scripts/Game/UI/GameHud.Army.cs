@@ -317,6 +317,15 @@ namespace GS.Game
             foreach (int id in sel) { UnitState u; if (sim.Cache.UnitById.TryGetValue(id, out u) && !u.Reinforce) { allOn = false; break; } }
             if (GUILayout.Button(Loc.T("ui_reinforce_priority") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC)) Root.Issue(new ReinforceCommand { CountryIndex = me.Index, UnitIds = sel, On = !allOn });
             Tip(Loc.T("ui_tip_reinforce"));
+            // retreat mode: enabled only while at least one selected division meets a retreat condition and has a way home (the tooltip names the reason otherwise)
+            var retreat = new RetreatCommand { CountryIndex = me.Index, UnitIds = sel };
+            string retreatErr = sel.Count == 0 ? "no_units" : retreat.Validate(sim);
+            GUI.enabled = retreatErr == null;
+            if (GUILayout.Button(Loc.T("ui_retreat"), buttonC, GUILayout.Width(120))) Root.Issue(retreat);
+            var rr = sim.Db.Rules;
+            Tip(retreatErr == null || retreatErr == "retreat_not_needed" || retreatErr == "no_units"
+                ? string.Format(Loc.T("ui_tip_retreat"), (int)System.Math.Round(rr.RetreatOrgThreshold * 100), rr.RetreatCutoffDays, rr.RetreatSiegeDays, rr.RetreatCooldownDays) + (retreatErr != null ? "\n" + Loc.T("err_" + retreatErr) : "")
+                : Loc.T("err_" + retreatErr));
             GUI.enabled = true;
             GUILayout.EndHorizontal();
 
