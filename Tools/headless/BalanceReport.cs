@@ -44,6 +44,8 @@ public static class BalanceReport
         public bool TargetDefeated, DeclarerDefeated, Finalized, Suicidal;
         public string Outcome = "ongoing";
         public int LostWindow;                              // divisions lost by the declarer inside the 180-day window
+        public int DeclarerUncovered = -1, TargetUncovered = -1;   // other (non-allied, not the enemy) borders without a single own division near them at the declaration
+        public int RepeatOfPair;                            // days since the previous war of the same declarer -> target pair started in this game (0 = first)
     }
 
     sealed class SeedResult
@@ -62,6 +64,7 @@ public static class BalanceReport
         public int Cascades, Declared, Joined; public double AvgSidesAttackers;
         public List<string> Flags = new List<string>();
         public int PlayerLikeEnemiesMax;
+        public int PlansStarted, PlanDays, PlanWarsFromPlan; public long StuckPeaceDays;   // concentration plan: plans started, country-days with a plan, wars declared by a country that had a plan the day before
     }
 
     sealed class ProbeResult { public string Tag; public int Day1War = -1; public string Attacker = "-"; public int MaxEnemies90, MaxEnemies365, WarsAgainst365; public int DefeatedDay = -1; public string FirstReason = "-"; }
@@ -116,12 +119,19 @@ public static class BalanceReport
         var unitTile = new Dictionary<int, int>(); var unitSince = new Dictionary<int, int>(); var unitStuck = new HashSet<int>();
         int warsY = 0, tilesY = 0, regionsY = 0; var sw = Stopwatch.StartNew();
         int sidesSum = 0;
+        var planBefore = new int[st.Countries.Count]; for (int i = 0; i < planBefore.Length; i++) planBefore[i] = -1;
         int days = years * 365;
         int regionWorth = Math.Max(1, st.Tiles.Length / Math.Max(1, st.Regions.Count));   // average tiles per region = "a region-worth"
         r.RegionWorth = regionWorth;
         for (int d = 0; d < days; d++)
         {
+            for (int i = 0; i < planBefore.Length; i++) planBefore[i] = st.Countries[i].WarPlanTarget;   // the plan a country had before today's tick
             sim.Tick();
+            for (int i = 0; i < planBefore.Length; i++)
+            {
+                int pn = st.Countries[i].WarPlanTarget;
+                if (pn >= 0) { r.PlanDays++; if (pn != planBefore[i]) r.PlansStarted++; }
+            }
             var disbandedNow = new HashSet<int>();
             foreach (var ev in sim.Events) if (ev.Type == SimEventType.CountryDefeated) disbandedNow.Add(ev.Country);
             foreach (var ev in sim.Events)
@@ -138,7 +148,11 @@ public static class BalanceReport
                         {
                             var line = sim.DebugLog.LastOrDefault(l => l.Contains("war#" + war.Id + " "));
                             int k = line == null ? -1 : line.IndexOf("reason=");
-                            r.Wars.Add(new WarTrack { Id = war.Id, Declarer = ev.Country, Target = ev.Other, StartDay = d + 1, D0 = st.Units.Count(x => x.Owner == ev.Country), Reason = k >= 0 ? line.Substring(k + 7) : "-" });
+                            var track = new WarTrack { Id = war.Id, Declarer = ev.Country, Target = ev.Other, StartDay = d + 1, D0 = st.Units.Count(x => x.Owner == ev.Country), Reason = k >= 0 ? line.Substring(k + 7) : "-" };
+                            track.DeclarerUncovered = UncoveredOthers(sim, ev.Country, ev.Other); track.TargetUncovered = UncoveredOthers(sim, ev.Other, ev.Country);
+                            foreach (var prevWar in r.Wars) if (prevWar.Declarer == ev.Country && prevWar.Target == ev.Other) track.RepeatOfPair = d + 1 - prevWar.StartDay;
+                            r.Wars.Add(track);
+                            if (planBefore[ev.Country] == ev.Other) r.PlanWarsFromPlan++;
                         }
                         if (war != null) { sidesSum += war.Attackers.Count; if (war.Attackers.Count + war.Defenders.Count > 2) r.Cascades++; }
                         break;
@@ -202,7 +216,7 @@ public static class BalanceReport
                     int stuck = d - unitSince[u.Id];
                     var a = r.A[u.Owner];
                     if (stuck > a.StuckMax) a.StuckMax = stuck;
-                    if (stuck > ThrStuckDays) { a.StuckUnitDays++; if (unitStuck.Add(u.Id)) a.StuckUnits++; }
+                    if (stuck > ThrStuckDays) { if (!atWar) r.StuckPeaceDays++; a.StuckUnitDays++; if (unitStuck.Add(u.Id)) a.StuckUnits++; }
                 }
             }
 
@@ -290,6 +304,22 @@ public static class BalanceReport
         }
     }
 #endif
+
+    /// <summary>Other borders of `a` (alive neighbours that are neither allied with it nor `enemy`) with no own division within AiWarBorderRadius of them.</summary>
+    static int UncoveredOthers(Simulation sim, int a, int enemy)
+    {
+        var s = sim.State; int n = s.Countries.Count;
+        var cx = new WarEvaluation.Context(sim, a, WarEvaluation.OwnerAdjacency(sim));
+        int uncovered = 0;
+        for (int o = 0; o < n; o++)
+        {
+            if (o == a || o == enemy || cx.BorderTiles[o] == null || !s.Countries[o].Alive || sim.Allied(a, o)) continue;
+            var near = cx.Near(o); bool any = false;
+            foreach (var u in s.Units) if (u.Owner == a && near[u.Tile]) { any = true; break; }
+            if (!any) uncovered++;
+        }
+        return uncovered;
+    }
 
     static List<int> UncoveredWarBorder(Simulation sim, CountryState c)
     {
@@ -415,6 +445,28 @@ public static class BalanceReport
         }
     }
 
+    // ---- who starts wars, the concentration plan, uncovered borders, repeated wars
+    static void RenderAttackers(StringBuilder sb, List<SeedResult> results, int years)
+    {
+        sb.AppendLine("## Attackers and the concentration plan");
+        sb.AppendLine();
+        sb.AppendLine("Uncovered = other borders (neighbours that are neither allied nor the enemy) with no own division within the border radius at the moment of the declaration; for the declarer the war evaluation makes this 0 by construction, so a non-zero value is a bug. Target uncovered is informational (how often the victim has an empty border). Repeat = a war of the same declarer -> target pair that started within 400 days after the previous one in the same game.");
+        sb.AppendLine();
+        sb.AppendLine("| seed | wars | wars per year | distinct attackers | plans started | plan country-days | wars from a plan | declarer with an uncovered border | target with an uncovered border | repeat wars (<= 400 d / all) | stuck division-days at peace (P3 part) |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        var all = new SortedSet<string>(StringComparer.Ordinal); int tw = 0, tp = 0, tpd = 0, tpw = 0, tdu = 0, ttu = 0, trs = 0, tra = 0;
+        foreach (var r in results)
+        {
+            var att = new SortedSet<string>(r.Wars.Select(x => r.A[x.Declarer].Tag), StringComparer.Ordinal); foreach (var t in att) all.Add(t);
+            int du = r.Wars.Count(x => x.DeclarerUncovered > 0), tu = r.Wars.Count(x => x.TargetUncovered > 0);
+            int rs = r.Wars.Count(x => x.RepeatOfPair > 0 && x.RepeatOfPair <= 400), ra = r.Wars.Count(x => x.RepeatOfPair > 0);
+            tw += r.Wars.Count; tp += r.PlansStarted; tpd += r.PlanDays; tpw += r.PlanWarsFromPlan; tdu += du; ttu += tu; trs += rs; tra += ra;
+            sb.AppendLine("| " + r.Seed + " | " + r.Wars.Count + " | " + string.Join(" / ", r.WarsPerYear) + " | " + att.Count + " (" + string.Join(",", att) + ") | " + r.PlansStarted + " | " + r.PlanDays + " | " + r.PlanWarsFromPlan + " | " + du + " | " + tu + " | " + rs + " / " + ra + " | " + r.StuckPeaceDays + " |");
+        }
+        sb.AppendLine("| **all** | **" + tw + "** | " + (results.Count == 0 ? "-" : ((double)tw / (results.Count * years)).ToString("0.00")) + " | **" + all.Count + "** (" + string.Join(",", all) + ") | " + tp + " | " + tpd + " | " + tpw + " | " + tdu + " | " + ttu + " | " + trs + " / " + tra + " | " + results.Sum(x => x.StuckPeaceDays) + " |");
+        sb.AppendLine();
+    }
+
     static long Median(List<long> v) { if (v.Count == 0) return 0; var s = v.OrderBy(x => x).ToList(); return s[s.Count / 2]; }
 
     static string Render(Database db, ScenarioDef sc, List<SeedResult> results, List<List<ProbeResult>> probes, int years, int probeDays, ulong baseSeed)
@@ -451,6 +503,7 @@ public static class BalanceReport
         sb.AppendLine();
 
         RenderWars(sb, results, years);
+        RenderAttackers(sb, results, years);
 
         foreach (var r in results)
         {

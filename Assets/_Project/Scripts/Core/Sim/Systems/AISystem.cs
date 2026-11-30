@@ -63,10 +63,12 @@ namespace GS.Core
             // at war the front comes first: supply points are bought before the building queue can spend the money
             // (balance report P4: a border region stayed without a point for 35-56 days while the queue ate the budget)
             if (war) ThinkSupplyPoints(sim, c);
+            // in peace with a war plan: the border of the target needs supply too; while the treasury cannot pay for the point nothing new is queued (saving)
+            bool saving = !war && WarPlan.Prepare(sim, c);
 
             // construction: keep 3 items queued
             int guard = 0;
-            while (c.Construction.Count < 3 && guard++ < 6)
+            while (c.Construction.Count < 3 && guard++ < 6 && !saving)
             {
                 string building = c.FoodBalance < 0 ? "farm" : EconomyPriority[s.Rng.Range(0, EconomyPriority.Length)];
                 int region = BestRegionFor(sim, c, building);
@@ -94,12 +96,15 @@ namespace GS.Core
             // same empty tile and the extra ones waited for it for hundreds of days).
             if (!sim.IsAtAnyWar(c.Index))
             {
+                // a country with a war plan first sends divisions to the border of its target (WarPlan); divisions standing in that staging zone are left alone below
+                bool[] staging = WarPlan.Concentrate(sim, c);
                 var reserved = new Dictionary<int, int>();
                 foreach (var u in s.Units)
                     if (u.Owner == c.Index && u.Path.Count > 0) { int end = u.Path[u.Path.Count - 1]; int n; reserved.TryGetValue(end, out n); reserved[end] = n + 1; }
                 foreach (var u in s.Units)
                 {
                     if (u.Owner != c.Index || u.Path.Count > 0) continue;
+                    if (staging != null && staging[u.Tile]) continue;
                     // stay when on a supplied border tile and within its soft stack limit (the divisions beyond the limit move on)
                     if (IsBorder(sim, c.Index, u.Tile) && sim.Cache.IsSupplied(c.Index, u.Tile) && sim.Cache.UnitsAt(u.Tile).IndexOf(u) < sim.StackSoft(u.Tile)) continue;
                     var path = sim.Paths.FindNearest(c.Index, u.Tile, t =>
@@ -257,21 +262,26 @@ namespace GS.Core
 
             // start a war only with a real advantage and a plan (WarEvaluation: ready army, power ratio, war goal, sustainability, cooldown, side cap);
             // no random roll, relations only nudge the power ratio. The best candidate (highest effective ratio, lowest index on a tie) is declared.
-            if (c.Minor || sim.IsAtAnyWar(c.Index)) return;
+            if (c.Minor || sim.IsAtAnyWar(c.Index)) { WarPlan.Clear(sim, c, "at_war"); return; }
             var cx = new WarEvaluation.Context(sim, c.Index, WarEvaluation.OwnerAdjacency(sim));
-            WarEvaluation best = null;
+            WarEvaluation best = null; var evals = new List<WarEvaluation>();
             for (int n = 0; n < s.Countries.Count; n++)
             {
                 if (n == c.Index || !s.Countries[n].Alive || cx.BorderTiles[n] == null || sim.Allied(c.Index, n)) continue;
                 var ev = WarEvaluation.Evaluate(cx, n);
+                evals.Add(ev);
                 if (ev.Ok && (best == null || ev.EffectiveRatio > best.EffectiveRatio)) best = ev;
             }
             if (best != null)
+            {
+                WarPlan.Clear(sim, c, "declared");
                 sim.ExecuteNow(new DeclareWarCommand
                 {
                     CountryIndex = c.Index, Target = best.Target, Goals = best.Goals,
                     Reason = best.Breakdown + (s.Countries[best.Target].IsAI ? "" : " target_is_player")
                 });
+            }
+            else WarPlan.Update(sim, c, evals);   // nothing to declare yet: keep or pick the target to mass divisions against
         }
 
         public static bool WouldAcceptPeace(Simulation sim, int country, int enemy)

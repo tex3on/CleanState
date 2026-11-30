@@ -198,7 +198,7 @@ public static class FoundationTest {
     simS.SetController(pt, X);
     Check(simS.Cache.SupplyPointAt(pt) == null, "liberating the tile does not bring the point back");
     // removal
-    int sameP = stS.SupplyPoints.First().Tile;
+    int sameP = stS.SupplyPoints.First(p => p.Owner == X).Tile;   // (other countries may own points too: the AI plans and buys staging points)
     err = simS.ExecuteNow(new RemoveSupplyPointCommand { CountryIndex = enemyC, Tile = sameP }); Check(err == "no_supply_point", "others cannot remove my point: " + err);
     err = simS.ExecuteNow(new RemoveSupplyPointCommand { CountryIndex = X, Tile = sameP }); Check(err == null && simS.Cache.SupplyPointAt(sameP) == null, "own removal: " + err);
     err = simS.ExecuteNow(new RemoveSupplyPointCommand { CountryIndex = X, Tile = sameP }); Check(err == "no_supply_point", "removing twice rejected: " + err);
@@ -264,6 +264,7 @@ public static class FoundationTest {
     fails += StandingFrontTests.Run(db, sc, map);
     fails += RetreatTests.Run(db, sc, map);
     fails += WarAiTests.Run(db, sc, map);
+    fails += WarPlanTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

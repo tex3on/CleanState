@@ -16,6 +16,8 @@ namespace GS.Core
         public bool Ok;
         /// <summary>Key of the first failed condition (null when Ok): not_declarable, cooldown, at_war, no_ready_army, other_borders, income, reserves, power, no_goal, side_cap.</summary>
         public string Fail;
+        /// <summary>Not Ok only because of the army layout (no_ready_army / other_border_uncovered) and possibly the money / manpower reserve: the target the concentration plan (WarPlan) can work towards (it also saves for the reserve).</summary>
+        public bool PlanCandidate;
         public long OwnPower, TargetPower, Ratio, EffectiveRatio;     // Fx; ratio = own side / target side
         public int ReadyNear, ReadyNeeded;
         public List<int> Goals = new List<int>();
@@ -119,6 +121,23 @@ namespace GS.Core
             return p < Fx.One ? Fx.One : p;
         }
 
+        /// <summary>A division counts for the "ready army" condition: in supply, strength and organization at least AiWarReadyFraction of the maximum, not retreating, training or fighting.</summary>
+        public static bool IsReady(Simulation sim, UnitState u)
+        {
+            if (u.Retreating || u.TrainingDays != 0 || u.BattleId != 0 || !sim.Cache.IsSupplied(u.Owner, u.Tile)) return false;
+            var st = Divisions.StatsOf(sim, u); long ready = Fx.FromDouble(sim.Db.Rules.AiWarReadyFraction);
+            return u.Strength >= Fx.Mul(st.MaxStrength, ready) && u.Organization >= Fx.Mul(st.MaxOrganization, ready);
+        }
+
+        /// <summary>Money and manpower a country must hold to start a war: AiWarReserveDays of division upkeep (money) and of replacements (manpower).</summary>
+        public static void Reserves(Simulation sim, int country, out long needMoney, out long needManpower)
+        {
+            var rules = sim.Db.Rules; long upkeep = 0, manpowerUpkeep = 0; long mpw = Fx.FromDouble(rules.AiWarManpowerUpkeepPerDay);
+            foreach (var u in sim.State.Units)
+                if (u.Owner == country) { var st = Divisions.StatsOf(sim, u); upkeep += st.Upkeep; manpowerUpkeep += st.Manpower * mpw; }
+            needMoney = upkeep * rules.AiWarReserveDays; needManpower = manpowerUpkeep * rules.AiWarReserveDays / Fx.One;
+        }
+
         /// <summary>Allies of `a` (everybody sharing an alliance with it), alive, not `exclude`, in alliance-list order, no duplicates.</summary>
         public static List<int> AlliesOf(Simulation sim, int a, int exclude)
         {
@@ -195,15 +214,11 @@ namespace GS.Core
             var others = new List<int>();
             for (int o = 0; o < n; o++)
                 if (o != a && o != target && cx.Adj[a * n + o] && s.Countries[o].Alive && !sim.Allied(a, o)) others.Add(o);
-            long ready = Fx.FromDouble(rules.AiWarReadyFraction);
             int readyNear = 0; var cover = new int[n];
             foreach (var u in s.Units)
             {
                 if (u.Owner != a) continue;
-                var st = Divisions.StatsOf(sim, u);
-                bool isReady = !u.Retreating && u.TrainingDays == 0 && u.BattleId == 0 && sim.Cache.IsSupplied(a, u.Tile)
-                    && u.Strength >= Fx.Mul(st.MaxStrength, ready) && u.Organization >= Fx.Mul(st.MaxOrganization, ready);
-                if (isReady && nearT[u.Tile]) { readyNear++; continue; }
+                if (IsReady(sim, u) && nearT[u.Tile]) { readyNear++; continue; }
                 foreach (int o in others) if (cx.Near(o)[u.Tile]) { cover[o]++; break; }
             }
             ev.ReadyNear = readyNear;
@@ -227,10 +242,7 @@ namespace GS.Core
             for (int i = 0; i < cand.Count && i < rules.AiGoalMaxRegions; i++) { ev.Goals.Add(cand[i]); ev.GoalValues.Add(candVal[i]); }
 
             // ---- d) sustainability: income, reserves for AiWarReserveDays of upkeep, a single offensive war
-            long upkeep = 0, manpowerUpkeep = 0; long mpw = Fx.FromDouble(rules.AiWarManpowerUpkeepPerDay);
-            foreach (var u in s.Units)
-                if (u.Owner == a) { var st = Divisions.StatsOf(sim, u); upkeep += st.Upkeep; manpowerUpkeep += st.Manpower * mpw; }
-            long needMoney = upkeep * rules.AiWarReserveDays, needManpower = manpowerUpkeep * rules.AiWarReserveDays / Fx.One;
+            long needMoney, needManpower; Reserves(sim, a, out needMoney, out needManpower);
             bool offensive = false, defensive = false;
             foreach (var w in s.Wars) { if (w.Attackers.Contains(a)) offensive = true; else if (w.Defenders.Contains(a)) defensive = true; }
             long sinceLast = c.LastWarDeclaredTick < 0 ? long.MaxValue : s.Tick - c.LastWarDeclaredTick;
@@ -257,6 +269,18 @@ namespace GS.Core
             else if (ev.Goals.Count == 0) fail = "no_goal";
             else if (ev.SideBordering > ev.SideCap) fail = "side_cap";
             ev.Fail = fail; ev.Ok = fail == null;
+
+            // a plan candidate: everything holds except the army layout (ready divisions at this border / cover at the others), which massing divisions can fix
+            string otherFail = null;
+            if (legal != null) otherFail = legal;
+            else if (sinceLast < rules.AiWarCooldownDays) otherFail = "cooldown";
+            else if (offensive || defensive) otherFail = "at_war";
+            else if (c.MoneyRate <= 0) otherFail = "income";
+            else if (ev.EffectiveRatio < needRatio) otherFail = "power";
+            else if (ev.Goals.Count == 0) otherFail = "no_goal";
+            else if (ev.SideBordering > ev.SideCap) otherFail = "side_cap";
+            // (reserves are not a plan blocker: a country with a plan saves money, see WarPlan.Prepare)
+            ev.PlanCandidate = !ev.Ok && otherFail == null;
 
             // ---- the whole breakdown (also for rejected candidates; the AI only logs the chosen one)
             sb.Append(ev.Ok ? " OK" : " REJECT:" + fail);

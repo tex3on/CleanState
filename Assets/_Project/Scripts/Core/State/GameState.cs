@@ -11,8 +11,8 @@ namespace GS.Core
 
     public sealed class GameState
     {
-        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 6;
+        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan). SaveSystem rejects other versions with a clear error.</summary>
+        public const int CurrentVersion = 7;
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -177,6 +177,9 @@ namespace GS.Core
         public bool CannotDeclareWar;
         /// <summary>Tick of the last war this country declared (-1 = never). The AI waits Rules.AiWarCooldownDays between its own offensive wars.</summary>
         public long LastWarDeclaredTick = -1;
+        /// <summary>AI concentration plan (WarPlan): the country it is massing divisions against (-1 = no plan), the tick the plan started, and the tick before which it plans nothing (after an expired plan).</summary>
+        public int WarPlanTarget = -1;
+        public long WarPlanSinceTick, WarPlanBlockedUntil;
         public int CapitalRegion = -1;
         public int Era;
 

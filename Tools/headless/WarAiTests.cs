@@ -38,13 +38,16 @@ public static class WarAiTests
             for (int b = 0; b < n; b++)
             {
                 if (b == a || !st.Countries[b].Alive || cx.BorderTiles[b] == null) continue;
-                int nearTile = cx.BorderTiles[b].FirstOrDefault(t => sim.Cache.IsSupplied(a, t), -1);
+                int nearTile = -1;
+                foreach (int bt in cx.BorderTiles[b]) if (sim.Cache.IsSupplied(a, bt)) { nearTile = bt; break; }
                 if (nearTile < 0) continue;
                 var others = Enumerable.Range(0, n).Where(o => o != a && o != b && adj[a * n + o] && st.Countries[o].Alive).ToList();
                 var coverTiles = new List<int>(); bool coverable = true;
                 foreach (int o in others)
                 {
-                    var tile = Enumerable.Range(0, st.Tiles.Length).FirstOrDefault(t => cx.Near(o)[t] && !cx.Near(b)[t] && st.Tiles[t].Owner == a && sim.Cache.IsSupplied(a, t), -1);
+                    int tile = -1;
+                    for (int tt = 0; tt < st.Tiles.Length && tile < 0; tt++)
+                        if (cx.Near(o)[tt] && !cx.Near(b)[tt] && st.Tiles[tt].Owner == a && sim.Cache.IsSupplied(a, tt)) tile = tt;
                     if (tile < 0) { coverable = false; break; }
                     coverTiles.Add(tile);
                 }
@@ -68,7 +71,7 @@ public static class WarAiTests
         fails = 0;
         Console.WriteLine("[AI war evaluation]");
         var rl = db.Rules;
-        Check(GameState.CurrentVersion == 6, "save version is 6");
+        Check(GameState.CurrentVersion >= 7, "save version is at least 7 (war plan fields)");
         Check(rl.AiWarMinDivisions >= 1 && rl.AiWarPowerRatio >= 1.0 && rl.AiWarCooldownDays > 0 && rl.AllyJoinDelayDays > 0 && rl.AiWarSideBase == 3 && rl.AiWarSideMax == 6 && rl.AiWarSideRatioStart == 2.0 && rl.AiWarSideRatioStep == 0.5,
             "rules loaded: min divisions " + rl.AiWarMinDivisions + ", ratio " + rl.AiWarPowerRatio + ", cooldown " + rl.AiWarCooldownDays + " d, ally delay " + rl.AllyJoinDelayDays + " d, cap 3..6");
 
@@ -170,7 +173,7 @@ public static class WarAiTests
         var rl = db.Rules;
         GameState st; var sim = Fresh(db, sc, map, out st);
         int n = st.Countries.Count; var adj = WarEvaluation.OwnerAdjacency(sim);
-        Func<int, int, bool> B = (x, y) => adj[x * n + y];
+        Func<int, int, bool> B = (p1, p2) => adj[p1 * n + p2];
         // a -> b with: x (a's ally, far from every enemy), z (a's ally bordering b), y (b's ally, far from every attacker), w (b's ally bordering a)
         int a = -1, b = -1, x = -1, z = -1, y = -1, w = -1;
         for (int i = 0; i < n && a < 0; i++)
@@ -235,7 +238,8 @@ public static class WarAiTests
             for (int j = 0; j < n && x < 0; j++)
             {
                 if (j == i || !adj[i * n + j] || st.Countries[i].CannotDeclareWar) continue;
-                int k = Enumerable.Range(0, n).FirstOrDefault(q => q != i && q != j && !adj[q * n + j] && !adj[q * n + i], -1);
+                int k = -1;
+                for (int q = 0; q < n && k < 0; q++) if (q != i && q != j && !adj[q * n + j] && !adj[q * n + i]) k = q;
                 if (k >= 0) { a = i; b = j; x = k; }
             }
         Check(x >= 0, "found a layout for the save test");
@@ -259,14 +263,14 @@ public static class WarAiTests
     {
         Console.WriteLine("[AI declarations obey the rules (3 years, all AI)]");
         var st = ScenarioBuilder.Build(db, sc, map); var sim = ScenarioBuilder.StartGame(db, st, sc);
-        var lastDecl = new Dictionary<int, long>(); int wars = 0, bad = 0, overlap = 0, cool = 0, noGoal = 0, human = 0;
+        var lastDecl = new Dictionary<int, long>(); var declarers = new HashSet<int>(); int wars = 0, bad = 0, overlap = 0, cool = 0, noGoal = 0, human = 0;
         for (int d = 0; d < 3 * 365; d++)
         {
             sim.Tick();
             foreach (var ev in sim.Events)
             {
                 if (ev.Type != SimEventType.WarDeclared || (ev.Text != null && ev.Text.StartsWith("joined"))) continue;
-                wars++;
+                wars++; declarers.Add(ev.Country);
                 if (ev.Text == null || !ev.Text.Contains("ai:war_eval") || !ev.Text.Contains(" OK")) bad++;
                 var war = st.Wars.Last(w => w.Declarer == ev.Country && w.Target == ev.Other);
                 if (war.Goals.Count == 0) noGoal++;
@@ -276,7 +280,8 @@ public static class WarAiTests
                 if (st.Countries[ev.Country].Minor || st.Countries[ev.Country].CannotDeclareWar) human++;
             }
         }
-        Console.WriteLine("  (" + wars + " wars declared in 3 years)");
+        Console.WriteLine("  (" + wars + " wars declared in 3 years by " + string.Join(",", declarers.OrderBy(i => i).Select(i => st.Countries[i].Tag)) + ")");
+        Check(declarers.Count >= 3, "the concentration plan lets at least 3 different countries start wars in 3 years (" + declarers.Count + ")");
         Check(bad == 0, "every AI declaration carries an OK score breakdown (" + bad + " without)");
         Check(noGoal == 0, "every AI war has at least one recorded war goal (" + noGoal + " without)");
         Check(overlap == 0, "no AI country declares while another offensive war of its own is running (" + overlap + ")");

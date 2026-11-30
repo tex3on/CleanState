@@ -167,3 +167,30 @@ Interpretations of mine (Daniil can overrule):
 * Max one offensive war is checked together with "in a defensive war": a country at any war does not declare (`at_war`), because its army is committed.
 
 Not done (needs a decision): (1) a staging plan for the AI (collect divisions at the border of its best candidate, keep one at the others) so that more countries than VAL and LAB can qualify; (2) acting on the war goal at peace (annex or cede the goal regions held by the attacker instead of a white peace), which also stops the same war repeating every year; (3) both change the game noticeably, so I did not do them unasked.
+
+---
+
+## AI concentration plan (2026-11-30, session 12, part A)
+
+Rules: Bible 4.19 (`Core/Sim/WarPlan.cs`; `aiPlan*` keys in `rules.json` via `Tools/gen_data.py`). Same tool, same 5 seeds x 5 years. "Before" = commit `3eead2c` (HEAD before this change, numbers from the session-11 section above); "after" = this change. The report has a new section "Attackers and the concentration plan".
+
+| | before | after |
+|---|---|---|
+| wars declared (5 seeds x 5 years) | 25 (1.00 per year) | 41 (1.64 per year; per seed 7-9) |
+| distinct attackers | 2 (VAL, LAB) | **4** (VAL, TAR, OPA, LAB) |
+| declarations where the declarer had an other border with no division near it | 0 | 0 of 41 (the evaluation makes it 0; measured at the declaration) |
+| wars that came from a plan (the declarer had a plan the day before) | - | 34 of 41 |
+| plans started / country-days with a plan | - | 57 / 3,208 |
+| war outcomes (ended): attacker won / defender won / stalemate / running | 20 / 0 / 0 / 4 | 23 / 0 / 3 / 15 (3 stalemates are OPA -> SAA) |
+| futile / costly / P7 suicidal wars | 0 / 0 / 0 | 1 / 0 / 0 |
+| same declarer -> target pair again within 400 days / ever | - | 2 / 25 of 41 |
+| passive player attacked within 365 days (95 cases), median day | 15, day 58 | 22, day 58 |
+| P1 (more than 3 enemies at once, first 90 days) | 0 of 95 | 0 of 95 |
+| pathology flags in the all-AI runs | 7 | 21 (all P3 "stuck divisions", see below) |
+
+Reading (honest):
+* **The target "at least 5 distinct attackers" is NOT reached: 4.** TAR (ratio 3-4.6 against LAT, was blocked because its border with LAT lies outside its supply range and 29 divisions stood in a stack on the capital at organization 0), OPA (against SAA; needed one cover division at its FOR border that lies in a part of the country cut off from the rest by foreign land, so the cover is recruited there) and LAB (only in one of five seeds: it is busy with the war against TNR whose 388 days outlast its own 365-day cooldown) joined VAL. The other countries fail on the power ratio, not on the army layout: SAN -> SAA about 1.0 (needs 1.5), IST -> LAT 0.6, FOR -> OPA 0.7-1.4, LAT -> TAR 0.3; LIT, SOI, TUG, HOT, FES, GRE, TOM, KON, VER have only allied or no neighbours. I did not lower `aiWarPowerRatio` (a design number, not mine). Peace deals and a truce (part B) free LAB and move the power ratios, so the count is measured again after part B.
+* **What made the difference was supply, not the walking.** The first version (divisions walk to the border) changed nothing for TAR: no tile near the LAT border was supplied, so no destination existed. A plan now buys a supply point at that border (and holds the building queue while the treasury cannot pay it or the 60-day upkeep reserve), and OPA's cover division is recruited where it is needed.
+* **P3 grew (division with an order stays on its tile > 30 days): about 1.4k -> 94k division-days over the 5 seeds**, TAR (23-30 divisions per seed, up to 1,440 days) and OPA. Only about 560 of them are in peace (so not the plan walking); the rest are war-time stuck divisions of the TAR -> LAT and OPA -> SAA wars, i.e. the known cause (organization-0 attackers, see "Retreat mode" above). It was invisible before because those wars did not happen. Not fixed.
+* **Wars are no longer all against TNR.** Targets now LAT (TAR), SAA (OPA), FOR (LAB), TNR (VAL, LAB). Every war is still a white peace after about a year and the same pair returns every year (25 of 41 wars repeat a pair, 2 within 400 days): the cooldown is 365 days and the wars last 388. Acting on the war goal at peace (part B) is the answer to that.
+* **Interpretations of mine (Daniil can overrule):** plan target = the best plan candidate by effective power ratio; the reserve of money and manpower is not a plan blocker (the AI saves for it); garrison per other border = 1; quietest border = the weakest neighbour; three divisions per weekly think; a plan is dropped after 365 days with a 180-day pause.

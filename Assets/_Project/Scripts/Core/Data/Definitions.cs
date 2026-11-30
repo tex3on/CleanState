@@ -287,6 +287,12 @@ namespace GS.Core
         public double AiWarSideRatioStart = 2.0;
         public double AiWarSideRatioStep = 0.5;
         public int AiWarSideMax = 6;
+        // concentration plan (WarPlan.cs): a country that has a best war target but no ready army at that border moves divisions there in peace
+        public int AiPlanGarrison = 1;                  // divisions kept at every other non-allied border while concentrating (never less than AiOtherBorderCover)
+        public int AiPlanMovesPerThink = 3;             // divisions that start walking to the target border per weekly think (gradual, not a mass move)
+        public int AiPlanMaxDays = 365;                 // a plan that did not end in a war after this many days is dropped ...
+        public int AiPlanCooldownDays = 180;            // ... and the country plans nothing for this long
+        public int AiPlanWalkSteps = 60;                // longest walk (tile steps) of a concentrating division
         public double StartingStability = 0.6;
 
         // ---- divisions
