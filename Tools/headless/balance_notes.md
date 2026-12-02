@@ -280,3 +280,34 @@ Reading: the war game is unchanged in count (wars, regions, supply points, army 
 - The AI war evaluation still uses `aiWarManpowerUpkeepPerDay` (1 %/day) for its manpower reserve, which is 5x the real rate (`manpowerUpkeepPerYear` 0.75 = 0.2 %/day); it only makes the AI a bit more careful with people, so I left it. Its money reserve now uses the real division upkeep.
 - T1 is measured on gross income; on net income the median treasury at year 20 is about 16 months (net is half of gross), which would not pass a net-income reading of the target.
 - Only the Zemlya scenario, 5 seeds (10 for the hold-out), 20 years.
+
+---
+
+## P3 stuck divisions: classification and the organization-0 fix (2026-12-02, session 14)
+
+Tool: `BalanceReport.cs` section "P3 stuck divisions by reason" (every stuck division-day lands in exactly one reason, first match wins: training, retreating, org 0 + attack order, next tile full, enemy on the next tile, advance rule refuses, not supplied, order never re-planned, pinned + auto-cover, other). There is no zone of control in the game, so "enemy or ZOC" is "enemy division on the next tile". "Below an attack threshold" has no counterpart in `CombatSystem.Collect`: it drops attackers only at organization <= 0 (the 50 % "healthy" check in `FrontSystem.Order` is applied when an order is issued, never later).
+
+Commits: `0192e98` classifier, `f5c222e` fix (`CombatSystem.Collect` clears `Path` and `MoveProgress` of an attacker dropped for organization 0). The simulation is deterministic, so the same build gives the same table; a different rule changes every later war, so small deltas below are noise.
+
+| 5 seeds | before the fix | after the fix |
+|---|---|---|
+| 5 years: stuck division-days | 1,885 (org 0: 1,849 = 98.1 %) | 0 |
+| 20 years: stuck division-days | 143,835 | 44,226 (-69 %) |
+| 20 years: org 0 + attack order | 19,540 (160 divisions, longest 375 d) | 0 |
+| 20 years: retreating | 2,663 (21 divisions, longest 407 d) | 0 |
+| 20 years: next tile full (stack limit) | 120,859 (288 divisions, longest 3,055 d) | 44,152 (73 divisions, longest 2,503 d) |
+| 20 years: order never re-planned | 748 | 71 |
+| 20 years: not supplied / other | 17 / 8 | 3 / 0 |
+| 20 years: wars (sum of seeds) | 115 | 123 |
+| 20 years: tile controller changes | 28,207 | 32,207 (+14 %) |
+| 20 years: regions changing owner | 102 | 107 |
+| 20 years: divisions lost | 724 | 969 (+34 %) |
+| 20 years: pathology flags | 38 | 22 |
+
+Reading (honest):
+* Reason 3 was the one clear bug and it is gone: the target (-80 % of the stuck division-days that are bugs) is met for it (-100 %, 20 years and 5 years). Total stuck division-days fell by 69 % over 20 years, **not** by 80 %, because 84 % of the old total (and 99.8 % of the new one) is reason 4, which was left alone on purpose (design choice).
+* Reason 4 split (after the fix, 20 years): 41,112 division-days (93 %) are "every division on the full tile is idle" (nobody there has an order, so nobody ever leaves; 49 divisions, up to 2,432 days), 2,713 "some occupants idle", 327 "every occupant has an order". So it is a permanent standoff, not a queue. By the "never resolves" definition that looks like a bug, but fixing it changes stack rules / `FrontSystem.Order`, so I did not. One-line recommendation: let `FrontSystem.Order` (and the AI hold logic) move an idle division off a tile that holds more than `StackSoft` divisions when a tile with room exists, or let a division that waits at the hard cap for more than N days re-plan its order.
+* Reason 7: `MovementSystem` never blocks on supply, it only makes a step 1.5x slower, so "no supply (cannot move)" is a handful of division-days (17 / 3). Not a problem.
+* Reason 8 ("order never re-planned"): `FrontSystem.DistributeAndOrder` orders only divisions with an empty `Path`, so a path that stops progressing is never replaced. Tiny now (71), recommendation only: clear the `Path` of a division that has not changed tile for 30 days.
+* More divisions are lost after the fix (+34 % in 20 years, +26 % in 5 years): attackers that used to stand idle at organization 0 now retreat or hold, are re-ordered and fight again. Plausible, but the chaotic run-to-run difference is of the same order of magnitude for the 5-year numbers; the 20-year number is what I would trust. Wars per year, regions changing owner: no real change.
+* Front quality (`frontquality`, all-AI): pockets per game-month 1.81 -> 1.58, longest pocket 22 -> 72 days, isolated division-days per game 606 now; the tests are green (`ALL OK`, `VIEW OK`, `determinism OK`). The save version stays 8.

@@ -143,7 +143,12 @@ public static class BalanceReport
         if (u.Organization <= 0 && hostileNext) return ROrgZero;
         int friendly = 0; foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner || sim.Allied(o.Owner, u.Owner)) friendly++;
         bool swap = false; foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner && o.BattleId == 0 && o.Path.Count > 0 && o.Path[0] == u.Tile) swap = true;
-        if (friendly >= sim.StackHard(next) && !swap) return RFullTile;
+        if (friendly >= sim.StackHard(next) && !swap)
+        {
+            // who fills the tile? idle = nobody there has an order, so nothing will ever leave; the rest have orders of their own
+            int idle = 0, total = 0; foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner || sim.Allied(o.Owner, u.Owner)) { total++; if (o.Path.Count == 0 && o.BattleId == 0) idle++; }
+            return RFullTile + (idle == total ? ", all occupants idle" : idle > 0 ? ", some occupants idle" : ", every occupant has an order");
+        }
         // there is no zone of control in this game: "blocked by an enemy" = an enemy division stands on the next tile
         if (MovementSystem.HasEnemies(sim, u.Owner, next)) return REnemy;
         string adv = Advance.CanCapture(sim, u.Owner, next);
