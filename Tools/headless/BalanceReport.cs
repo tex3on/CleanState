@@ -72,11 +72,20 @@ public static class BalanceReport
         public List<string> Flags = new List<string>();
         public int PlayerLikeEnemiesMax;
         public int PlansStarted, PlanDays, PlanWarsFromPlan; public long StuckPeaceDays;
+        public Dictionary<string, StuckReason> StuckReasons = new Dictionary<string, StuckReason>();   // P3 classifier: reason -> counters of this seed
         public int Deals, WhitePeaces, Capitulations;                 // how wars ended (PeaceMade "deal" / "white_peace", CountryDefeated)
         public List<string> RegionMoves = new List<string>();         // "d123 TNR -> VAL tnr_05 (deal|capitulation)"
         public List<string> DealLines = new List<string>();           // the debug line of every deal: war id, scores
         public Dictionary<string, int> GainsPerCountryYear = new Dictionary<string, int>();   // "TAG:year" -> regions gained   // concentration plan: plans started, country-days with a plan, wars declared by a country that had a plan the day before
     }
+
+    // One row of the P3 stuck-division classifier (per seed; the report sums seeds, distinct divisions are counted per seed because ids repeat between seeds)
+    sealed class StuckReason { public long Days; public int Longest; public HashSet<int> Units = new HashSet<int>(); }
+
+    // Order of the checks = priority of the reasons (a stuck division-day gets the FIRST one that matches)
+    const string RTraining = "1 training", RRetreating = "2 retreating", ROrgZero = "3 organization 0 with an attack order", RFullTile = "4 next tile full (stack limit)",
+        REnemy = "5 enemy division on the next tile", RAdvance = "6 advance rule refuses the next step", RNoSupply = "7 not supplied", RReplan = "8 order never re-planned by the front system",
+        RPinned = "9 pinned manual order with auto-cover", ROther = "10 other";
 
     sealed class ProbeResult { public string Tag; public int Day1War = -1; public string Attacker = "-"; public int MaxEnemies90, MaxEnemies365, WarsAgainst365; public int DefeatedDay = -1; public string FirstReason = "-"; }
 
@@ -115,7 +124,36 @@ public static class BalanceReport
         Console.WriteLine("[balance] wrote " + path);
         int flags = results.Sum(r => r.Flags.Count);
         Console.WriteLine("[balance] pathology flags in the all-AI runs: " + flags);
+        Console.WriteLine("[balance] P3 stuck divisions by reason:");
+        Console.Write(StuckTable(results));
         return 0;
+    }
+
+    // ------------------------------------------------------------------------------------------------ P3: why is a division with an order not moving
+    // Evaluated on the end-of-day state of a division that has an order and did not change tile for more than ThrStuckDays days (not in battle).
+    // Mirrors MovementSystem.Tick / CombatSystem.Collect / SupplySystem / FrontSystem.DistributeAndOrder; the checks are in the priority order of the task.
+    static string ClassifyStuck(Simulation sim, UnitState u, int orderAge)
+    {
+        var s = sim.State; var rules = sim.Db.Rules;
+        if (u.TrainingDays > 0) return RTraining;
+        if (u.Retreating) return RRetreating;
+        int next = u.Path[0];
+        bool hostileNext = MovementSystem.HasEnemies(sim, u.Owner, next) || Advance.IsHostileCapture(sim, u.Owner, next);
+        // CombatSystem.Collect drops an attacker with Organization <= 0 and keeps its Path; SupplySystem restores organization only with an empty Path
+        if (u.Organization <= 0 && hostileNext) return ROrgZero;
+        int friendly = 0; foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner || sim.Allied(o.Owner, u.Owner)) friendly++;
+        bool swap = false; foreach (var o in sim.Cache.UnitsAt(next)) if (o.Owner == u.Owner && o.BattleId == 0 && o.Path.Count > 0 && o.Path[0] == u.Tile) swap = true;
+        if (friendly >= sim.StackHard(next) && !swap) return RFullTile;
+        // there is no zone of control in this game: "blocked by an enemy" = an enemy division stands on the next tile
+        if (MovementSystem.HasEnemies(sim, u.Owner, next)) return REnemy;
+        string adv = Advance.CanCapture(sim, u.Owner, next);
+        if (adv != null) return RAdvance + " (" + adv + ")";
+        // MovementSystem never blocks on supply, it only makes a step 1.5x slower; counted here because the task asks for it
+        if (!u.Supplied) return RNoSupply;
+        // FrontSystem.DistributeAndOrder gives orders only to divisions with an EMPTY path, so an order older than frontOrderDays is never re-planned
+        if (orderAge > rules.FrontOrderDays && !(u.Pinned && u.Direction == 0)) return RReplan;
+        if (u.Pinned && s.Countries[u.Owner].AutoCover) return RPinned;
+        return ROther;
     }
 
     // ------------------------------------------------------------------------------------------------ one all-AI game
@@ -128,6 +166,7 @@ public static class BalanceReport
         long spCost = SupplyPointSystem.CostMoney(sim) * 2;
         var uncoveredSince = new Dictionary<int, int>[st.Countries.Count]; for (int i = 0; i < uncoveredSince.Length; i++) uncoveredSince[i] = new Dictionary<int, int>();
         var unitTile = new Dictionary<int, int>(); var unitSince = new Dictionary<int, int>(); var unitStuck = new HashSet<int>();
+        var orderDest = new Dictionary<int, int>(); var orderSince = new Dictionary<int, int>();   // P3 classifier: when did the division get its current order (destination changed)
         int warsY = 0, tilesY = 0, regionsY = 0; var sw = Stopwatch.StartNew();
         int sidesSum = 0;
         var prevOwner = new int[st.Regions.Count]; for (int i = 0; i < prevOwner.Length; i++) prevOwner[i] = st.Regions[i].Owner;
@@ -239,13 +278,21 @@ public static class BalanceReport
                 if (!u.Supplied) r.UnitDaysOut++;
                 if (atWar) { r.UnitDaysWar++; if (!u.Supplied) r.UnitDaysWarOut++; }
                 int prev;
+                if (u.Path.Count == 0) orderDest.Remove(u.Id);
+                else { int od; if (!orderDest.TryGetValue(u.Id, out od) || od != u.Path[u.Path.Count - 1]) { orderDest[u.Id] = u.Path[u.Path.Count - 1]; orderSince[u.Id] = d; } }
                 if (!unitTile.TryGetValue(u.Id, out prev) || prev != u.Tile || u.Path.Count == 0 || u.BattleId != 0) { unitTile[u.Id] = u.Tile; unitSince[u.Id] = d; }
                 else
                 {
                     int stuck = d - unitSince[u.Id];
                     var a = r.A[u.Owner];
                     if (stuck > a.StuckMax) a.StuckMax = stuck;
-                    if (stuck > ThrStuckDays) { if (!atWar) r.StuckPeaceDays++; a.StuckUnitDays++; if (unitStuck.Add(u.Id)) a.StuckUnits++; }
+                    if (stuck > ThrStuckDays)
+                    {
+                        if (!atWar) r.StuckPeaceDays++; a.StuckUnitDays++; if (unitStuck.Add(u.Id)) a.StuckUnits++;
+                        string why = ClassifyStuck(sim, u, d - orderSince[u.Id]);
+                        StuckReason sr; if (!r.StuckReasons.TryGetValue(why, out sr)) { sr = new StuckReason(); r.StuckReasons[why] = sr; }
+                        sr.Days++; sr.Units.Add(u.Id); if (stuck > sr.Longest) sr.Longest = stuck;
+                    }
                 }
             }
 
@@ -430,6 +477,24 @@ public static class BalanceReport
     }
 
     // ------------------------------------------------------------------------------------------------ rendering
+    // P3 classifier table: every stuck division-day (order, same tile > ThrStuckDays days, not in battle) is in exactly one row
+    static string StuckTable(List<SeedResult> results)
+    {
+        var sb = new StringBuilder();
+        long total = results.Sum(x => x.StuckReasons.Values.Sum(v => v.Days));
+        sb.AppendLine("| reason | division-days | share | distinct divisions (sum of seeds) | longest stuck (days) |");
+        sb.AppendLine("|---|---|---|---|---|");
+        var keys = results.SelectMany(x => x.StuckReasons.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
+        foreach (var k in keys)
+        {
+            long days = 0; int units = 0, longest = 0;
+            foreach (var r in results) { StuckReason sr; if (r.StuckReasons.TryGetValue(k, out sr)) { days += sr.Days; units += sr.Units.Count; if (sr.Longest > longest) longest = sr.Longest; } }
+            sb.AppendLine("| " + k + " | " + days + " | " + (total == 0 ? "-" : (100.0 * days / total).ToString("0.0") + " %") + " | " + units + " | " + longest + " |");
+        }
+        sb.AppendLine("| **all** | **" + total + "** | 100 % | | |");
+        return sb.ToString();
+    }
+
     static void RenderWars(StringBuilder sb, List<SeedResult> results, int years)
     {
         sb.AppendLine("## Wars: outcomes, winners, suicidal wars (P7)");
@@ -743,6 +808,12 @@ public static class BalanceReport
         sb.AppendLine("Wars/year, tiles/year and s/year list years 1..N. 'Tiles changed hands' counts every controller change (also the reset after a white peace and annexation of whole regions).");
         sb.AppendLine();
 
+        sb.AppendLine("## P3 stuck divisions by reason");
+        sb.AppendLine();
+        sb.AppendLine("Every stuck division-day (the division has an order, did not change tile for more than " + ThrStuckDays + " days, is not in battle) is counted once, under the FIRST matching reason. Sum of " + results.Count + " seeds x " + years + " years. Longest = the longest streak (days) that was in this reason on one of its days.");
+        sb.AppendLine();
+        sb.Append(StuckTable(results));
+        sb.AppendLine();
         RenderWars(sb, results, years);
         RenderAttackers(sb, results, years);
         RenderConquests(sb, results, years);
