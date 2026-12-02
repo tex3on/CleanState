@@ -294,7 +294,13 @@ namespace GS.Core
                 UnitState u;
                 if (!sim.Cache.UnitById.TryGetValue(b.Attackers[i], out u) || !sim.Graph.IsAdjacent(u.Tile, b.Tile) || u.Organization <= 0)
                 {
-                    if (u != null) u.BattleId = 0;
+                    if (u != null)
+                    {
+                        u.BattleId = 0;
+                        // an attacker dropped for organization 0 loses its attack order: SupplySystem restores organization only for divisions with an empty Path,
+                        // so keeping the Path left it stuck for ever (balance report P3, 98 % of all stuck division-days)
+                        if (u.Organization <= 0) { u.Path.Clear(); u.MoveProgress = 0; }
+                    }
                     b.Attackers.RemoveAt(i);
                     continue;
                 }
