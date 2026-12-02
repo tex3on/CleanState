@@ -32,7 +32,7 @@ namespace GS.Game
             if (me.Era + 1 < sim.Db.Eras.Count)
             {
                 GUI.enabled = advErr == null;
-                if (GUILayout.Button(Loc.T("ui_advance_era") + " → " + Loc.T(sim.Db.Eras[me.Era + 1].Id) + "  ($" + sim.Db.Eras[me.Era + 1].AdvanceMoney + ")", buttonWrap)) Root.Issue(adv);
+                if (LBtn(Loc.T("ui_advance_era") + " → " + Loc.T(sim.Db.Eras[me.Era + 1].Id) + "  ($" + sim.Db.Eras[me.Era + 1].AdvanceMoney + ")", buttonWrap)) Root.Issue(adv);
                 if (advErr != null) Tip(Loc.T("err_" + advErr));
                 GUI.enabled = true;
             }
@@ -44,7 +44,7 @@ namespace GS.Game
                 var cmd = new StartResearchCommand { CountryIndex = me.Index, Tech = t.Id };
                 string err = cmd.Validate(sim);
                 GUI.enabled = err == null;
-                if (GUILayout.Button(Loc.T(t.Id) + "  <color=#aaaaaa>" + Loc.T(sim.Db.Eras[t.Era].Id) + " · " + t.Cost + (t.Era > me.Era ? " ×2" : "") + "</color>", button)) Root.Issue(cmd);
+                if (LBtn(Loc.T(t.Id) + "  <color=" + UiStyle.HexMuted + ">" + Loc.T(sim.Db.Eras[t.Era].Id) + " · " + t.Cost + (t.Era > me.Era ? " ×2" : "") + "</color>", button)) Root.Issue(cmd);
                 if (err != null) Tip(Loc.T("err_" + err));
                 GUI.enabled = true;
             }
@@ -92,25 +92,25 @@ namespace GS.Game
                 var fr = GUILayoutUtility.GetRect(26, 18, GUILayout.Width(26), GUILayout.Height(18));
                 DrawFlag(fr, c, false);
                 GUILayout.Label("<b>" + CountryLine(c) + "</b>", label, GUILayout.Width(300));
-                GUILayout.Label((war ? "<color=#ff7a6a>" + Loc.T("ui_war_short") + "</color>" : (ally ? "<color=#8fd18f>" + Loc.T("ui_ally_short") + "</color>" : "")), small, GUILayout.Width(64));
-                GUILayout.Label((rel >= 0 ? "<color=#8fd18f>+" : "<color=#ff8a7a>") + rel + "</color>", label, GUILayout.Width(44));
+                GUILayout.Label((war ? "<color=" + UiStyle.HexBad + ">" + Loc.T("ui_war_short") + "</color>" : (ally ? "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_ally_short") + "</color>" : "")), small, GUILayout.Width(64));
+                GUILayout.Label((rel >= 0 ? "<color=" + UiStyle.HexGood + ">+" : "<color=" + UiStyle.HexBad + ">") + rel + "</color>", label, GUILayout.Width(44));
                 Tip(Loc.T("ui_tip_relation"));
                 if (!war)
                 {
                     var dw = new DeclareWarCommand { CountryIndex = me.Index, Target = c.Index, Reason = "player" };
                     string e1 = dw.Validate(sim);
                     GUI.enabled = e1 == null;
-                    if (GUILayout.Button(Loc.T("ui_declare_war"), buttonC, GUILayout.Width(110))) Root.Issue(dw);
+                    if (LBtn(Loc.T("ui_declare_war"), buttonC, GUILayout.Width(110))) Root.Issue(dw);
                     Tip(e1 == null ? Loc.T("ui_declare_war") : Loc.T("err_" + e1));
                     var ir = new ImproveRelationsCommand { CountryIndex = me.Index, Target = c.Index };
                     string e2 = ir.Validate(sim);
                     GUI.enabled = e2 == null;
-                    if (GUILayout.Button(Loc.T("ui_improve_short"), buttonC, GUILayout.Width(80))) Root.Issue(ir);
+                    if (LBtn(Loc.T("ui_improve_short"), buttonC, GUILayout.Width(80))) Root.Issue(ir);
                     Tip(e2 == null ? Loc.T("ui_improve") : Loc.T("err_" + e2));
                     var fa = new FormAllianceCommand { CountryIndex = me.Index, Target = c.Index };
                     string e3 = ally ? "allied" : fa.Validate(sim);
                     GUI.enabled = !ally && e3 == null;
-                    if (GUILayout.Button(Loc.T("ui_alliance"), buttonC, GUILayout.Width(80))) Root.Issue(fa);
+                    if (LBtn(Loc.T("ui_alliance"), buttonC, GUILayout.Width(80))) Root.Issue(fa);
                     Tip(ally ? Loc.T("ui_ally_short") : (e3 == null ? Loc.T("ui_alliance") : Loc.T("err_" + e3)));
                     GUI.enabled = true;
                 }
@@ -119,7 +119,7 @@ namespace GS.Game
                     var pc = new ProposePeaceCommand { CountryIndex = me.Index, Target = c.Index };
                     string e4 = pc.Validate(sim);
                     GUI.enabled = e4 == null;
-                    if (GUILayout.Button(Loc.T("ui_peace"), buttonC, GUILayout.Width(150))) Root.Issue(pc);
+                    if (LBtn(Loc.T("ui_peace"), buttonC, GUILayout.Width(150))) Root.Issue(pc);
                     Tip(e4 == null ? Loc.T("ui_peace") : Loc.T("err_" + e4));
                     GUI.enabled = true;
                 }
@@ -143,7 +143,7 @@ namespace GS.Game
             foreach (var al in s.Alliances)
             {
                 bool mine = al.Contains(me.Index);
-                GUILayout.Label((mine ? "<color=#ffcc55>★ </color>" : "") + TagList(al), label);
+                GUILayout.Label((mine ? "<color=" + UiStyle.HexWarn + ">★ </color>" : "") + TagList(al), label);
             }
             GUILayout.EndScrollView();
         }
@@ -175,7 +175,7 @@ namespace GS.Game
             scroll = GUILayout.BeginScrollView(scroll);
 
             Section(Loc.T("ui_build_queue"));
-            if (me.Construction.Count == 0) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_nothing_queued") + "</color>", wrap);
+            if (me.Construction.Count == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_nothing_queued") + "</color>", wrap);
             foreach (var it in me.Construction)
             {
                 var b = sim.Db.BuildingById[it.Building];
@@ -183,13 +183,13 @@ namespace GS.Game
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(Loc.T(it.Building) + " — " + s.Regions[it.Region].Id, label, GUILayout.Width(380));
                 GUILayout.Label((it.Progress * 100 / cost) + "%", label, GUILayout.Width(50));
-                if (GUILayout.Button(Loc.T("ui_show"), buttonC, GUILayout.Width(80))) ShowRegion(it.Region);
+                if (LBtn(Loc.T("ui_show"), buttonC, GUILayout.Width(80))) ShowRegion(it.Region);
                 GUILayout.EndHorizontal();
                 Bar(it.Progress / (float)cost);
             }
 
             Section(Loc.T("ui_recruit_queue"));
-            if (me.Recruitment.Count == 0) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_nothing_queued") + "</color>", wrap);
+            if (me.Recruitment.Count == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_nothing_queued") + "</color>", wrap);
             foreach (var it in me.Recruitment)
             {
                 var tpl = Divisions.Find(me, it.Template);
@@ -199,7 +199,7 @@ namespace GS.Game
                 Bar(it.Progress / (float)cost);
             }
 
-            Section(Loc.T("ui_supply_points") + "  <color=#aaaaaa>" + SupplyPointSystem.CountOf(sim, me.Index) + "/" + sim.Db.Rules.SupplyPointMaxPerCountry + "</color>");
+            Section(Loc.T("ui_supply_points") + "  <color=" + UiStyle.HexMuted + ">" + SupplyPointSystem.CountOf(sim, me.Index) + "/" + sim.Db.Rules.SupplyPointMaxPerCountry + "</color>");
             int n = 0;
             foreach (var sp in s.SupplyPoints)
             {
@@ -207,11 +207,11 @@ namespace GS.Game
                 n++;
                 int ri = s.Tiles[sp.Tile].Region;
                 GUILayout.BeginHorizontal();
-                GUILayout.Label((ri >= 0 ? s.Regions[ri].Id : "#" + sp.Tile) + "  " + (sp.DaysLeft > 0 ? "<color=#ffcc55>" + Loc.T("ui_under_construction") + " · " + sp.DaysLeft + " " + Loc.T("ui_days") + "</color>" : "<color=#8fd18f>" + Loc.T("ui_supply_active") + "</color> · " + Loc.T("ui_supply_range") + " " + SupplyPointSystem.EffectiveRange(sim, sp)), label, GUILayout.Width(480));
-                if (GUILayout.Button(Loc.T("ui_show"), buttonC, GUILayout.Width(80)) && ri >= 0) ShowRegion(ri);
+                GUILayout.Label((ri >= 0 ? s.Regions[ri].Id : "#" + sp.Tile) + "  " + (sp.DaysLeft > 0 ? "<color=" + UiStyle.HexWarn + ">" + Loc.T("ui_under_construction") + " · " + sp.DaysLeft + " " + Loc.T("ui_days") + "</color>" : "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_supply_active") + "</color> · " + Loc.T("ui_supply_range") + " " + SupplyPointSystem.EffectiveRange(sim, sp)), label, GUILayout.Width(480));
+                if (LBtn(Loc.T("ui_show"), buttonC, GUILayout.Width(80)) && ri >= 0) ShowRegion(ri);
                 GUILayout.EndHorizontal();
             }
-            if (n == 0) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_supply_points") + "</color>", wrap);
+            if (n == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_supply_points") + "</color>", wrap);
             GUILayout.EndScrollView();
         }
 
@@ -231,16 +231,16 @@ namespace GS.Game
                 var r = s.Regions[ri];
                 if (r.Owner != me.Index) continue;
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(r.Id + (r.BigCity ? " <color=#ffcc55>*</color>" : "") + (r.Controller != me.Index ? " <color=#ff8a7a>(" + Loc.T("ui_occupied") + ")</color>" : ""), label, GUILayout.Width(150));
+                GUILayout.Label(r.Id + (r.BigCity ? " <color=" + UiStyle.HexWarn + ">*</color>" : "") + (r.Controller != me.Index ? " <color=" + UiStyle.HexBad + ">(" + Loc.T("ui_occupied") + ")</color>" : ""), label, GUILayout.Width(150));
                 GUILayout.Label(Compact(r.Population), label, GUILayout.Width(100));
                 GUILayout.Label(r.Development + "/5", label, GUILayout.Width(110));
-                if (GUILayout.Button(Loc.T("ui_show"), buttonC, GUILayout.Width(80))) ShowRegion(ri);
+                if (LBtn(Loc.T("ui_show"), buttonC, GUILayout.Width(80))) ShowRegion(ri);
                 if (dev != null)
                 {
                     var cmd = new BuildCommand { CountryIndex = me.Index, Region = ri, Building = "development" };
                     string err = cmd.Validate(sim);
                     GUI.enabled = err == null;
-                    if (GUILayout.Button("+ " + Loc.T("ui_develop"), buttonC, GUILayout.Width(110))) Root.Issue(cmd);
+                    if (LBtn("+ " + Loc.T("ui_develop"), buttonC, GUILayout.Width(110))) Root.Issue(cmd);
                     Tip(err == null ? Loc.T("ui_development") + ": " + Fx.Format(Logistics.BuildPoints(dev, r.Development), 0) + " / $" + Fx.Format(Logistics.BuildMoney(dev, r.Development), 0) : Loc.T("err_" + err));
                     GUI.enabled = true;
                 }

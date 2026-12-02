@@ -56,7 +56,7 @@ namespace GS.Game
             if (GInput.Down(GKey.V)) Root.SetMapMode(Root.Map.Mode == MapMode.Supply ? MapMode.Political : MapMode.Supply);   // supply overlay
         }
 
-        public void Toast(string msg) { toast = msg; toastUntil = Time.unscaledTime + 3f; }
+        public void Toast(string msg, float seconds = 3f) { toast = msg; toastUntil = Time.unscaledTime + seconds; }
 
         /// <summary>Esc: closes the open panel. Returns true when there was one (GameRoot then ignores that Esc).</summary>
         public bool ClosePanel()
@@ -113,10 +113,13 @@ namespace GS.Game
 
             if (toast != null && Time.unscaledTime < toastUntil)
             {
-                float tw = Mathf.Min(760f, W - 520f);
+                // In the game the toast stands in the free left rail above the event log: slide-out panels start at PanelX, so it never covers a panel title.
+                // Menus have no such rail (the menu panel is there): the toast stays top centre.
+                bool rail = Root.Current == GameRoot.Phase.Playing;
+                float tw = rail ? SideW : Mathf.Min(760f, W - 520f);
                 float th = label.CalcHeight(new GUIContent(toast), tw - 28f) + 20f;   // long messages wrap instead of being cut
-                var r = new Rect(W / 2 - tw / 2, TopH + 12, tw, th);
-                GUI.Box(r, GUIContent.none, box);
+                var r = rail ? new Rect(SideX, H - LogH - 16f - th, tw, th) : new Rect(W / 2 - tw / 2, TopH + 12, tw, th);
+                UiStyle.DrawToast(r);
                 GUI.Label(new Rect(r.x + 14, r.y + 10, tw - 28, th - 14), toast, label);
             }
 
@@ -160,7 +163,7 @@ namespace GS.Game
             for (int i = 0; i < names.Length; i++)
             {
                 var br = new Rect(mm.x + 8 + i * 107, mm.y + 7, 103, 30);
-                if (GUI.Button(br, Loc.T(names[i]), Root.Map.Mode == (MapMode)i ? buttonOnC : buttonC)) Root.SetMapMode((MapMode)i);
+                if (Btn(br, Loc.T(names[i]), Root.Map.Mode == (MapMode)i ? buttonOnC : buttonC)) Root.SetMapMode((MapMode)i);
                 TipRoot(br, Loc.T("ui_tip_map_mode"));
             }
         }

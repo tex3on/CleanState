@@ -10,21 +10,21 @@ namespace GS.Game
         // ------------------------------------------------------------------ main menu (placeholder for the stage-3 design)
         void DrawMainMenu(float W, float H)
         {
-            var r = Area(new Rect(80, H / 2 - 240, 460, 480));
+            var r = Area(new Rect(80, H / 2 - 290, 460, 580));   // tall enough for seven 56 px buttons with the new line heights
             GUILayout.BeginArea(new Rect(r.x + 30, r.y + 30, r.width - 60, r.height - 60));
             GUILayout.Label("Clean State", title);
             GUILayout.Label(Loc.T("ui_world_subtitle"), small);
             GUILayout.Space(30);
-            if (GUILayout.Button(Root.Player != null ? Loc.T("ui_continue") : Loc.T("ui_singleplayer"), buttonBig))
+            if (LBtn(Root.Player != null ? Loc.T("ui_continue") : Loc.T("ui_singleplayer"), buttonBig))
                 Root.Current = Root.Player != null ? GameRoot.Phase.Playing : GameRoot.Phase.PickCountry;
-            if (Root.Player != null && GUILayout.Button(Loc.T("ui_new_game"), buttonBig)) Root.NewGame();
+            if (Root.Player != null && LBtn(Loc.T("ui_new_game"), buttonBig)) Root.NewGame();
             GUI.enabled = false;
-            GUILayout.Button(Loc.T("ui_online") + "  (Photon, " + Loc.T("ui_stage") + " 4)", buttonBig);
+            LBtn(Loc.T("ui_online") + "  (Photon, " + Loc.T("ui_stage") + " 4)", buttonBig);
             GUI.enabled = true;
-            if (GUILayout.Button(Loc.T("ui_load"), buttonBig)) Root.LoadGame();
-            if (GUILayout.Button(Loc.T("ui_settings"), buttonBig)) { showSettings = !showSettings; showHelp = false; }
-            if (GUILayout.Button(Loc.T("ui_help"), buttonBig)) { showHelp = !showHelp; showSettings = false; }
-            if (GUILayout.Button(Loc.T("ui_quit"), buttonBig)) Application.Quit();
+            if (LBtn(Loc.T("ui_load"), buttonBig)) Root.LoadGame();
+            if (LBtn(Loc.T("ui_settings"), buttonBig)) { showSettings = !showSettings; showHelp = false; }
+            if (LBtn(Loc.T("ui_help"), buttonBig)) { showHelp = !showHelp; showSettings = false; }
+            if (LBtn(Loc.T("ui_quit"), buttonBig)) Application.Quit();
             GUILayout.EndArea();
 
             if (showSettings)
@@ -34,8 +34,8 @@ namespace GS.Game
                 GUILayout.Label(Loc.T("ui_settings"), title);
                 GUILayout.Label(Loc.T("ui_language"), label);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Русский", button)) Root.SetLanguage("ru");
-                if (GUILayout.Button("English", button)) Root.SetLanguage("en");
+                if (LBtn("Русский", button)) Root.SetLanguage("ru");
+                if (LBtn("English", button)) Root.SetLanguage("en");
                 GUILayout.EndHorizontal();
                 GUILayout.EndArea();
             }
@@ -76,7 +76,7 @@ namespace GS.Game
                 GUILayout.EndScrollView();
             }
             GUILayout.FlexibleSpace();
-            if (cs.Alive && GUILayout.Button(Loc.T("ui_play_as") + " — " + Loc.T(cs.Tag), buttonBig)) Root.StartAs(c);
+            if (cs.Alive && LBtn(Loc.T("ui_play_as") + " — " + Loc.T(cs.Tag), buttonBig)) Root.StartAs(c);
             GUILayout.EndArea();
         }
 

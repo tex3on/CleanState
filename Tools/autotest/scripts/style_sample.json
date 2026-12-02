@@ -1,0 +1,44 @@
+{
+  "name": "style_sample",
+  "timeout": 300,
+  "steps": [
+    { "op": "log", "text": "Style sample (Docs/UI_STYLE.md): hotbar, slide-out panel, army panel, tooltip, toast, a disabled and an active button, hover underline. Run at 1280x720 and 1920x1080." },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "click_tile", "tile": "LAB" },
+    { "op": "camera", "tile": "LAB", "size": 9 },
+    { "op": "box_select", "from": "LAB", "to": "LAB" },
+    { "op": "assert", "what": "selected_units", "min": 1 },
+    { "op": "ui", "action": "form_army", "name": "Home army" },
+    { "op": "assert", "what": "army_count", "min": 1 },
+    { "op": "ui", "action": "assign_general", "index": 0 },
+    { "op": "ui", "action": "reinforce" },
+
+    { "op": "log", "text": "A. the composite: slide-out (Diplomacy), army panel with a disabled Hold/Attack and an active Reinforce, a toast, and a hovered Train button with its tooltip (underline)" },
+    { "op": "open_panel", "name": "diplomacy", "tab": "relations" },
+    { "op": "ui", "action": "toast", "text": "Law enacted: Conscription. Stability may change in the next days.", "seconds": 4 },
+    { "op": "hover", "x": 550, "y": 777 },
+    { "op": "screenshot", "name": "style_sample" },
+
+    { "op": "log", "text": "B. hover on a button: the 2 px underline, plus the tooltip of the army panel" },
+    { "op": "hover" },
+    { "op": "open_panel", "name": "none" },
+    { "op": "screenshot", "name": "army_panel_plain" },
+    { "op": "open_panel", "name": "government", "tab": "laws" },
+    { "op": "hover", "x": 330, "y": 128 },
+    { "op": "screenshot", "name": "hover_button_laws" },
+    { "op": "hover" },
+
+    { "op": "log", "text": "C. menus and the other language (Russian uses another face: Bricolage has no Cyrillic)" },
+    { "op": "open_panel", "name": "economy", "tab": "regions" },
+    { "op": "screenshot", "name": "economy_regions" },
+    { "op": "ui", "action": "language", "lang": "ru" },
+    { "op": "open_panel", "name": "army", "tab": "armies" },
+    { "op": "screenshot", "name": "ru_army_armies" },
+    { "op": "open_panel", "name": "main_menu" },
+    { "op": "screenshot", "name": "ru_main_menu" },
+    { "op": "ui", "action": "language", "lang": "en" },
+    { "op": "screenshot", "name": "en_main_menu" },
+    { "op": "assert", "what": "no_command_errors" }
+  ]
+}

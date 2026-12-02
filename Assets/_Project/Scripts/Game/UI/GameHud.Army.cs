@@ -45,7 +45,7 @@ namespace GS.Game
                 GUILayout.BeginHorizontal();
                 for (int j = i; j < i + perRow && j < items.Count; j++)
                 {
-                    if (GUILayout.Button(Loc.T(items[j]), buttonC, GUILayout.Width(w))) clicked = j;
+                    if (LBtn(Loc.T(items[j]), buttonC, GUILayout.Width(w))) clicked = j;
                     Tip(Loc.T("ui_click_remove"));
                 }
                 GUILayout.EndHorizontal();
@@ -64,15 +64,15 @@ namespace GS.Game
         void StatRow(string labelKey, string tipKey, string value, long delta, bool lowerIsBetter = false)
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Loc.T(labelKey), small, GUILayout.Width(104));
+            GUILayout.Label(Loc.T(labelKey), small, GUILayout.Width(118));
             Tip(Loc.T(tipKey));
             string d = "";
             if (delta >= 50 || delta <= -50)
             {
                 bool good = (delta > 0) != lowerIsBetter;
-                d = "  <color=" + (good ? "#8fd18f" : "#ff8a7a") + ">(" + (delta > 0 ? "+" : "") + Fx.Format(delta, 1) + ")</color>";
+                d = "  <color=" + (good ? UiStyle.HexGood : UiStyle.HexBad) + ">(" + (delta > 0 ? "+" : "") + Fx.Format(delta, 1) + ")</color>";
             }
-            GUILayout.Label("<b>" + value + "</b>" + d, wrap, GUILayout.Width(128));
+            GUILayout.Label("<b>" + value + "</b>" + d, wrap, GUILayout.Width(116));
             GUILayout.EndHorizontal();
         }
 
@@ -105,18 +105,18 @@ namespace GS.Game
             // left: step 1, my templates
             GUILayout.BeginVertical(GUILayout.Width(240));
             GUILayout.Label("1. " + Loc.T("ui_step_pick"), h2);
-            GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_step_pick_hint") + "</color>", wrap);
+            GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_step_pick_hint") + "</color>", wrap);
             scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(118));
             foreach (var t in me.Templates)
             {
                 int used = 0; foreach (var u in sim.State.Units) if (u.Owner == me.Index && u.TemplateId == t.Id) used++;
-                if (GUILayout.Button((draftId == t.Id ? "▶ " : "") + TemplateName(t) + "  <color=#aaaaaa>×" + used + "</color>", draftId == t.Id ? buttonOn : button)) LoadDraft(t);
+                if (LBtn((draftId == t.Id ? "▶ " : "") + TemplateName(t) + "  <color=" + UiStyle.HexMuted + ">×" + used + "</color>", draftId == t.Id ? buttonOn : button)) LoadDraft(t);
                 Tip(Loc.T("ui_tip_template_row"));
             }
             GUILayout.EndScrollView();
-            if (GUILayout.Button("+ " + Loc.T("ui_new_template"), button)) LoadDraft(null);
+            if (LBtn("+ " + Loc.T("ui_new_template"), button)) LoadDraft(null);
             Tip(Loc.T("ui_tip_new_template"));
-            if (GUILayout.Button(Loc.T("ui_add_defaults"), button)) { Divisions.EnsureDefaults(sim, me); sim.Cache.InvalidateStats(); }
+            if (LBtn(Loc.T("ui_add_defaults"), button)) { Divisions.EnsureDefaults(sim, me); sim.Cache.InvalidateStats(); }
             Tip(Loc.T("ui_tip_defaults"));
             Section(Loc.T("ui_preview"));
             if (st.Valid)
@@ -132,7 +132,7 @@ namespace GS.Game
                 StatRow("ui_stat_money", "ui_tip_stat_money", "$" + Fx.Format(st.CostMoney, 0), sst != null ? st.CostMoney - sst.CostMoney : 0, true);
                 foreach (var kv in st.Resources) StatRow("ui_stat_resource", "ui_tip_stat_resource", Loc.T(kv.Key) + " " + Fx.Format(kv.Value, 1), 0);
             }
-            else GUILayout.Label("<color=#ff8a7a>" + Loc.T("err_tpl_no_battalions") + "</color>", wrap);
+            else GUILayout.Label("<color=" + UiStyle.HexBad + ">" + Loc.T("err_tpl_no_battalions") + "</color>", wrap);
             GUILayout.EndVertical();
 
             GUILayout.Space(10);
@@ -140,23 +140,23 @@ namespace GS.Game
             // right: the draft
             GUILayout.BeginVertical();
             scrollB = GUILayout.BeginScrollView(scrollB);
-            GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_designer_hint") + "</color>", wrap);
+            GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_designer_hint") + "</color>", wrap);
             GUILayout.Label(Loc.T("ui_template_name"), small);
             GUI.SetNextControlName(TextFieldName);
-            draftName = GUILayout.TextField(draftName, 40, button);
+            draftName = UiStyle.LayoutTextField(draftName, 40, field);
 
-            GUILayout.Label("2. " + Loc.T("ui_battalions") + " " + draftBat.Count + "/" + rules.DivisionMaxBattalions + "  <color=#9aa0ab>(" + Loc.T("ui_click_remove") + ")</color>", h2);
-            if (draftBat.Count == 0) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_parts_yet") + "</color>", wrap);
+            GUILayout.Label("2. " + Loc.T("ui_battalions") + " " + draftBat.Count + "/" + rules.DivisionMaxBattalions + "  <color=" + UiStyle.HexMuted + ">(" + Loc.T("ui_click_remove") + ")</color>", h2);
+            if (draftBat.Count == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_parts_yet") + "</color>", wrap);
             int rm = Grid(draftBat, 3, 184); if (rm >= 0) draftBat.RemoveAt(rm);
-            GUILayout.Label("3. " + Loc.T("ui_support") + " " + draftSup.Count + "/" + rules.DivisionMaxSupport + "  <color=#9aa0ab>(" + Loc.T("ui_optional") + ")</color>", h2);
+            GUILayout.Label("3. " + Loc.T("ui_support") + " " + draftSup.Count + "/" + rules.DivisionMaxSupport + "  <color=" + UiStyle.HexMuted + ">(" + Loc.T("ui_optional") + ")</color>", h2);
             rm = Grid(draftSup, 3, 184); if (rm >= 0) draftSup.RemoveAt(rm);
 
-            GUILayout.Label(Loc.T("ui_add_battalion") + "  <color=#9aa0ab>(" + Loc.T("ui_hover_for_details") + ")</color>", h2);
+            GUILayout.Label(Loc.T("ui_add_battalion") + "  <color=" + UiStyle.HexMuted + ">(" + Loc.T("ui_hover_for_details") + ")</color>", h2);
             foreach (var u in sim.Db.Units)
             {
                 if (u.Support || !RecruitCommand.UnitAvailable(sim, me, u)) continue;
                 GUI.enabled = draftBat.Count < rules.DivisionMaxBattalions;
-                if (GUILayout.Button("+ " + Loc.T(u.Id) + "  <color=#aaaaaa>" + Loc.T("cat_" + u.Category) + " · " + Loc.T("ui_atk") + " " + u.Attack + " / " + Loc.T("ui_def") + " " + u.Defense + "</color>", button)) draftBat.Add(u.Id);
+                if (LBtn("+ " + Loc.T(u.Id) + "  <color=" + UiStyle.HexMuted + ">" + Loc.T("cat_" + u.Category) + " · " + Loc.T("ui_atk") + " " + u.Attack + " / " + Loc.T("ui_def") + " " + u.Defense + "</color>", button)) draftBat.Add(u.Id);
                 Tip(GUI.enabled ? PartTip(u) : Loc.T("ui_part_limit"));
                 GUI.enabled = true;
             }
@@ -165,7 +165,7 @@ namespace GS.Game
             {
                 if (!u.Support || !RecruitCommand.UnitAvailable(sim, me, u)) continue;
                 GUI.enabled = draftSup.Count < rules.DivisionMaxSupport;
-                if (GUILayout.Button("+ " + Loc.T(u.Id) + "  <color=#aaaaaa>" + SupportText(u) + "</color>", buttonWrap)) draftSup.Add(u.Id);
+                if (LBtn("+ " + Loc.T(u.Id) + "  <color=" + UiStyle.HexMuted + ">" + SupportText(u) + "</color>", buttonWrap)) draftSup.Add(u.Id);
                 Tip(GUI.enabled ? PartTip(u) : Loc.T("ui_part_limit"));
                 GUI.enabled = true;
             }
@@ -175,11 +175,11 @@ namespace GS.Game
             var save = new SaveTemplateCommand { CountryIndex = me.Index, TemplateId = draftId, Name = draftName, Battalions = new List<string>(draftBat), Support = new List<string>(draftSup) };
             string saveErr = save.Validate(sim);
             bool differs = DraftDiffers(saved);
-            string status = saveErr != null ? "<color=#ff8a7a>" + Loc.T("err_" + saveErr) + "</color>" : (differs ? "<color=#ffcc55>" + Loc.T("ui_unsaved") + "</color>" : "<color=#8fd18f>" + Loc.T("ui_saved_state") + "</color>");
+            string status = saveErr != null ? "<color=" + UiStyle.HexBad + ">" + Loc.T("err_" + saveErr) + "</color>" : (differs ? "<color=" + UiStyle.HexWarn + ">" + Loc.T("ui_unsaved") + "</color>" : "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_saved_state") + "</color>");
             GUILayout.Label(status, wrap);
             GUILayout.BeginHorizontal();
             GUI.enabled = saveErr == null && differs;
-            if (GUILayout.Button(Loc.T("ui_save_template"), buttonC, GUILayout.Height(30))) { if (Root.Issue(save) && draftId == 0) LoadDraft(me.Templates[me.Templates.Count - 1]); }
+            if (LBtn(Loc.T("ui_save_template"), buttonC, GUILayout.Height(30))) { if (Root.Issue(save) && draftId == 0) LoadDraft(me.Templates[me.Templates.Count - 1]); }
             Tip(Loc.T("ui_tip_save_template"));
             GUI.enabled = true;
             if (draftId != 0)
@@ -187,7 +187,7 @@ namespace GS.Game
                 var del = new DeleteTemplateCommand { CountryIndex = me.Index, TemplateId = draftId };
                 string delErr = del.Validate(sim);
                 GUI.enabled = delErr == null;
-                if (GUILayout.Button(Loc.T("ui_delete"), buttonC, GUILayout.Height(30))) { if (Root.Issue(del)) LoadDraft(null); }
+                if (LBtn(Loc.T("ui_delete"), buttonC, GUILayout.Height(30))) { if (Root.Issue(del)) LoadDraft(null); }
                 Tip(delErr == null ? Loc.T("ui_tip_delete_template") : Loc.T("err_" + delErr));
                 GUI.enabled = true;
             }
@@ -242,33 +242,33 @@ namespace GS.Game
             var sim = Root.Sim; var s = sim.State; var me = Root.Player;
             GUILayout.Label(Loc.T("ui_fronts_hint"), wrap);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("ui_auto_cover") + ": " + Loc.T(me.AutoCover ? "ui_on" : "ui_off"), me.AutoCover ? buttonOnC : buttonC, GUILayout.Width(330))) ToggleAutoCover();
+            if (LBtn(Loc.T("ui_auto_cover") + ": " + Loc.T(me.AutoCover ? "ui_on" : "ui_off"), me.AutoCover ? buttonOnC : buttonC, GUILayout.Width(330))) ToggleAutoCover();
             Tip(Loc.T("ui_tip_auto_cover"));
             GUILayout.EndHorizontal();
             scrollF = GUILayout.BeginScrollView(scrollF);
 
             // army groups + their commanders
             Section(Loc.T("ui_groups"));
-            if (me.Groups.Count == 0) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_groups") + "</color>", wrap);
+            if (me.Groups.Count == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_groups") + "</color>", wrap);
             foreach (var g in me.Groups)
             {
                 int n = 0; foreach (var u in s.Units) if (u.Owner == me.Index && u.Group == g.Id) n++;
                 var cm = Commanders.OfArmy(me, g.Id);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("<b>" + g.Name + "</b>  <color=#aaaaaa>×" + n + "</color>", label, GUILayout.Width(236));
-                if (GUILayout.Button(Loc.T("ui_select"), buttonC, GUILayout.Width(88))) SelectArmy(g.Id);
+                GUILayout.Label("<b>" + g.Name + "</b>  <color=" + UiStyle.HexMuted + ">×" + n + "</color>", label, GUILayout.Width(236));
+                if (LBtn(Loc.T("ui_select"), buttonC, GUILayout.Width(88))) SelectArmy(g.Id);
                 Tip(Loc.T("ui_tip_select_army"));
-                if (GUILayout.Button(Loc.T("ui_selected_in"), buttonC, GUILayout.Width(210))) Root.Issue(new AssignGroupCommand { CountryIndex = me.Index, GroupId = g.Id, UnitIds = new List<int>(Root.Units.Selected) });
+                if (LBtn(Loc.T("ui_selected_in"), buttonC, GUILayout.Width(210))) Root.Issue(new AssignGroupCommand { CountryIndex = me.Index, GroupId = g.Id, UnitIds = new List<int>(Root.Units.Selected) });
                 Tip(Loc.T("ui_tip_selected_in"));
-                if (GUILayout.Button("X", buttonC, GUILayout.Width(36))) { Root.Issue(new DeleteGroupCommand { CountryIndex = me.Index, GroupId = g.Id }); GUILayout.EndHorizontal(); break; }
+                if (LBtn("X", buttonC, GUILayout.Width(36))) { Root.Issue(new DeleteGroupCommand { CountryIndex = me.Index, GroupId = g.Id }); GUILayout.EndHorizontal(); break; }
                 Tip(Loc.T("ui_tip_delete_group"));
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(Loc.T("ui_commander") + ": " + (cm == null ? "<color=#9aa0ab>" + Loc.T("ui_no_commander") + "</color>" : CommanderText(cm)), label, GUILayout.Width(530));
+                GUILayout.Label(Loc.T("ui_commander") + ": " + (cm == null ? "<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_commander") + "</color>" : CommanderText(cm)), label, GUILayout.Width(530));
                 if (cm != null) Tip(CommanderTip(cm));
-                if (cm != null && GUILayout.Button(Loc.T("ui_change_commander"), buttonC, GUILayout.Width(170))) pickCommanderGroup = pickCommanderGroup == g.Id ? -1 : g.Id;
-                if (cm != null && GUILayout.Button(Loc.T("ui_unassign_commander"), buttonC, GUILayout.Width(110))) Root.Issue(new UnassignCommanderCommand { CountryIndex = me.Index, Commander = cm.Id });
+                if (cm != null && LBtn(Loc.T("ui_change_commander"), buttonC, GUILayout.Width(170))) pickCommanderGroup = pickCommanderGroup == g.Id ? -1 : g.Id;
+                if (cm != null && LBtn(Loc.T("ui_unassign_commander"), buttonC, GUILayout.Width(110))) Root.Issue(new UnassignCommanderCommand { CountryIndex = me.Index, Commander = cm.Id });
                 GUILayout.EndHorizontal();
 
                 if (pickCommanderGroup == g.Id || cm == null)   // a group without a commander shows the free ones at once: Army > Armies > click = 3 clicks
@@ -278,18 +278,18 @@ namespace GS.Game
                     {
                         if (m.AssignedArmy != 0 || (cm != null && m.Id == cm.Id)) continue;
                         anyFree = true;
-                        if (GUILayout.Button(CommanderText(m), button)) { Root.Issue(new AssignCommanderCommand { CountryIndex = me.Index, Commander = m.Id, Army = g.Id }); pickCommanderGroup = -1; }
+                        if (LBtn(CommanderText(m), button)) { Root.Issue(new AssignCommanderCommand { CountryIndex = me.Index, Commander = m.Id, Army = g.Id }); pickCommanderGroup = -1; }
                         Tip(CommanderTip(m));
                     }
-                    if (!anyFree) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_free_commanders") + "</color>", wrap);
+                    if (!anyFree) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_free_commanders") + "</color>", wrap);
                 }
                 GUILayout.Space(4);
             }
             GUILayout.BeginHorizontal();
             GUI.SetNextControlName(TextFieldName);
-            newGroupName = GUILayout.TextField(newGroupName, 30, button, GUILayout.Width(260));
+            newGroupName = UiStyle.LayoutTextField(newGroupName, 30, field, GUILayout.Width(260));
             if (newGroupName.Length == 0) { var tr = GUILayoutUtility.GetLastRect(); GUI.Label(new Rect(tr.x + 10, tr.y + 3, tr.width - 14, tr.height - 4), Loc.T("ui_group_name_hint"), small); }
-            if (GUILayout.Button("+ " + Loc.T("ui_new_group"), buttonC, GUILayout.Width(180)) && newGroupName.Length > 0)
+            if (LBtn("+ " + Loc.T("ui_new_group"), buttonC, GUILayout.Width(180)) && newGroupName.Length > 0)
             {
                 // the divisions selected on the map move into the new group at once (form an army from a selection)
                 if (Root.Issue(new CreateGroupCommand { CountryIndex = me.Index, Name = newGroupName }) && Root.Units.Selected.Count > 0 && me.Groups.Count > 0)
@@ -297,31 +297,31 @@ namespace GS.Game
                 newGroupName = "";
             }
             Tip(Loc.T("ui_tip_new_group"));
-            if (GUILayout.Button(Loc.T("ui_release_selected"), buttonC)) Root.Issue(new ReleaseUnitsCommand { CountryIndex = me.Index, UnitIds = new List<int>(Root.Units.Selected) });
+            if (LBtn(Loc.T("ui_release_selected"), buttonC)) Root.Issue(new ReleaseUnitsCommand { CountryIndex = me.Index, UnitIds = new List<int>(Root.Units.Selected) });
             Tip(Loc.T("ui_tip_release"));
             GUILayout.EndHorizontal();
 
             // selected divisions: training and reinforcement priority
             var sel = new List<int>(Root.Units.Selected);
             Section(string.Format(Loc.T("ui_selected_divisions"), sel.Count));
-            if (sel.Count == 0) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_select_divisions_hint") + "</color>", wrap);
+            if (sel.Count == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_select_divisions_hint") + "</color>", wrap);
             GUILayout.BeginHorizontal();
             var train = new TrainDivisionsCommand { CountryIndex = me.Index, UnitIds = sel, Days = trainDays };
             string trainErr = sel.Count == 0 ? "no_units" : train.Validate(sim);
             GUI.enabled = trainErr == null;
-            if (GUILayout.Button(string.Format(Loc.T("ui_train_days"), trainDays), buttonC, GUILayout.Width(190))) Root.Issue(train);
+            if (LBtn(string.Format(Loc.T("ui_train_days"), trainDays), buttonC, GUILayout.Width(190))) Root.Issue(train);
             Tip(trainErr == null ? string.Format(Loc.T("ui_tip_train"), sim.Db.Rules.TrainingMoneyPerDay, sim.Db.Rules.TrainingManpowerPerDay, sim.Db.Rules.TrainingExperienceCap) : Loc.T("err_" + trainErr));
             GUI.enabled = sel.Count > 0;
-            if (GUILayout.Button(Loc.T("ui_cancel_training"), buttonC, GUILayout.Width(170))) Root.Issue(new CancelTrainingCommand { CountryIndex = me.Index, UnitIds = sel });
+            if (LBtn(Loc.T("ui_cancel_training"), buttonC, GUILayout.Width(170))) Root.Issue(new CancelTrainingCommand { CountryIndex = me.Index, UnitIds = sel });
             bool allOn = sel.Count > 0;
             foreach (int id in sel) { UnitState u; if (sim.Cache.UnitById.TryGetValue(id, out u) && !u.Reinforce) { allOn = false; break; } }
-            if (GUILayout.Button(Loc.T("ui_reinforce_priority") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC)) Root.Issue(new ReinforceCommand { CountryIndex = me.Index, UnitIds = sel, On = !allOn });
+            if (LBtn(Loc.T("ui_reinforce_priority") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC)) Root.Issue(new ReinforceCommand { CountryIndex = me.Index, UnitIds = sel, On = !allOn });
             Tip(Loc.T("ui_tip_reinforce"));
             // retreat mode: enabled only while at least one selected division meets a retreat condition and has a way home (the tooltip names the reason otherwise)
             var retreat = new RetreatCommand { CountryIndex = me.Index, UnitIds = sel };
             string retreatErr = sel.Count == 0 ? "no_units" : retreat.Validate(sim);
             GUI.enabled = retreatErr == null;
-            if (GUILayout.Button(Loc.T("ui_retreat"), buttonC, GUILayout.Width(120))) Root.Issue(retreat);
+            if (LBtn(Loc.T("ui_retreat"), buttonC, GUILayout.Width(120))) Root.Issue(retreat);
             var rr = sim.Db.Rules;
             Tip(retreatErr == null || retreatErr == "retreat_not_needed" || retreatErr == "no_units"
                 ? string.Format(Loc.T("ui_tip_retreat"), (int)System.Math.Round(rr.RetreatOrgThreshold * 100), rr.RetreatCutoffDays, rr.RetreatSiegeDays, rr.RetreatCooldownDays) + (retreatErr != null ? "\n" + Loc.T("err_" + retreatErr) : "")
@@ -330,11 +330,11 @@ namespace GS.Game
             GUILayout.EndHorizontal();
 
             // commanders roster
-            Section(Loc.T("ui_commanders") + "  <color=#aaaaaa>" + me.Commanders.Count + "</color>");
+            Section(Loc.T("ui_commanders") + "  <color=" + UiStyle.HexMuted + ">" + me.Commanders.Count + "</color>");
             foreach (var m in me.Commanders)
             {
                 var grp = m.AssignedArmy != 0 ? DeleteGroupCommand.FindGroup(me, m.AssignedArmy) : null;
-                GUILayout.Label(CommanderText(m) + "  <color=#9aa0ab>" + (grp != null ? "→ " + grp.Name : "(" + Loc.T("ui_free") + ")") + "</color>", label);
+                GUILayout.Label(CommanderText(m) + "  <color=" + UiStyle.HexMuted + ">" + (grp != null ? "→ " + grp.Name : "(" + Loc.T("ui_free") + ")") + "</color>", label);
                 Tip(CommanderTip(m));
             }
 
@@ -350,7 +350,7 @@ namespace GS.Game
                 foreach (int nc in noFront)
                 {
                     if (shown++ == 4) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); shown = 1; }
-                    if (GUILayout.Button("+ " + Loc.T(s.Countries[nc].Tag), buttonC, GUILayout.Width(170))) CreateStandingFront(nc);
+                    if (LBtn("+ " + Loc.T(s.Countries[nc].Tag), buttonC, GUILayout.Width(170))) CreateStandingFront(nc);
                     Tip(Loc.T("ui_tip_create_front"));
                 }
                 GUILayout.EndHorizontal();
@@ -362,7 +362,7 @@ namespace GS.Game
                 any = true;
                 FrontControls(f);
             }
-            if (!any) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_fronts") + "</color>", wrap);
+            if (!any) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_fronts") + "</color>", wrap);
             GUILayout.EndScrollView();
         }
 
@@ -372,29 +372,29 @@ namespace GS.Game
             HashSet<int> border; sim.Cache.BorderOf.TryGetValue(f.Id, out border);
             bool atWar = sim.AtWar(f.Owner, f.Enemy);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("<b>" + Loc.T("ui_front") + ": " + Loc.T(s.Countries[f.Enemy].Tag) + "</b>  <color=#aaaaaa>" + (border == null ? 0 : border.Count) + " hex</color>  " + (atWar ? "<color=#ff8a7a>" + Loc.T("ui_war_tag") + "</color>" : "<color=#8fd18f>" + Loc.T("ui_peace_tag") + "</color>"), label, GUILayout.Width(430));
-            if (f.Standing && GUILayout.Button(Loc.T("ui_remove_standing"), buttonC, GUILayout.Width(220))) { Root.Issue(new RemoveStandingFrontCommand { CountryIndex = me.Index, Neighbour = f.Enemy }); GUILayout.EndHorizontal(); return; }
+            GUILayout.Label("<b>" + Loc.T("ui_front") + ": " + Loc.T(s.Countries[f.Enemy].Tag) + "</b>  <color=" + UiStyle.HexMuted + ">" + (border == null ? 0 : border.Count) + " hex</color>  " + (atWar ? "<color=" + UiStyle.HexBad + ">" + Loc.T("ui_war_tag") + "</color>" : "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_peace_tag") + "</color>"), label, GUILayout.Width(430));
+            if (f.Standing && LBtn(Loc.T("ui_remove_standing"), buttonC, GUILayout.Width(220))) { Root.Issue(new RemoveStandingFrontCommand { CountryIndex = me.Index, Neighbour = f.Enemy }); GUILayout.EndHorizontal(); return; }
             if (f.Standing) Tip(Loc.T("ui_tip_remove_standing"));
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             var grp = DeleteGroupCommand.FindGroup(me, f.Group);
-            if (GUILayout.Button(Loc.T("ui_group") + ": " + (grp == null ? "—" : grp.Name), button, GUILayout.Width(300)))
+            if (LBtn(Loc.T("ui_group") + ": " + (grp == null ? "—" : grp.Name), button, GUILayout.Width(300)))
             {
                 int next = 0;
                 if (me.Groups.Count > 0) { int idx = me.Groups.FindIndex(g => g.Id == f.Group); next = idx + 1 < me.Groups.Count ? me.Groups[idx + 1].Id : 0; if (idx < 0) next = me.Groups[0].Id; }
                 Root.Issue(new SetFrontGroupCommand { CountryIndex = me.Index, Front = f.Id, GroupId = next });
             }
             Tip(Loc.T("ui_tip_front_group"));
-            if (GUILayout.Button(Loc.T("ui_auto_directions"), buttonC, GUILayout.Width(220))) Root.Issue(new AutoDirectionsCommand { CountryIndex = me.Index, Front = f.Id });
+            if (LBtn(Loc.T("ui_auto_directions"), buttonC, GUILayout.Width(220))) Root.Issue(new AutoDirectionsCommand { CountryIndex = me.Index, Front = f.Id });
             GUILayout.EndHorizontal();
 
             // new direction at the selected hex
             GUILayout.BeginHorizontal();
             GUILayout.Label(Loc.T("ui_width") + " " + dirWidth, small, GUILayout.Width(90));
-            if (GUILayout.Button("−", buttonC, GUILayout.Width(34)) && dirWidth > 1) dirWidth--;
-            if (GUILayout.Button("+", buttonC, GUILayout.Width(34)) && dirWidth < 20) dirWidth++;
+            if (LBtn("−", buttonC, GUILayout.Width(34)) && dirWidth > 1) dirWidth--;
+            if (LBtn("+", buttonC, GUILayout.Width(34)) && dirWidth < 20) dirWidth++;
             GUI.enabled = Root.SelectedTile >= 0 && border != null && border.Count > 0;
-            if (GUILayout.Button(Loc.T("ui_new_direction_here"), buttonC)) NewDirectionAtSelection(f, border);
+            if (LBtn(Loc.T("ui_new_direction_here"), buttonC)) NewDirectionAtSelection(f, border);
             Tip(Loc.T("ui_tip_new_direction"));
             GUI.enabled = true;
             GUILayout.EndHorizontal();
@@ -405,22 +405,22 @@ namespace GS.Game
                 var est = FrontSystem.EnemyEstimate(sim, f, d);
                 string enemies = est.Total + (est.Exact ? "" : "?");
                 string tgt = d.TargetRegion >= 0 ? s.Regions[d.TargetRegion].Id : "—";
-                GUILayout.Label((d.Main ? "<color=#ffcc55>★ </color>" : "") + (string.IsNullOrEmpty(d.Name) ? Loc.T("ui_direction") + " #" + d.Id : d.Name) + "   " + Loc.T("ui_width") + " " + FrontSystem.Width(sim, d) + "   → " + tgt
+                GUILayout.Label((d.Main ? "<color=" + UiStyle.HexWarn + ">★ </color>" : "") + (string.IsNullOrEmpty(d.Name) ? Loc.T("ui_direction") + " #" + d.Id : d.Name) + "   " + Loc.T("ui_width") + " " + FrontSystem.Width(sim, d) + "   → " + tgt
                     + "   " + Loc.T("ui_enemies") + " ~" + enemies + "   " + Loc.T("ui_divisions_short") + " " + divs, label);
                 GUILayout.BeginHorizontal();
                 GUI.enabled = atWar || d.Mode == 1;   // in peace only Hold
-                if (GUILayout.Button(d.Mode == 1 ? Loc.T("ui_attack") : Loc.T("ui_hold"), d.Mode == 1 ? buttonOnC : buttonC, GUILayout.Width(120))) Root.Issue(new SetDirectionModeCommand { CountryIndex = me.Index, Direction = d.Id, Mode = d.Mode == 1 ? 0 : 1 });
+                if (LBtn(d.Mode == 1 ? Loc.T("ui_attack") : Loc.T("ui_hold"), d.Mode == 1 ? buttonOnC : buttonC, GUILayout.Width(120))) Root.Issue(new SetDirectionModeCommand { CountryIndex = me.Index, Direction = d.Id, Mode = d.Mode == 1 ? 0 : 1 });
                 GUI.enabled = true;
                 Tip(atWar ? Loc.T("ui_tip_mode") : Loc.T("ui_tip_attack_peace"));
                 var mainCmd = new SetMainOperationCommand { CountryIndex = me.Index, Direction = d.Id, Main = !d.Main };
                 string mainErr = mainCmd.Validate(sim);
                 GUI.enabled = mainErr == null;
-                if (GUILayout.Button(d.Main ? Loc.T("ui_unset_main") : "★ " + Loc.T("ui_main_op"), buttonC, GUILayout.Width(170))) Root.Issue(mainCmd);
+                if (LBtn(d.Main ? Loc.T("ui_unset_main") : "★ " + Loc.T("ui_main_op"), buttonC, GUILayout.Width(170))) Root.Issue(mainCmd);
                 Tip(mainErr == null ? Loc.T("ui_tip_main_op") : Loc.T("err_" + mainErr));
                 GUI.enabled = true;
-                if (GUILayout.Button(Loc.T("ui_pin_selected"), buttonC, GUILayout.Width(200))) Root.Issue(new AssignToDirectionCommand { CountryIndex = me.Index, Direction = d.Id, UnitIds = new List<int>(Root.Units.Selected) });
+                if (LBtn(Loc.T("ui_pin_selected"), buttonC, GUILayout.Width(200))) Root.Issue(new AssignToDirectionCommand { CountryIndex = me.Index, Direction = d.Id, UnitIds = new List<int>(Root.Units.Selected) });
                 Tip(Loc.T("ui_tip_pin"));
-                if (GUILayout.Button("X", buttonC, GUILayout.Width(36))) Root.Issue(new RemoveDirectionCommand { CountryIndex = me.Index, Direction = d.Id });
+                if (LBtn("X", buttonC, GUILayout.Width(36))) Root.Issue(new RemoveDirectionCommand { CountryIndex = me.Index, Direction = d.Id });
                 Tip(Loc.T("ui_tip_remove_direction"));
                 GUILayout.EndHorizontal();
             }

@@ -90,10 +90,10 @@ namespace GS.Game
             {
                 bool mine = WarScore.SideOf(w, me.Index) != 0;
                 GUILayout.BeginHorizontal();
-                GUILayout.Label((mine ? "<color=#ffcc55>★ </color>" : "") + "<b>" + Loc.T("ui_war") + " #" + w.Id + "</b>  <color=#aaaaaa>" + w.Started + "</color>", label);
+                GUILayout.Label((mine ? "<color=" + UiStyle.HexWarn + ">★ </color>" : "") + "<b>" + Loc.T("ui_war") + " #" + w.Id + "</b>  <color=" + UiStyle.HexMuted + ">" + w.Started + "</color>", label);
                 if (mine)
                 {
-                    if (GUILayout.Button(Loc.T("ui_peace_btn"), buttonC, GUILayout.Width(120), GUILayout.Height(28))) openId = w.Id;
+                    if (LBtn(Loc.T("ui_peace_btn"), buttonC, GUILayout.Width(120), GUILayout.Height(28))) openId = w.Id;
                     Tip(Loc.T("ui_tip_peace_btn"));
                 }
                 GUILayout.EndHorizontal();
@@ -108,7 +108,7 @@ namespace GS.Game
         void WarSideRows(WarState w, bool attackers)
         {
             var sim = Root.Sim;
-            string head = attackers ? "<color=#ff8a7a>" + Loc.T("ui_attackers") + ":</color> " : "<color=#8fd18f>" + Loc.T("ui_defenders") + ":</color> ";
+            string head = attackers ? "<color=" + UiStyle.HexBad + ">" + Loc.T("ui_attackers") + ":</color> " : "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_defenders") + ":</color> ";
             GUILayout.Label(head + TagList(PeaceDeal.Side(w, attackers)), wrap);
             GUILayout.Label("      " + Loc.T("ui_score") + ": <b>" + Fx.Format(WarScore.Of(w, attackers), 0) + "</b>      " + Loc.T("ui_tiles_held") + ": <b>" + PeaceDeal.OccupiedTiles(sim, w, attackers) + "</b>", small);
             Tip(Loc.T("ui_tip_score"));
@@ -143,7 +143,7 @@ namespace GS.Game
             bool back = false, accept = false, white = false; int toggle = -1;
 
             GUILayout.BeginHorizontal();
-            back = GUILayout.Button("← " + Loc.T("ui_back"), buttonC, GUILayout.Width(120), GUILayout.Height(30));
+            back = LBtn("← " + Loc.T("ui_back"), buttonC, GUILayout.Width(120), GUILayout.Height(30));
             Tip(Loc.T("ui_tip_back_wars"));
             GUILayout.Label("<b>" + string.Format(Loc.T("ui_deal_title"), w.Id) + "</b>", label);
             GUILayout.EndHorizontal();
@@ -151,7 +151,7 @@ namespace GS.Game
             Tip(Loc.T("ui_tip_score"));
             GUILayout.Label(string.Format(Loc.T("ui_deal_tiles"), "<b>" + PeaceDeal.OccupiedTiles(sim, w, att) + "</b>", "<b>" + PeaceDeal.OccupiedTiles(sim, w, !att) + "</b>"), small);
             Tip(Loc.T("ui_tip_held_tiles"));
-            GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_deal_hint") + "</color>", wrap);
+            GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_deal_hint") + "</color>", wrap);
 
             GUILayout.BeginHorizontal();
             GUILayout.Space(40);
@@ -170,9 +170,9 @@ namespace GS.Game
                 var r = s.Regions[row.Region];
                 bool on = dealPick.Contains(row.Region);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(on ? "✓" : "+", on ? buttonOnC : buttonC, GUILayout.Width(34), GUILayout.Height(24))) toggle = row.Region;
+                if (LBtn(on ? "✓" : "+", on ? buttonOnC : buttonC, GUILayout.Width(34), GUILayout.Height(24))) toggle = row.Region;
                 Tip(Loc.T("ui_tip_deal_pick"));
-                string mark = r.CityTile >= 0 && s.Countries[r.Owner].CapitalRegion == row.Region ? " <color=#ffcc55>(" + Loc.T("ui_capital") + ")</color>" : (r.BigCity ? " <color=#ffcc55>*</color>" : "");
+                string mark = r.CityTile >= 0 && s.Countries[r.Owner].CapitalRegion == row.Region ? " <color=" + UiStyle.HexWarn + ">(" + Loc.T("ui_capital") + ")</color>" : (r.BigCity ? " <color=" + UiStyle.HexWarn + ">*</color>" : "");
                 GUILayout.Label(r.Id + mark, small, GUILayout.Width(130));
                 GUILayout.Label(s.Countries[r.Owner].Tag, small, GUILayout.Width(60));
                 GUILayout.Label((row.Share * 100 / Fx.One) + " %", small, GUILayout.Width(66));
@@ -186,15 +186,15 @@ namespace GS.Game
             GUILayout.EndScrollView();
 
             GUILayout.Space(4);
-            string col = total > myScore ? "#ff8a7a" : "#8fd18f";
+            string col = total > myScore ? UiStyle.HexBad : UiStyle.HexGood;
             GUILayout.Label(string.Format(Loc.T("ui_deal_total"), "<color=" + col + "><b>" + Fx.Format(total, 0) + "</b></color>", "<b>" + Fx.Format(myScore, 0) + "</b>", picked.Count), label);
             Tip(Loc.T("ui_tip_total"));
             GUILayout.BeginHorizontal();
             GUI.enabled = err == null;
-            accept = GUILayout.Button(picked.Count == 0 ? Loc.T("ui_deal_end") : string.Format(Loc.T("ui_deal_accept"), picked.Count), buttonC, GUILayout.Width(290), GUILayout.Height(32));
+            accept = LBtn(picked.Count == 0 ? Loc.T("ui_deal_end") : string.Format(Loc.T("ui_deal_accept"), picked.Count), buttonC, GUILayout.Width(290), GUILayout.Height(32));
             Tip(err == null ? Loc.T(picked.Count == 0 ? "ui_tip_deal_end" : "ui_tip_deal_accept") : Loc.T("err_" + err));
             GUI.enabled = true;
-            white = GUILayout.Button(Loc.T("ui_deal_white"), buttonC, GUILayout.Width(240), GUILayout.Height(32));
+            white = LBtn(Loc.T("ui_deal_white"), buttonC, GUILayout.Width(240), GUILayout.Height(32));
             Tip(Loc.T("ui_tip_deal_white"));
             GUILayout.EndHorizontal();
 

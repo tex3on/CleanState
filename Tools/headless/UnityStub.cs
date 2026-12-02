@@ -36,9 +36,11 @@ namespace UnityEngine
     public class GameObject : Object { public Transform transform; public GameObject() { } public GameObject(string n, params Type[] t) { } public T AddComponent<T>() { return default(T); } public T GetComponent<T>() { return default(T); } public string tag; public void SetActive(bool b) { } public bool activeSelf; }
     public class Material : Object { public Material(Shader s) { } public Color color; }
     public class Shader : Object { public static Shader Find(string n) { return null; } }
-    public class Texture : Object { public FilterMode filterMode; public int width, height; }
+    public enum HideFlags { HideAndDontSave }
+    public enum TextureWrapMode { Clamp }
+    public class Texture : Object { public HideFlags hideFlags; public TextureWrapMode wrapMode; public FilterMode filterMode; public int width, height; }
     public enum FilterMode { Point, Bilinear }
-    public class Texture2D : Texture { public byte[] EncodeToPNG() { return null; } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels(Color[] c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } }
+    public class Texture2D : Texture { public static Texture2D whiteTexture; public byte[] EncodeToPNG() { return null; } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels(Color[] c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } }
     public class Sprite : Object { public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu) { return null; } }
     public class Renderer : Component { public int sortingOrder; public Material material; public bool enabled; }
     public class SpriteRenderer : Renderer { public Sprite sprite; public Color color; }
@@ -66,9 +68,14 @@ namespace UnityEngine
     public enum TextClipping { Clip }
     public class GUIContent { public static GUIContent none; public GUIContent(string s) { } }
     public class GUIStyleState { public Texture2D background; public Color textColor; }
-    public class GUIStyle { public GUIStyle() { } public GUIStyle(GUIStyle o) { } public int fontSize; public FontStyle fontStyle; public bool richText, wordWrap; public RectOffset padding, margin; public TextAnchor alignment; public float fixedHeight, fixedWidth; public GUIStyleState normal = new GUIStyleState(), hover = new GUIStyleState(), active = new GUIStyleState(); public GUIStyleState focused = new GUIStyleState(); public Vector2 CalcSize(GUIContent c) { return new Vector2(); } public float CalcHeight(GUIContent c, float w) { return 0; } public static GUIStyle none; public bool stretchWidth; }
-    public class GUISkin { public GUIStyle box, label, button, textField, window; }
-    public static class GUI { public static GUISkin skin; public static bool enabled; public static Color color; public static Matrix4x4 matrix; public static void Label(Rect r, string s, GUIStyle st) { } public static void Label(Rect r, string s) { } public static bool Button(Rect r, string s, GUIStyle st) { return false; } public static bool Button(Rect r, string s) { return false; } public static bool Button(Rect r, GUIContent c, GUIStyle st) { return false; } public static void SetNextControlName(string n) { } public static void FocusControl(string n) { } public static string GetNameOfFocusedControl() { return ""; } public static void Box(Rect r, string s, GUIStyle st) { } public static void Box(Rect r, GUIContent c, GUIStyle s) { } public static string TextField(Rect r, string s, GUIStyle st) { return s; } public static string TextField(Rect r, string s, int max, GUIStyle st) { return s; } public static void DrawTexture(Rect r, Texture t) { } public static int depth; }
+    public class Font : Object { }
+    public static class Resources { public static T Load<T>(string path) where T : Object { return null; } }
+    public enum ScaleMode { StretchToFill }
+    public enum FocusType { Passive }
+    public class GUISettings { public Color cursorColor, selectionColor; }
+    public class GUIStyle { public GUIStyle() { } public GUIStyle(GUIStyle o) { } public int fontSize; public FontStyle fontStyle; public bool richText, wordWrap; public RectOffset padding, margin; public TextAnchor alignment; public float fixedHeight, fixedWidth; public GUIStyleState normal = new GUIStyleState(), hover = new GUIStyleState(), active = new GUIStyleState(); public GUIStyleState focused = new GUIStyleState(), onNormal = new GUIStyleState(), onHover = new GUIStyleState(), onActive = new GUIStyleState(), onFocused = new GUIStyleState(); public Font font; public RectOffset border; public void Draw(Rect r, GUIContent c, bool hover, bool active, bool on, bool focus) { } public Vector2 CalcSize(GUIContent c) { return new Vector2(); } public float CalcHeight(GUIContent c, float w) { return 0; } public static GUIStyle none; public bool stretchWidth; }
+    public class GUISkin { public GUIStyle box, label, button, textField, window, verticalScrollbar, horizontalScrollbar, verticalScrollbarThumb, horizontalScrollbarThumb; public GUISettings settings; }
+    public static class GUI { public static GUISkin skin; public static bool enabled; public static Color color; public static Matrix4x4 matrix; public static void Label(Rect r, string s, GUIStyle st) { } public static void Label(Rect r, string s) { } public static void Label(Rect r, GUIContent c, GUIStyle st) { } public static bool Button(Rect r, string s, GUIStyle st) { return false; } public static bool Button(Rect r, string s) { return false; } public static bool Button(Rect r, GUIContent c, GUIStyle st) { return false; } public static void SetNextControlName(string n) { } public static void FocusControl(string n) { } public static string GetNameOfFocusedControl() { return ""; } public static void Box(Rect r, string s, GUIStyle st) { } public static void Box(Rect r, GUIContent c, GUIStyle s) { } public static string TextField(Rect r, string s, GUIStyle st) { return s; } public static string TextField(Rect r, string s, int max, GUIStyle st) { return s; } public static void DrawTexture(Rect r, Texture t) { } public static void DrawTexture(Rect r, Texture t, ScaleMode m, bool a, float asp, Color c, float bw, float br) { } public static bool changed; public static int depth; }
     public struct Matrix4x4 { public static Matrix4x4 Scale(Vector3 v) { return new Matrix4x4(); } public static Matrix4x4 TRS(Vector3 p, Quaternion q, Vector3 s) { return new Matrix4x4(); } }
     public struct Quaternion { public static Quaternion identity; }
     public class GUILayoutOption { }
@@ -79,10 +86,10 @@ namespace UnityEngine
         public static Vector2 BeginScrollView(Vector2 v, params GUILayoutOption[] o) { return v; } public static void EndScrollView() { } public static void Space(float f) { } public static void FlexibleSpace() { }
         public static GUILayoutOption Width(float f) { return null; } public static GUILayoutOption Height(float f) { return null; } public static GUILayoutOption ExpandWidth(bool b) { return null; } public static GUILayoutOption ExpandHeight(bool b) { return null; } public static GUILayoutOption MinHeight(float f) { return null; }
         public static float HorizontalSlider(float v, float a, float b, params GUILayoutOption[] o) { return v; } public static bool Toggle(bool v, string s, params GUILayoutOption[] o) { return v; } public static bool Toggle(bool v, string s, GUIStyle st, params GUILayoutOption[] o) { return v; } }
-    public class Event { public static Event current; public EventType type; public bool shift; public Vector2 mousePosition; public KeyCode keyCode; }
-    public enum EventType { Repaint, Layout, MouseDown, KeyDown }
-    public static class GUIUtility { public static int hotControl; public static Vector2 GUIToScreenPoint(Vector2 p) { return p; } }
-    public static class GUILayoutUtility { public static Rect GetLastRect() { return new Rect(); } public static Rect GetRect(float w, float h, params GUILayoutOption[] o) { return new Rect(); } }
+    public class Event { public static Event current; public EventType type; public bool shift; public Vector2 mousePosition; public KeyCode keyCode; public int button; public void Use() { } }
+    public enum EventType { Repaint, Layout, MouseDown, MouseUp, KeyDown }
+    public static class GUIUtility { public static int GetControlID(FocusType f) { return 0; } public static int hotControl; public static Vector2 GUIToScreenPoint(Vector2 p) { return p; } }
+    public static class GUILayoutUtility { public static Rect GetLastRect() { return new Rect(); } public static Rect GetRect(float w, float h, params GUILayoutOption[] o) { return new Rect(); } public static Rect GetRect(GUIContent c, GUIStyle s, params GUILayoutOption[] o) { return new Rect(); } }
     public static class Gizmos { }
     public class WaitForSeconds { public WaitForSeconds(float f) { } }
     public class ScriptableObject : Object { }

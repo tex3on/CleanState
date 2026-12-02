@@ -41,6 +41,7 @@ namespace GS.Game
     ///   box_select{from, to, shift?}         like dragging a rectangle between two tiles (the mouse drag calls the same GameRoot.BoxSelect)
     ///   ui{action, ...}                      HUD action by name = what the button does: form_army{name?} | select_army{name} | assign_general{commander? | index?} | general_list{open}
     ///                                        | create_front{tile} | standing_front{country} | auto_cover{on} | front_list | army_mode{mode:hold|attack} | direction_mode{index,mode} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
+    ///                                        | toast{text, seconds?} | language{lang:en|ru}
     ///                                        | deal_open{war?} (the peace deal screen of the player's war) | deal_pick{region, on?} | deal_accept | deal_white | deal_close
     ///   camera{tile?, size?}                 move / zoom the camera
     ///   debug{what, ...}                     test scaffolding (changes the state directly, never used by the game): occupy_region{country, region} (every tile of the region goes to the country, as if conquered)
@@ -374,6 +375,8 @@ namespace GS.Game
             {
                 case "form_army": ok = hud.FormArmy((string)s["name"]); break;
                 case "form_army_popup": hud.BeginNaming(); break;
+                case "toast": hud.Toast((string)s["text"] ?? "Toast", s["seconds"] != null ? (float)s["seconds"] : 3f); break;   // the toast component, for the style sample
+                case "language": root.SetLanguage(((string)s["lang"] ?? "en").ToLowerInvariant()); break;                         // en | ru (styles rebuild: Cyrillic uses another face)
                 case "select_army":
                     {
                         string name = (string)s["name"]; int id = 0;

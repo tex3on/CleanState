@@ -27,11 +27,11 @@ namespace GS.Game
                 var b = new StringBuilder();
                 foreach (var kv in reg.Buildings) if (kv.Value > 0) b.Append(Loc.T(kv.Key)).Append(" ×").Append(kv.Value).Append("   ");
                 GUILayout.Label(b.ToString(), wrap);
-                GUILayout.Label(Loc.T("ui_development") + ": " + reg.Development + "/5" + (reg.BigCity ? "   <color=#ffcc55>" + Loc.T("ui_big_city") + "</color>" : ""), wrap);
+                GUILayout.Label(Loc.T("ui_development") + ": " + reg.Development + "/5" + (reg.BigCity ? "   <color=" + UiStyle.HexWarn + ">" + Loc.T("ui_big_city") + "</color>" : ""), wrap);
                 if (reg.BigCity && reg.CityTile >= 0)
                 {
                     int need = (int)(sim.Db.Rules.SiegeBaseDays + sim.Db.Rules.SiegeDaysPerFort * Logistics.FortOf(sim, reg) + sim.Db.Rules.SiegeDaysPerDevelopment * reg.Development);
-                    if (reg.SiegeProgress > 0) GUILayout.Label("<color=#ff8a7a>" + Loc.T("ui_siege") + ": " + Fx.Format(reg.SiegeProgress, 1) + " / " + need + " " + Loc.T("ui_days") + "</color>", wrap);
+                    if (reg.SiegeProgress > 0) GUILayout.Label("<color=" + UiStyle.HexBad + ">" + Loc.T("ui_siege") + ": " + Fx.Format(reg.SiegeProgress, 1) + " / " + need + " " + Loc.T("ui_days") + "</color>", wrap);
                     else GUILayout.Label(Loc.T("ui_siege_time") + ": " + need + " " + Loc.T("ui_days"), wrap);
                 }
 
@@ -48,7 +48,7 @@ namespace GS.Game
                         if (err == "locked" || err == "tech_required" || err == "era_required") continue;
                         GUI.enabled = err == null;
                         int have = reg.BuildingCount(bd.Id);
-                        if (GUILayout.Button(Loc.T(bd.Id) + (bd.MaxPerRegion > 1 ? " " + have + "/" + bd.MaxPerRegion : "") + "  <color=#aaaaaa>" + Fx.Format(Logistics.BuildPoints(bd, have), 0) + " / $" + Fx.Format(Logistics.BuildMoney(bd, have), 0) + "</color>", button)) Root.Issue(cmd);
+                        if (LBtn(Loc.T(bd.Id) + (bd.MaxPerRegion > 1 ? " " + have + "/" + bd.MaxPerRegion : "") + "  <color=" + UiStyle.HexMuted + ">" + Fx.Format(Logistics.BuildPoints(bd, have), 0) + " / $" + Fx.Format(Logistics.BuildMoney(bd, have), 0) + "</color>", button)) Root.Issue(cmd);
                         if (err != null) Tip(Loc.T("err_" + err));
                         GUI.enabled = true;
                     }
@@ -59,7 +59,7 @@ namespace GS.Game
                         var cmd = new RecruitCommand { CountryIndex = s.PlayerCountry, Region = ri, Template = tpl.Id };
                         var st = sim.Cache.Stats(s.PlayerCountry, tpl.Id, null);
                         GUI.enabled = cmd.Validate(sim) == null;
-                        if (GUILayout.Button(TemplateName(tpl) + "  <color=#aaaaaa>" + Loc.T("ui_atk") + " " + Fx.Format(st.Attack, 0) + " / " + Loc.T("ui_def") + " " + Fx.Format(st.Defense, 0) + "  · " + st.Manpower + " " + Loc.T("ui_people") + "</color>", button)) Root.Issue(cmd);
+                        if (LBtn(TemplateName(tpl) + "  <color=" + UiStyle.HexMuted + ">" + Loc.T("ui_atk") + " " + Fx.Format(st.Attack, 0) + " / " + Loc.T("ui_def") + " " + Fx.Format(st.Defense, 0) + "  · " + st.Manpower + " " + Loc.T("ui_people") + "</color>", button)) Root.Issue(cmd);
                         { string rerr = cmd.Validate(sim); if (rerr != null) Tip(Loc.T("err_" + rerr)); }
                         GUI.enabled = true;
                     }
@@ -72,15 +72,15 @@ namespace GS.Game
                     if (l.A != ri && l.B != ri) continue;
                     int other = l.A == ri ? l.B : l.A;
                     GUILayout.BeginHorizontal();
-                    GUILayout.Label(s.Regions[other].Id + "  " + Loc.T("ui_road") + " " + l.Road + "  " + Loc.T("ui_rail") + " " + l.Rail + (l.Upgrading != 0 ? "  <color=#ffcc55>… " + l.DaysLeft + "</color>" : ""), wrap);
+                    GUILayout.Label(s.Regions[other].Id + "  " + Loc.T("ui_road") + " " + l.Road + "  " + Loc.T("ui_rail") + " " + l.Rail + (l.Upgrading != 0 ? "  <color=" + UiStyle.HexWarn + ">… " + l.DaysLeft + "</color>" : ""), wrap);
                     if (reg.Controller == s.PlayerCountry && s.Regions[other].Controller == s.PlayerCountry)
                     {
                         var up1 = new UpgradeLinkCommand { CountryIndex = s.PlayerCountry, RegionA = l.A, RegionB = l.B, Kind = 1 };
                         var up2 = new UpgradeLinkCommand { CountryIndex = s.PlayerCountry, RegionA = l.A, RegionB = l.B, Kind = 2 };
                         GUI.enabled = up1.Validate(sim) == null;
-                        if (GUILayout.Button("+" + Loc.T("ui_road"), button, GUILayout.Width(90))) Root.Issue(up1);
+                        if (LBtn("+" + Loc.T("ui_road"), button, GUILayout.Width(90))) Root.Issue(up1);
                         GUI.enabled = up2.Validate(sim) == null;
-                        if (GUILayout.Button("+" + Loc.T("ui_rail"), button, GUILayout.Width(90))) Root.Issue(up2);
+                        if (LBtn("+" + Loc.T("ui_rail"), button, GUILayout.Width(90))) Root.Issue(up2);
                         GUI.enabled = true;
                     }
                     GUILayout.EndHorizontal();
@@ -114,11 +114,11 @@ namespace GS.Game
             if (sp != null)
             {
                 string state = sp.DaysLeft > 0
-                    ? "<color=#ffcc55>" + Loc.T("ui_under_construction") + " · " + sp.DaysLeft + " " + Loc.T("ui_days") + "</color>"
-                    : "<color=#8fd18f>" + Loc.T("ui_supply_active") + "</color>";
+                    ? "<color=" + UiStyle.HexWarn + ">" + Loc.T("ui_under_construction") + " · " + sp.DaysLeft + " " + Loc.T("ui_days") + "</color>"
+                    : "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_supply_active") + "</color>";
                 int range = SupplyPointSystem.EffectiveRange(sim, sp);
                 GUILayout.Label(Loc.T(s.Countries[sp.Owner].Tag) + " · " + state + " · " + Loc.T("ui_supply_range") + ": " + range, wrap);
-                if (sp.Owner == me && GUILayout.Button(Loc.T("ui_remove_supply_point"), buttonWrap))
+                if (sp.Owner == me && LBtn(Loc.T("ui_remove_supply_point"), buttonWrap))
                     Root.Issue(new RemoveSupplyPointCommand { CountryIndex = me, Tile = tileIndex });
             }
             else
@@ -126,10 +126,10 @@ namespace GS.Game
                 var cmd = new BuildSupplyPointCommand { CountryIndex = me, Tile = tileIndex };
                 string err = cmd.Validate(sim);
                 GUI.enabled = err == null;
-                if (GUILayout.Button(Loc.T("ui_build_supply_point") + "  <color=#aaaaaa>$" + Fx.Format(SupplyPointSystem.CostMoney(sim), 0) + " · " + rules.SupplyPointBuildDays + " " + Loc.T("ui_days") + "</color>", buttonWrap))
+                if (LBtn(Loc.T("ui_build_supply_point") + "  <color=" + UiStyle.HexMuted + ">$" + Fx.Format(SupplyPointSystem.CostMoney(sim), 0) + " · " + rules.SupplyPointBuildDays + " " + Loc.T("ui_days") + "</color>", buttonWrap))
                     Root.Issue(cmd);
                 GUI.enabled = true;
-                if (err != null) GUILayout.Label("<color=#ff8a7a>" + Loc.T("err_" + err) + "</color>", wrap);
+                if (err != null) GUILayout.Label("<color=" + UiStyle.HexBad + ">" + Loc.T("err_" + err) + "</color>", wrap);
             }
             if (mine)
             {

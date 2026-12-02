@@ -60,12 +60,12 @@ namespace GS.Game
             sb.Append("   ").Append(Loc.T("ui_organization")).Append(": ").Append(Fx.Format(u.Organization, 0)).Append(" / ").Append(Fx.Format(st.MaxOrganization, 0));
             sb.Append("\n").Append(Loc.T("ui_experience")).Append(": ").Append(Fx.Format(u.Experience, 0)).Append(" / ").Append(rules.ExperienceMax).Append("  (").Append(Loc.T("ui_level")).Append(" ").Append(xl).Append("/").Append(UnitLayer.MaxPips).Append(")");
             sb.Append("\n").Append(Loc.T("ui_trench")).Append(": ").Append(u.Trench / 10).Append("%  (").Append(Loc.T("ui_level")).Append(" ").Append(tl).Append("/3)");
-            sb.Append("\n").Append(Loc.T("ui_supply")).Append(": ").Append(u.Supplied ? Loc.T("ui_supplied") : "<color=#ff8a7a>" + Loc.T("ui_out_of_supply") + "</color>");
+            sb.Append("\n").Append(Loc.T("ui_supply")).Append(": ").Append(u.Supplied ? Loc.T("ui_supplied") : "<color=" + UiStyle.HexBad + ">" + Loc.T("ui_out_of_supply") + "</color>");
             var cm = Commanders.LeaderOf(sim, u);
             if (cm != null) sb.Append("\n").Append(Loc.T("ui_general")).Append(": ").Append(cm.Name).Append(" (").Append(Loc.T("ui_level")).Append(" ").Append(cm.Level).Append(")");
             if (u.TrainingDays > 0) sb.Append("\n").Append(Loc.T("ui_training")).Append(": ").Append(u.TrainingDays).Append(" ").Append(Loc.T("ui_days"));
             if (u.Reinforce) sb.Append("\n").Append(Loc.T("ui_reinforce_priority")).Append(": ").Append(Loc.T("ui_on"));
-            if (u.Retreating) sb.Append("\n<color=#ffd27a>").Append(Loc.T("ui_retreating")).Append("</color>");
+            if (u.Retreating) sb.Append("\n<color=" + UiStyle.HexWarn + ">").Append(Loc.T("ui_retreating")).Append("</color>");
             return sb.ToString();
         }
 

@@ -18,7 +18,7 @@ namespace GS.Game
             GUILayout.BeginArea(c);
             GUILayout.Label(Loc.T("ui_fronts_summary_hint"), wrap);
             GUILayout.Space(4);
-            if (GUILayout.Button(Loc.T("ui_open_army_orders"), buttonC, GUILayout.Height(30))) { OpenPanel("army", "armies"); slide = 0f; }
+            if (LBtn(Loc.T("ui_open_army_orders"), buttonC, GUILayout.Height(30))) { OpenPanel("army", "armies"); slide = 0f; }
             Tip(Loc.T("ui_tip_open_army"));
             GUILayout.Space(8);
 
@@ -53,28 +53,28 @@ namespace GS.Game
                 HashSet<int> border; sim.Cache.BorderOf.TryGetValue(f.Id, out border);
 
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("<b>" + Loc.T(s.Countries[f.Enemy].Tag) + "</b>" + (sim.AtWar(f.Owner, f.Enemy) ? "" : " <color=#8fd18f>" + Loc.T("ui_peace_tag") + "</color>"), label, GUILayout.Width(ColFront));
+                GUILayout.Label("<b>" + Loc.T(s.Countries[f.Enemy].Tag) + "</b>" + (sim.AtWar(f.Owner, f.Enemy) ? "" : " <color=" + UiStyle.HexGood + ">" + Loc.T("ui_peace_tag") + "</color>"), label, GUILayout.Width(ColFront));
                 GUILayout.Label((border == null ? 0 : border.Count).ToString(), label, GUILayout.Width(ColHex));
-                GUILayout.Label(divs == 0 ? "<color=#9aa0ab>0</color>" : divs.ToString(), label, GUILayout.Width(ColDiv));
-                if (divs == 0) GUILayout.Label("<color=#9aa0ab>—</color>", label, GUILayout.Width(ColLoss));
+                GUILayout.Label(divs == 0 ? "<color=" + UiStyle.HexMuted + ">0</color>" : divs.ToString(), label, GUILayout.Width(ColDiv));
+                if (divs == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">—</color>", label, GUILayout.Width(ColLoss));
                 else
                 {
                     int missing = max > 0 ? (int)((max - have) * 100 / max) : 0;
-                    GUILayout.Label((missing >= 25 ? "<color=#ff8a7a>" : missing >= 10 ? "<color=#ffcc55>" : "<color=#8fd18f>") + missing + "%</color>", label, GUILayout.Width(ColLoss));
+                    GUILayout.Label((missing >= 25 ? "<color=" + UiStyle.HexBad + ">" : missing >= 10 ? "<color=" + UiStyle.HexWarn + ">" : "<color=" + UiStyle.HexGood + ">") + missing + "%</color>", label, GUILayout.Width(ColLoss));
                 }
                 Tip(Loc.T("ui_tip_col_losses"));
-                if (divs == 0) GUILayout.Label("<color=#9aa0ab>—</color>", label, GUILayout.Width(ColSup));
-                else GUILayout.Label((unsupplied > 0 ? "<color=#ff8a7a>" : "<color=#8fd18f>") + unsupplied + "/" + divs + "</color>", label, GUILayout.Width(ColSup));
+                if (divs == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">—</color>", label, GUILayout.Width(ColSup));
+                else GUILayout.Label((unsupplied > 0 ? "<color=" + UiStyle.HexBad + ">" : "<color=" + UiStyle.HexGood + ">") + unsupplied + "/" + divs + "</color>", label, GUILayout.Width(ColSup));
                 Tip(Loc.T("ui_tip_col_supply"));
                 GUILayout.Label("~" + est + (exact ? "" : "?"), label, GUILayout.Width(ColEnemy));
-                GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_na") + "</color>", label, GUILayout.Width(ColAir));
+                GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_na") + "</color>", label, GUILayout.Width(ColAir));
                 Tip(Loc.T("ui_air_support") + ": " + Loc.T("ui_not_implemented"));
-                GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_na") + "</color>", label, GUILayout.Width(ColFleet));
+                GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_na") + "</color>", label, GUILayout.Width(ColFleet));
                 Tip(Loc.T("ui_fleet_support") + ": " + Loc.T("ui_not_implemented"));
                 GUILayout.EndHorizontal();
-                if (f.Directions.Count == 0) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_front_no_directions") + "</color>", wrap);
+                if (f.Directions.Count == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_front_no_directions") + "</color>", wrap);
             }
-            if (!any) GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_fronts") + "</color>", wrap);
+            if (!any) GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_fronts") + "</color>", wrap);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }

@@ -1,6 +1,6 @@
 # UI map: where every function lives
 
-HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*.cs`). Everything draws on a virtual canvas 900 units high (1600 wide at 16:9) that scales with the window, so layout and fonts scale together. Checked at 1280x720, 1600x900 and 1920x1080.
+HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fonts, components: `Game/UI/UiStyle.cs`; IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*.cs`). Everything draws on a virtual canvas 900 units high (1600 wide at 16:9) that scales with the window, so layout and fonts scale together. Checked at 1280x720, 1600x900 and 1920x1080.
 
 "Clicks" = UI clicks counted from the map with no panel open. Clicking on the map to select a tile or divisions is map interaction and is not counted. Every function below is reachable in 3 clicks or fewer.
 
@@ -27,7 +27,7 @@ HoI4-style HUD shell (IMGUI prototype, `Assets/_Project/Scripts/Game/UI/GameHud*
 * **Bottom centre**: "Form army" button for a box selection and the army panel for the selected army (name, general slot, divisions, strength and organization bars, Create front, Hold / Attack, Assign general, Train, Reinforce). No composition or supply detail there.
 * **Map**: the selection rectangle, division counters with experience pips (1 per 20 of 100) and trench bars (1-3), and the supply overlay (V).
 * **Right**: the selected tile (unchanged): terrain, owner, region, buildings, supply point, build and recruit buttons, links, units.
-* **Bottom-left**: event log. **Bottom-right**: map modes.
+* **Toast** (game messages): left rail above the event log. **Bottom-left**: event log. **Bottom-right**: map modes.
 
 ## Function table
 
@@ -102,4 +102,4 @@ G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Front
 
 ## Code map
 
-`GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and army panel (every button calls a public method the autotest also calls); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Deal.cs` Diplomacy > Wars: war rows with scores and the peace deal screen (every button calls a public method the autotest also calls: OpenDeal, DealToggle, DealAccept, DealWhitePeace, CloseDeal); `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.
+`UiStyle.cs` colours, fonts, styles and drawing helpers (buttons, panels, chips, tooltips, toast); `GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and army panel (every button calls a public method the autotest also calls); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Deal.cs` Diplomacy > Wars: war rows with scores and the peace deal screen (every button calls a public method the autotest also calls: OpenDeal, DealToggle, DealAccept, DealWhitePeace, CloseDeal); `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.

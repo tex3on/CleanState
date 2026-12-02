@@ -38,7 +38,7 @@ namespace GS.Game
             GUILayout.EndHorizontal();
 
             int trend = StabilityTrend();
-            string arrow = trend > 0 ? "<color=#8fd18f>▲</color>" : (trend < 0 ? "<color=#ff8a7a>▼</color>" : "<color=#aab0bb>►</color>");
+            string arrow = trend > 0 ? "<color=" + UiStyle.HexGood + ">▲</color>" : (trend < 0 ? "<color=" + UiStyle.HexBad + ">▼</color>" : "<color=" + UiStyle.HexMuted + ">►</color>");
             Section(Loc.T("ui_stability"));
             GUILayout.Label((me.Stability / 10) + "% " + arrow + " " + Loc.T(trend > 0 ? "ui_trend_up" : (trend < 0 ? "ui_trend_down" : "ui_trend_flat")), label);
             Bar(me.Stability / 1000f);
@@ -60,7 +60,7 @@ namespace GS.Game
             }
 
             Section(Loc.T("ui_decisions"));
-            GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_decisions_na") + "</color>", wrap);
+            GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_decisions_na") + "</color>", wrap);
             Tip(Loc.T("ui_not_implemented"));
             GUILayout.EndScrollView();
         }
@@ -76,7 +76,7 @@ namespace GS.Game
                 FocusDef cur;
                 if (sim.Db.FocusById.TryGetValue(me.CurrentFocus, out cur) && cur.Days > 0) Bar(1f - me.FocusDaysLeft / (float)cur.Days);
             }
-            else GUILayout.Label("<color=#9aa0ab>" + Loc.T("ui_no_current_focus") + "</color>", wrap);
+            else GUILayout.Label("<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_current_focus") + "</color>", wrap);
             GUILayout.Space(4);
             scroll = GUILayout.BeginScrollView(scroll);
             if (tree != null)
@@ -86,7 +86,7 @@ namespace GS.Game
                     bool can = FocusSystem.CanTake(sim, me, f);
                     GUI.enabled = can;
                     string mark = done ? "✔ " : (can ? "○ " : "· ");
-                    if (GUILayout.Button(mark + Loc.T(f.Id) + "  <color=#aaaaaa>" + f.Days + " " + Loc.T("ui_days") + "</color>", button)) Root.Issue(new StartFocusCommand { CountryIndex = me.Index, Focus = f.Id });
+                    if (LBtn(mark + Loc.T(f.Id) + "  <color=" + UiStyle.HexMuted + ">" + f.Days + " " + Loc.T("ui_days") + "</color>", button)) Root.Issue(new StartFocusCommand { CountryIndex = me.Index, Focus = f.Id });
                     string fx = EffectsText(f.Effects);
                     Tip(fx.Length > 0 ? fx : Loc.T(done ? "ui_done" : "ui_focus"));
                     GUI.enabled = true;
@@ -107,9 +107,9 @@ namespace GS.Game
                 var cmd = new SetLawCommand { CountryIndex = me.Index, Law = l.Id };
                 string err = active ? null : cmd.Validate(sim);
                 GUI.enabled = !active;
-                if (GUILayout.Button((active ? "● " : "○ ") + Loc.T(l.Id) + "  <color=#aaaaaa>" + l.PoliticalPowerCost + " " + Loc.T("ui_pp") + "</color>", button)) Root.Issue(cmd);
+                if (LBtn((active ? "● " : "○ ") + Loc.T(l.Id) + "  <color=" + UiStyle.HexMuted + ">" + l.PoliticalPowerCost + " " + Loc.T("ui_pp") + "</color>", button)) Root.Issue(cmd);
                 var tip = new StringBuilder(EffectsText(l.Effects));
-                if (err != null) { if (tip.Length > 0) tip.Append("\n"); tip.Append("<color=#ff8a7a>").Append(Loc.T("err_" + err)).Append("</color>"); }
+                if (err != null) { if (tip.Length > 0) tip.Append("\n"); tip.Append("<color=" + UiStyle.HexBad + ">").Append(Loc.T("err_" + err)).Append("</color>"); }
                 Tip(tip.ToString());
                 GUI.enabled = true;
             }
