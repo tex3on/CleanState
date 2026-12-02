@@ -210,7 +210,7 @@ namespace GS.Core
         }
 
         /// <summary>Connected groups of border hexes, each listed in BFS order (so chunks of a segment are contiguous).</summary>
-        static List<List<int>> Components(Simulation sim, List<int> border, HashSet<int> set)
+        public static List<List<int>> Components(Simulation sim, List<int> border, HashSet<int> set)
         {
             var result = new List<List<int>>();
             var seen = new HashSet<int>();
@@ -314,25 +314,37 @@ namespace GS.Core
 
         static void DistributeAndOrder(Simulation sim)
         {
+            for (int ci = 0; ci < sim.State.Countries.Count; ci++) DistributeCountry(sim, ci);
+            OrderIdle(sim, -1);
+        }
+
+        /// <summary>Distributes one country's divisions over its directions and gives the idle ones their orders now (a command that changed the fronts calls this instead of waiting for the next schedule).</summary>
+        public static void Rebalance(Simulation sim, int ci)
+        {
+            DistributeCountry(sim, ci);
+            OrderIdle(sim, ci);
+        }
+
+        static void DistributeCountry(Simulation sim, int ci)
+        {
             var s = sim.State;
-            for (int ci = 0; ci < s.Countries.Count; ci++)
             {
                 var c = s.Countries[ci];
-                if (!c.Alive) continue;
+                if (!c.Alive) return;
                 bool cover = c.AutoCover;
                 if (cover) AutoCoverPrepare(sim, ci);
                 var slots = new List<Slot>();
                 foreach (var f in s.Fronts)
                 {
                     if (f.Owner != ci) continue;
-                    foreach (var d in f.Directions) slots.Add(new Slot { Front = f, Dir = d, Weight = WeightOf(sim, f, d, cover), Est = cover ? EnemyEstimate(sim, f, d).Total : 0, MidTile = d.Tiles[d.Tiles.Count / 2] });
+                    foreach (var d in f.Directions) slots.Add(new Slot { Front = f, Dir = d, Weight = WeightOf(sim, f, d, cover || d.Group != 0), Est = cover ? EnemyEstimate(sim, f, d).Total : 0, MidTile = d.Tiles[d.Tiles.Count / 2] });
                 }
-                if (slots.Count == 0) continue;
+                if (slots.Count == 0) return;
 
                 var units = new List<UnitState>();
                 foreach (var u in s.Units) if (u.Owner == ci && !(u.Pinned && u.Direction == 0) && !u.Retreating && !(cover && u.TrainingDays > 0)) units.Add(u);   // a retreating division takes no orders   // auto-cover leaves divisions in training alone
                 units.Sort((x, y) => x.Id.CompareTo(y.Id));
-                if (units.Count == 0) continue;
+                if (units.Count == 0) return;
 
                 long total = 0; foreach (var sl in slots) total += sl.Weight;
                 // drop stale assignments, count pinned ones, release surplus
@@ -341,7 +353,7 @@ namespace GS.Core
                 foreach (var u in units)
                 {
                     int di = -1;
-                    for (int i = 0; i < slots.Count; i++) if (slots[i].Dir.Id == u.Direction && GroupOk(slots[i].Front, u)) { di = i; break; }
+                    for (int i = 0; i < slots.Count; i++) if (slots[i].Dir.Id == u.Direction && GroupOk(slots[i].Front, slots[i].Dir, u)) { di = i; break; }
                     if (di < 0) { u.Direction = 0; free.Add(u); continue; }
                     int have; counts.TryGetValue(u.Direction, out have);
                     long need = units.Count * slots[di].Weight * 1000 / total;
@@ -353,7 +365,7 @@ namespace GS.Core
                     int best = -1; long bestDeficit = long.MinValue; int bestDist = int.MaxValue;
                     for (int i = 0; i < slots.Count; i++)
                     {
-                        if (!GroupOk(slots[i].Front, u)) continue;
+                        if (!GroupOk(slots[i].Front, slots[i].Dir, u)) continue;
                         int have; counts.TryGetValue(slots[i].Dir.Id, out have);
                         long deficit = units.Count * slots[i].Weight * 1000 / total - have * 1000;
                         int dist = sim.Graph.Distance(u.Tile, slots[i].MidTile);
@@ -365,10 +377,15 @@ namespace GS.Core
                     int h; counts.TryGetValue(u.Direction, out h); counts[u.Direction] = h + 1;
                 }
             }
+        }
 
+        static void OrderIdle(Simulation sim, int onlyOwner)
+        {
+            var s = sim.State;
             // orders for idle divisions on a direction
             foreach (var u in s.Units.ToArray())
             {
+                if (onlyOwner >= 0 && u.Owner != onlyOwner) continue;
                 if (u.Direction == 0 || u.Path.Count > 0 || u.BattleId != 0 || u.TrainingDays > 0 || u.Retreating) continue;
                 FrontState f; var dir = DirectionById(sim, u.Direction, out f);
                 if (dir == null) { u.Direction = 0; continue; }
@@ -384,7 +401,7 @@ namespace GS.Core
                 if (u.Owner == ci && u.Pinned && u.Direction == 0 && u.Path.Count == 0 && u.BattleId == 0 && u.TrainingDays == 0 && !u.Retreating) u.Pinned = false;
         }
 
-        static bool GroupOk(FrontState f, UnitState u) { return f.Group == 0 || u.Group == f.Group; }
+        static bool GroupOk(FrontState f, DirectionState d, UnitState u) { int g = d.Group != 0 ? d.Group : f.Group; return g == 0 || u.Group == g; }   // a direction made for an army belongs to that army, else the front's army
 
         static long WeightOf(Simulation sim, FrontState f, DirectionState d, bool byWidth = false)
         {
@@ -436,13 +453,16 @@ namespace GS.Core
             // hold: stand on the best free hex of the segment (fewest friends, best terrain, nearest).
             // Divisions already walking to a hex count as being there: otherwise every idle division of the tick picks the same
             // "free" hex and the surplus waits at its full door for hundreds of days (balance report P3).
-            if (dir.Tiles.Contains(u.Tile)) return;
+            // a direction made for an army (the player picked a stretch) holds only tiles that have supply: a division on an unsupplied border tile loses organization and walks home (ping-pong)
+            bool onlySupplied = dir.Group != 0;
+            if (dir.Tiles.Contains(u.Tile) && !(onlySupplied && !sim.Cache.IsSupplied(u.Owner, u.Tile))) return;
             int bestTile = -1; long bestScore = long.MaxValue;
             foreach (int t in dir.Tiles)
             {
                 int friends = 0; foreach (var o in sim.Cache.UnitsAt(t)) if (o.Owner == u.Owner) friends++;
                 int coming; arriving.TryGetValue(t, out coming); friends += coming;
                 if (friends >= sim.StackSoft(t)) continue;
+                if (onlySupplied && !sim.Cache.IsSupplied(u.Owner, t)) continue;
                 long score = friends * 10000L + sim.Graph.Distance(u.Tile, t) * 100L - sim.Db.Terrains[s.Tiles[t].Terrain].DefenseBonusFx / 20;
                 if (score < bestScore) { bestScore = score; bestTile = t; }
             }

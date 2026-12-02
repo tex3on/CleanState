@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+using System.Text;
+using GS.Core;
+using UnityEngine;
+
+namespace GS.Game
+{
+    // HoI4-style "Create front": the player hovers any border of the own country with a neighbour, the whole stretch lights up (a cream band with a soft glow),
+    // a click gives it to the selected army; press, drag along the border and release picks only a part. Right click or Esc cancels.
+    // The rules (what a stretch is, what the click does, the error keys) live in Core (BorderStretch.cs); this file only points and draws.
+    // Every step is a public method the autotest calls too: StartFrontPick, HoverBorder, ClickBorder, CancelBorderPick.
+    public sealed partial class GameHud
+    {
+        bool picking;
+        int pickGroup, pickHoverTile = -3; long pickTick = -1;
+        int pickForcedTile = -2;                       // autotest: pretend the mouse stands on this tile (-2 = use the real mouse)
+        List<Stretch> pickStretches = new List<Stretch>();
+        Stretch pickHover;                             // the stretch under the mouse (null = none)
+        List<int> pickBand = new List<int>();          // what is lit: the stretch, or the part between press and mouse while dragging
+        int pickPressTile = -1; Stretch pickPressStretch;
+
+        public bool PickingBorder { get { return picking; } }
+
+        /// <summary>"Create front" / hotkey F: enters (or leaves) the border picking mode for the selected army.</summary>
+        public bool StartFrontPick()
+        {
+            if (picking) { CancelBorderPick(); return true; }
+            if (Root.Player == null) return false;
+            int group = CurrentArmyGroup();
+            if (group == 0 || DeleteGroupCommand.FindGroup(Root.Player, group) == null) { Toast(Loc.T("ui_pick_need_army")); return false; }
+            naming = false; generalList = false; panel = Panel.None;   // the map is what we point at: nothing may stand in the way
+            pickGroup = group; pickTick = -1; pickHover = null; pickBand.Clear(); pickPressStretch = null; pickPressTile = -1; pickHoverTile = -3; pickForcedTile = -2;
+            RefreshPickStretches();
+            if (pickStretches.Count == 0) { Toast(Loc.T("ui_no_war_front")); return false; }
+            picking = true;
+            return true;
+        }
+
+        public void CancelBorderPick()
+        {
+            picking = false; pickHover = null; pickBand.Clear(); pickPressStretch = null; pickPressTile = -1; pickForcedTile = -2;
+            if (Root != null && Root.FrontView != null) Root.FrontView.SetPreview(0, null);
+        }
+
+        void RefreshPickStretches()
+        {
+            pickStretches = BorderStretch.All(Root.Sim, Root.Player.Index);
+            pickTick = Root.Sim.State.Tick; pickHoverTile = -3;
+        }
+
+        /// <summary>Autotest: the mouse stands on this tile (the band lights up as if it were hovered). -1 clears it.</summary>
+        public void HoverBorder(int tile) { pickForcedTile = tile < 0 ? -2 : tile; pickHoverTile = -3; }
+
+        // ------------------------------------------------------------------ which stretch is under a tile
+        /// <summary>The stretch a tile belongs to or touches (one step is tolerated: the line is thin). Where two neighbours meet on one tile, the one nearer to the mouse wins.</summary>
+        Stretch StretchAtTile(int tile, Vector2 mouseWorld)
+        {
+            if (tile < 0 || pickStretches == null) return null;
+            var sim = Root.Sim; var s = sim.State;
+            Stretch best = null; int bestD = 2; float bestM = float.MaxValue;
+            foreach (var st in pickStretches)
+            {
+                int d = int.MaxValue;
+                foreach (int t in st.Tiles)
+                {
+                    if (t == tile) { d = 0; break; }
+                    if (d > 1 && sim.Graph.Distance(t, tile) <= 1) d = 1;
+                }
+                if (d > 1) continue;
+                // distance of the mouse to the neighbour's land next to the hovered tile (tie-break between two neighbours)
+                float md = float.MaxValue;
+                for (int k = 0; k < TileGraph.MaxDegree; k++)
+                {
+                    int nb = sim.Graph.Neighbor(tile, k);
+                    if (nb >= 0 && s.Tiles[nb].Controller == st.Enemy) md = Mathf.Min(md, (MapSpace.Center(sim.Graph, nb) - mouseWorld).sqrMagnitude);
+                }
+                if (s.Tiles[tile].Controller == st.Enemy) md = Mathf.Min(md, (MapSpace.Center(sim.Graph, tile) - mouseWorld).sqrMagnitude);
+                if (d < bestD || (d == bestD && md < bestM)) { best = st; bestD = d; bestM = md; }
+            }
+            return best;
+        }
+
+        int NearestTile(Stretch st, int tile)
+        {
+            int best = -1, bd = int.MaxValue;
+            foreach (int t in st.Tiles) { int d = t == tile ? 0 : Root.Sim.Graph.Distance(t, tile); if (d < bd || (d == bd && t < best)) { bd = d; best = t; } }
+            return best;
+        }
+
+        // ------------------------------------------------------------------ every frame (called on Repaint from DrawPlaying)
+        void UpdateBorderPick()
+        {
+            if (!picking) { if (Root.FrontView != null) Root.FrontView.SetPreview(0, null); return; }
+            if (Root.Current != GameRoot.Phase.Playing || CurrentArmyGroup() != pickGroup) { CancelBorderPick(); return; }   // another army was selected: the mode ends
+            if (pickTick != Root.Sim.State.Tick) RefreshPickStretches();
+            Vector2 m = MouseV();
+            Vector2 world = Root.Cam.Cam.ScreenToWorldPoint(MouseScreen());
+            int tile = pickForcedTile != -2 ? pickForcedTile : (OverUi(m) ? -1 : MapSpace.TileAt(Root.Sim.Graph, world));
+            if (pickPressStretch != null && GInput.LeftHeld)
+            {
+                // dragging along the border: light the part between the press and the mouse
+                int a = NearestTile(pickPressStretch, pickPressTile), b = tile >= 0 ? NearestTile(pickPressStretch, tile) : a;
+                var part = BorderStretch.Between(Root.Sim, pickPressStretch, a, b);
+                pickHover = pickPressStretch; pickBand = part ?? new List<int> { a };
+            }
+            else
+            {
+                pickHover = StretchAtTile(tile, world);
+                pickBand = pickHover != null ? pickHover.Tiles : new List<int>();
+            }
+            Root.FrontView.SetPreview(pickHover != null ? pickHover.Enemy : 0, pickBand);
+        }
+
+        // ------------------------------------------------------------------ mouse (GameRoot forwards press / release; the autotest calls ClickBorder)
+        public void BorderPickPress(int tile)
+        {
+            pickPressTile = tile;
+            Vector2 world = Root.Cam.Cam.ScreenToWorldPoint(MouseScreen());
+            pickPressStretch = StretchAtTile(tile, world);
+        }
+
+        public void BorderPickRelease(int tile, bool dragged)
+        {
+            var st = pickPressStretch; int pt = pickPressTile;
+            pickPressStretch = null; pickPressTile = -1;
+            if (st == null) { Toast(Loc.T("ui_pick_border_err")); return; }   // clicked away from any border: the mode stays on
+            int a = NearestTile(st, pt), end = -1;
+            if (dragged && tile >= 0) { int b = NearestTile(st, tile); if (b != a) end = b; }
+            CommitBorderPick(st, a, end);
+        }
+
+        /// <summary>Same as clicking the border at `tile` (autotest). `endTile` >= 0 = a drag from `tile` to `endTile` along the border.</summary>
+        public bool ClickBorder(int tile, int endTile = -1)
+        {
+            if (!picking) return false;
+            if (pickTick != Root.Sim.State.Tick) RefreshPickStretches();
+            var st = StretchAtTile(tile, MapSpace.Center(Root.Sim.Graph, tile));
+            if (st == null) { Toast(Loc.T("ui_pick_border_err")); return false; }
+            return CommitBorderPick(st, NearestTile(st, tile), endTile >= 0 ? NearestTile(st, endTile) : -1);
+        }
+
+        bool CommitBorderPick(Stretch st, int tile, int end)
+        {
+            var me = Root.Player; var sim = Root.Sim; var s = sim.State;
+            if (!Root.Issue(new CreateFrontOnStretchCommand { CountryIndex = me.Index, Neighbour = st.Enemy, Group = pickGroup, Tile = tile, EndTile = end })) return false;   // Issue shows the reason; the mode stays on
+            var f = FrontSystem.FindFront(sim, me.Index, st.Enemy);
+            DirectionState dir = null;
+            if (f != null) foreach (var d in f.Directions) if (d.Group == pickGroup && d.Tiles.Contains(tile)) dir = d;
+            int tiles = dir != null ? dir.Tiles.Count : st.Tiles.Count, supplied = 0;
+            if (dir != null) foreach (int t in dir.Tiles) if (sim.Cache.IsSupplied(me.Index, t)) supplied++;
+            var g = DeleteGroupCommand.FindGroup(me, pickGroup);
+            string msg = string.Format(Loc.T("ui_front_created_stretch"), g != null ? g.Name : "", Loc.T(s.Countries[st.Enemy].Tag), tiles);
+            bool warn = supplied == 0 && s.Tick > 0;   // the supply map exists only after the first day
+            if (warn) msg += " " + Loc.T("ui_pick_no_supply");
+            Toast(msg, warn ? 6f : 3f);
+            CancelBorderPick();
+            return true;
+        }
+
+        /// <summary>Neighbouring countries (shared border) plus every country we already have a front against, by country index (Army > Armies: standing fronts).</summary>
+        public List<int> FrontCandidates()
+        {
+            var sim = Root.Sim; var s = sim.State; int me = Root.Player.Index;
+            var set = new SortedSet<int>(DiplomacySystem.Neighbors(sim, me));
+            foreach (var f in s.Fronts) if (f.Owner == me) set.Add(f.Enemy);
+            var list = new List<int>(); foreach (int c in set) if (s.Countries[c].Alive) list.Add(c);
+            return list;
+        }
+
+        // ------------------------------------------------------------------ banner and hover text
+        void DrawBorderPickBanner(float W)
+        {
+            if (!picking) return;
+            var r = Area(new Rect(W / 2 - 300, TopH + 10, 600, 62));
+            GUI.Label(new Rect(r.x + 14, r.y + 6, r.width - 28, 24), Loc.T("ui_pick_border_banner"), label);
+            var g = DeleteGroupCommand.FindGroup(Root.Player, pickGroup);
+            string sub = pickHover != null
+                ? string.Format(Loc.T("ui_pick_hover"), Loc.T(Root.Sim.State.Countries[pickHover.Enemy].Tag), pickBand.Count)
+                : "<color=" + UiStyle.HexMuted + ">" + (g != null ? g.Name : "") + " · F / Esc</color>";
+            GUI.Label(new Rect(r.x + 14, r.y + 32, r.width - 28, 24), sub, small);
+
+            // the text that follows the mouse: what a click will do, and whether the divisions can be supplied there
+            if (Event.current.type != EventType.Repaint || pickHover == null) return;
+            Vector2 m = MouseV();
+            if (OverUi(m) && pickForcedTile == -2) return;
+            var sb = new StringBuilder();
+            sb.Append(string.Format(Loc.T("ui_pick_hover"), Loc.T(Root.Sim.State.Countries[pickHover.Enemy].Tag), pickBand.Count));
+            int units = ArmyUnits(pickGroup).Count;
+            bool part = pickBand.Count < pickHover.Tiles.Count && pickPressStretch != null;
+            sb.Append("\n").Append(part ? string.Format(Loc.T("ui_pick_hover_part"), g != null ? g.Name : "", pickBand.Count) : string.Format(Loc.T("ui_pick_hover_click"), g != null ? g.Name : "", units));
+            int supplied = 0; foreach (int t in pickBand) if (Root.Sim.Cache.IsSupplied(Root.Player.Index, t)) supplied++;
+            if (Root.Sim.State.Tick == 0) { }   // nothing is known about supply before the first day
+            else if (supplied == 0) sb.Append("\n<color=" + UiStyle.HexWarn + ">").Append(Loc.T("ui_pick_no_supply")).Append("</color>");
+            else if (supplied < pickBand.Count) sb.Append("\n").Append(string.Format(Loc.T("ui_pick_some_supply"), supplied, pickBand.Count));
+            tips.Add(new TipEntry { R = new Rect(m.x - 1, m.y - 1, 2, 2), Text = sb.ToString(), Bounds = new Rect(0, 0, 100000, 100000) });
+        }
+
+        // ------------------------------------------------------------------ auto-cover: toast + the covered borders light up for 2 seconds
+        /// <summary>Auto-cover on or off. Switching it on makes sure there is a front against every neighbour (a standing front in peace), so there is something to hold, and lights every border for 2 seconds.</summary>
+        public bool ToggleAutoCover()
+        {
+            var me = Root.Player; var sim = Root.Sim;
+            bool on = !me.AutoCover;
+            if (!Root.Issue(new SetAutoCoverCommand { CountryIndex = me.Index, On = on })) return false;
+            if (!on) { Toast(Loc.T("ui_auto_cover_off")); return true; }
+            var neighbours = DiplomacySystem.Neighbors(sim, me.Index);
+            neighbours.Sort();
+            foreach (int c in neighbours)
+                if (sim.State.Countries[c].Alive && FrontSystem.FindFront(sim, me.Index, c) == null)
+                    Root.Issue(new CreateStandingFrontCommand { CountryIndex = me.Index, Neighbour = c });
+            FlashBorders(2f);
+            Toast(Loc.T("ui_auto_cover_on"));
+            return true;
+        }
+
+        /// <summary>Lights every border of the player's country with a neighbour for a moment.</summary>
+        public void FlashBorders(float seconds)
+        {
+            var bands = new List<FrontLayer.Band>();
+            foreach (var st in BorderStretch.All(Root.Sim, Root.Player.Index)) bands.Add(new FrontLayer.Band { Enemy = st.Enemy, Tiles = st.Tiles });
+            Root.FrontView.Flash(bands, seconds);
+        }
+    }
+}

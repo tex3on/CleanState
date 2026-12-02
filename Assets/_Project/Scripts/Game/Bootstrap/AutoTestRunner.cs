@@ -40,7 +40,7 @@ namespace GS.Game
     ///   open_panel{name, country?}           research|focus|diplomacy|laws|queue|divisions|fronts|none|main_menu|settings|help|pick_country|map_political|map_terrain|map_regions|map_supply|map_resources
     ///   box_select{from, to, shift?}         like dragging a rectangle between two tiles (the mouse drag calls the same GameRoot.BoxSelect)
     ///   ui{action, ...}                      HUD action by name = what the button does: form_army{name?} | select_army{name} | assign_general{commander? | index?} | general_list{open}
-    ///                                        | create_front{tile} | standing_front{country} | auto_cover{on} | front_list | army_mode{mode:hold|attack} | direction_mode{index,mode} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
+    ///                                        | standing_front{country} | auto_cover{on} (toast + borders light up 2 s) | front_pick (Create front / F: border picking mode) | pick_hover{tile} (mouse on that tile: its stretch lights up; no tile = release) | pick_click{tile, end_tile?} (click, or drag to end_tile) | pick_cancel | flash_borders{seconds?} | army_mode{mode:hold|attack} | direction_mode{index,mode} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
     ///                                        | toast{text, seconds?} | language{lang:en|ru}
     ///                                        | deal_open{war?} (the peace deal screen of the player's war) | deal_pick{region, on?} | deal_accept | deal_white | deal_close
     ///   camera{tile?, size?}                 move / zoom the camera
@@ -49,7 +49,7 @@ namespace GS.Game
     ///                                        | spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
     ///                                        = a division of `country` standing `depth` tiles inside the land of `enemy`, selected, camera on it (its tile is remembered for the assert debug_tile_held_by)
     ///   screenshot{name}                     PNG of the screen (paused, camera settled)
-    ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | army_on_front{min} | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
     ///   log{text}                            a line in the report and the log
     /// </summary>
     public sealed class AutoTestRunner : MonoBehaviour
@@ -397,10 +397,13 @@ namespace GS.Game
                         ok = hud.AssignGeneral(id); r.Detail = "commander " + id; break;
                     }
                 case "general_list": hud.SetGeneralList(s["open"] == null || (bool)s["open"]); break;
-                case "create_front": ok = hud.CreateFrontAt(Tile(s["tile"])); break;
+                case "front_pick": ok = hud.StartFrontPick(); break;                                   // Create front / hotkey F: enters (or leaves) the border picking mode
+                case "pick_hover": hud.HoverBorder(s["tile"] == null ? -1 : Tile(s["tile"])); break;   // the mouse stands on this tile: its stretch lights up
+                case "pick_click": ok = hud.ClickBorder(Tile(s["tile"]), s["end_tile"] != null ? Tile(s["end_tile"]) : -1); break;   // click (or drag tile -> end_tile) on a stretch
+                case "pick_cancel": hud.CancelBorderPick(); break;
+                case "flash_borders": hud.FlashBorders(s["seconds"] != null ? (float)s["seconds"] : 2f); break;
                 case "standing_front": ok = hud.CreateStandingFront(Country(s["country"])); break;
                 case "auto_cover": { bool want = s["on"] == null || (bool)s["on"]; ok = me.AutoCover == want || hud.ToggleAutoCover(); break; }
-                case "front_list": hud.StartFrontPick(); break;
                 case "direction_mode": ok = hud.SetDirectionMode((int)(long)s["index"], ((string)s["mode"] ?? "hold").ToLowerInvariant() == "attack"); break;
                 case "army_mode": ok = hud.SetArmyMode(((string)s["mode"] ?? "hold").ToLowerInvariant() == "attack"); break;
                 case "train": ok = hud.TrainArmy(); break;
@@ -605,10 +608,18 @@ namespace GS.Game
                         if (n < min) r.Fail(r.Detail + ", expected at least " + min);
                         break;
                     }
+                case "army_on_front":
+                    {
+                        int n = 0; foreach (var u in st.Units) if (u.Owner == root.Player.Index && u.Direction != 0) n++;
+                        int min = (int?)s["min"] ?? 1;
+                        r.Detail = n + " divisions are on a front direction";
+                        if (n < min) r.Fail(r.Detail + ", expected at least " + min);
+                        break;
+                    }
                 case "front_given":
                     {
                         bool any = false;
-                        foreach (var f in st.Fronts) if (f.Owner == root.Player.Index && f.Group != 0 && f.Directions.Count > 0) any = true;
+                        foreach (var f in st.Fronts) if (f.Owner == root.Player.Index && f.Directions.Count > 0) { if (f.Group != 0) any = true; foreach (var d in f.Directions) if (d.Group != 0) any = true; }
                         r.Detail = any ? "a front is given to an army" : "no front is given to an army";
                         if (!any) r.Fail(r.Detail);
                         break;

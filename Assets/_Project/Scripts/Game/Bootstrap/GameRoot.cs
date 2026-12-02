@@ -181,6 +181,7 @@ namespace GS.Game
                 if (GInput.Down(GKey.F5)) SaveGame();
                 if (GInput.Down(GKey.F9)) LoadGame();
             }
+            if (GInput.RightClick && Hud.PickingBorder) { Hud.CancelBorderPick(); return; }   // right click leaves the border picking mode (it does not send divisions anywhere)
             HandleLeftMouse(overUi);
             if (overUi) return;
 
@@ -199,16 +200,18 @@ namespace GS.Game
         public bool Dragging { get; private set; }
         public Vector2 DragFrom { get { return dragStart; } }
         public Vector2 DragTo { get; private set; }
-        /// <summary>When set, the next map click (not a drag) is handed to this callback instead of selecting (picking a border section for a front).</summary>
-        public System.Action<int> PickTile;
 
         void HandleLeftMouse(bool overUi)
         {
             Vector2 mouse = GInput.MousePosition;
-            if (GInput.LeftClick && !overUi) { dragArmed = true; dragStart = mouse; Dragging = false; }
+            if (GInput.LeftClick && !overUi)
+            {
+                dragArmed = true; dragStart = mouse; Dragging = false;
+                if (Hud.PickingBorder) Hud.BorderPickPress(MapSpace.TileAt(Sim.Graph, Cam.Cam.ScreenToWorldPoint(mouse)));   // picking a border: no selection rectangle, the press starts a (possible) drag along the border
+            }
             if (!dragArmed) return;
             DragTo = mouse;
-            if (!Dragging && GInput.LeftHeld && Current == Phase.Playing && PickTile == null && (mouse - dragStart).sqrMagnitude > DragThresholdPx * DragThresholdPx) Dragging = true;
+            if (!Dragging && GInput.LeftHeld && Current == Phase.Playing && !Hud.PickingBorder && (mouse - dragStart).sqrMagnitude > DragThresholdPx * DragThresholdPx) Dragging = true;
             if (GInput.LeftHeld && !GInput.LeftReleased) return;
             // released
             bool shift = GInput.Held(GKey.Shift);
@@ -220,7 +223,7 @@ namespace GS.Game
             else
             {
                 int tile = MapSpace.TileAt(Sim.Graph, Cam.Cam.ScreenToWorldPoint(mouse));
-                if (PickTile != null) { var cb = PickTile; PickTile = null; cb(tile); }
+                if (Hud.PickingBorder) Hud.BorderPickRelease(tile, (mouse - dragStart).sqrMagnitude > DragThresholdPx * DragThresholdPx);
                 else ClickTile(tile, shift);
             }
             dragArmed = false; Dragging = false;

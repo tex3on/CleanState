@@ -12,7 +12,7 @@ namespace GS.Core
     public sealed class GameState
     {
         /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest; 9 = days a division has waited on an order without progress). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -166,6 +166,7 @@ namespace GS.Core
         public int TargetRegion = -1;
         public bool Main;
         public int Mode;
+        public int Group;   // army group this direction was made for (CreateFrontOnStretchCommand); 0 = the front's army (FrontState.Group) or any free division
     }
 
     public sealed class CountryState

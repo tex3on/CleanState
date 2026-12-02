@@ -15,7 +15,8 @@ namespace GS.Game
     /// </summary>
     public sealed class FrontLayer : MonoBehaviour
     {
-        static readonly Color Hold = new Color(0.20f, 0.48f, 1f, 1f), Attack = new Color(0.95f, 0.18f, 0.14f, 1f), Casing = new Color(0f, 0f, 0f, 0.55f);
+        public static readonly Color Hold = new Color(0.20f, 0.48f, 1f, 1f), Attack = new Color(0.95f, 0.18f, 0.14f, 1f);
+        static readonly Color Casing = new Color(0f, 0f, 0f, 0.55f);
         const float FullPx = 3.5f, MainPx = 5f, FaintPx = 1.6f, CasingPx = 2f, DashPx = 16f, GapPx = 10f, ArrowLenPx = 46f, ArrowHeadPx = 20f;
 
         Simulation sim; MapViewData view; GameRoot root;
@@ -45,6 +46,14 @@ namespace GS.Game
                 mr.sharedMaterial = mat; mr.sortingOrder = 8; mf.sharedMesh = mesh;
             }
             mesh.Clear();
+            if (glowMesh == null)
+            {
+                var g = new GameObject("BorderGlow"); g.transform.SetParent(transform, false);
+                glowMesh = new Mesh { name = "BorderGlow", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                g.AddComponent<MeshFilter>().sharedMesh = glowMesh;
+                var gr = g.AddComponent<MeshRenderer>(); gr.sharedMaterial = mat; gr.sortingOrder = 9;
+            }
+            glowMesh.Clear(); preview = null; flash = null; glowDirty = false;
         }
 
         // ------------------------------------------------------------------ geometry helpers
@@ -52,20 +61,20 @@ namespace GS.Game
         static long Key(Vector2 p) { return ((long)Mathf.RoundToInt(p.x * 400f) << 32) ^ (uint)Mathf.RoundToInt(p.y * 400f); }
 
         /// <summary>Own border tiles of a direction + enemy-held neighbours -> boundary chains between them, stitched into continuous polylines.</summary>
-        List<List<Vector2>> Stitch(FrontState f, DirectionState d, out Vector2 enemySide)
+        List<List<Vector2>> Stitch(IEnumerable<int> tiles, int enemy, out Vector2 enemySide)
         {
-            var own = new HashSet<int>(d.Tiles);
+            var own = new HashSet<int>(tiles);
             var segs = new List<List<Vector2>>();
             var used = new HashSet<int>();
             Vector2 sum = Vector2.zero; int n = 0;
-            foreach (int t in d.Tiles)
+            foreach (int t in own)
             {
                 List<int> cl; if (!chainsOfTile.TryGetValue(t, out cl)) continue;
                 foreach (int c in cl)
                 {
                     int a = view.chainMeta[c][0], b = view.chainMeta[c][1];
                     int other = a == t ? b : a;
-                    if (other < 0 || own.Contains(other) || sim.State.Tiles[other].Controller != f.Enemy) continue;
+                    if (other < 0 || own.Contains(other) || sim.State.Tiles[other].Controller != enemy) continue;
                     if (!used.Add(c)) continue;
                     int ps = view.chainMeta[c][2], pc = view.chainMeta[c][3];
                     var pts = new List<Vector2>(pc);
@@ -202,6 +211,80 @@ namespace GS.Game
             Tri(tip, baseC + side * (head * 0.62f), baseC - side * (head * 0.62f), col, -0.17f);
         }
 
+
+        // ------------------------------------------------------------------ border bands (picking a border, auto-cover flash)
+        /// <summary>One stretch of a border to light up: the own tiles and the neighbour whose land they touch.</summary>
+        public sealed class Band { public int Enemy; public List<int> Tiles = new List<int>(); }
+
+        /// <summary>What the HUD needs to put a label and a tooltip on a front line.</summary>
+        public sealed class LineTag
+        {
+            public int Direction, Front;
+            public Vector2 Mid;                                 // world position of the middle of the longest piece
+            public Vector2 OwnDir;                              // unit vector from the line towards OWN land (the tag stands there, so it never hides the line or the arrow)
+            public bool Full, Attack, Peace;
+            public List<List<Vector2>> Lines = new List<List<Vector2>>();   // smoothed pieces, world space (for the mouse hit test)
+        }
+        public readonly List<LineTag> Tags = new List<LineTag>();
+
+        static readonly Color Cream = new Color(0.945f, 0.925f, 0.847f, 1f);   // UiStyle.Paper (Game.Map cannot see the HUD style; the value is the same token)
+        Mesh glowMesh; Band preview; List<Band> flash; float flashUntil, flashStart; bool glowDirty; float lastGlowOrtho;
+
+        /// <summary>The stretch under the mouse while a border is being picked (null = nothing lit).</summary>
+        public void SetPreview(int enemy, IList<int> tiles)
+        {
+            if (tiles == null || tiles.Count == 0) { if (preview != null) { preview = null; glowDirty = true; } return; }
+            if (preview != null && preview.Enemy == enemy && preview.Tiles.Count == tiles.Count)
+            {
+                bool same = true; for (int i = 0; i < tiles.Count; i++) if (preview.Tiles[i] != tiles[i]) { same = false; break; }
+                if (same) return;
+            }
+            preview = new Band { Enemy = enemy }; preview.Tiles.AddRange(tiles); glowDirty = true;
+        }
+
+        /// <summary>Lights the given stretches for a moment (auto-cover on: shows what is covered).</summary>
+        public void Flash(List<Band> bands, float seconds)
+        {
+            flash = bands; flashStart = Time.unscaledTime; flashUntil = flashStart + seconds; glowDirty = true;
+        }
+
+        public bool Flashing { get { return flash != null && Time.unscaledTime < flashUntil; } }
+
+        void UpdateGlow(float ortho)
+        {
+            if (glowMesh == null) return;
+            bool flashing = Flashing;
+            if (!flashing && flash != null) { flash = null; glowDirty = true; }
+            bool any = preview != null || flashing;
+            if (!any && !glowDirty) return;
+            if (!glowDirty && !flashing && Mathf.Abs(ortho - lastGlowOrtho) < lastGlowOrtho * 0.02f) return;
+            glowDirty = false; lastGlowOrtho = ortho;
+            V.Clear(); C.Clear(); T.Clear();
+            float px = ortho * 2f / Mathf.Max(1, Screen.height);
+            float fade = 1f;
+            if (flashing) { float left = flashUntil - Time.unscaledTime; fade = Mathf.Clamp01(left / 0.5f); }   // the last half second fades out
+            if (flashing) foreach (var b in flash) AddBand(b, px, 0.8f * fade);
+            if (preview != null) AddBand(preview, px, 1f);
+            glowMesh.Clear();
+            if (V.Count == 0) return;
+            glowMesh.SetVertices(V); glowMesh.SetColors(C); glowMesh.SetTriangles(T, 0);
+            glowMesh.RecalculateBounds();
+        }
+
+        /// <summary>A thick band along the real tile boundary: soft outer glow in three steps, a dark casing, a bright cream core. Never colour alone: the band is also far wider than any other line.</summary>
+        void AddBand(Band b, float px, float strength)
+        {
+            Vector2 side;
+            foreach (var raw in Stitch(b.Tiles, b.Enemy, out side))
+            {
+                if (raw.Count < 2) continue;
+                var line = Thin(Smooth(raw, 2), px * 3f);
+                float[] widths = { 40f, 30f, 21f }; float[] alphas = { 0.10f, 0.15f, 0.24f };
+                for (int i = 0; i < widths.Length; i++) Strip(line, widths[i] * px, new Color(Cream.r, Cream.g, Cream.b, alphas[i] * strength), -0.2f);
+                Strip(line, 13f * px, new Color(0f, 0f, 0f, 0.55f * strength), -0.21f);
+                Strip(line, 8f * px, new Color(Cream.r, Cream.g, Cream.b, strength), -0.22f);
+            }
+        }
         // ------------------------------------------------------------------ selection
         HashSet<int> SelectedDirections()
         {
@@ -210,6 +293,8 @@ namespace GS.Game
             int g = root.Hud.CurrentArmyGroup();
             if (g == 0) return set;
             foreach (var u in sim.State.Units) if (u.Owner == sim.State.PlayerCountry && u.Group == g && u.Direction != 0) set.Add(u.Direction);
+            foreach (var f in sim.State.Fronts)   // a stretch just given to the army has no division on it yet
+                if (f.Owner == sim.State.PlayerCountry) foreach (var d in f.Directions) if ((d.Group != 0 ? d.Group : f.Group) == g) set.Add(d.Id);
             return set;
         }
 
@@ -217,14 +302,42 @@ namespace GS.Game
         {
             if (sim == null || view == null || mesh == null) return;
             var cam = Camera.main; float ortho = cam != null ? cam.orthographicSize : 30f;
+            UpdateGlow(ortho);
             if (Time.unscaledTime < next && Mathf.Abs(ortho - lastOrtho) < lastOrtho * 0.03f) return;
             next = Time.unscaledTime + 0.25f; lastOrtho = ortho;
             Rebuild(ortho * 2f / Mathf.Max(1, Screen.height));
         }
 
+        /// <summary>Unit normal of the line at a distance along it, pointing away from the enemy side.</summary>
+        static Vector2 OwnSide(List<Vector2> p, float dist, Vector2 enemySide)
+        {
+            float acc = 0f; Vector2 t = new Vector2(1f, 0f);
+            for (int i = 0; i + 1 < p.Count; i++)
+            {
+                float sl = (p[i + 1] - p[i]).magnitude;
+                if (sl > 0f) t = (p[i + 1] - p[i]) / sl;
+                if (acc + sl >= dist) break;
+                acc += sl;
+            }
+            Vector2 n = new Vector2(-t.y, t.x), mid = PointAlong(p, dist);
+            return n.x * (enemySide.x - mid.x) + n.y * (enemySide.y - mid.y) > 0f ? new Vector2(-n.x, -n.y) : n;
+        }
+
+        static Vector2 PointAlong(List<Vector2> p, float dist)
+        {
+            float acc = 0f;
+            for (int i = 0; i + 1 < p.Count; i++)
+            {
+                float sl = (p[i + 1] - p[i]).magnitude;
+                if (acc + sl >= dist) return Vector2.Lerp(p[i], p[i + 1], sl > 0f ? (dist - acc) / sl : 0f);
+                acc += sl;
+            }
+            return p[p.Count - 1];
+        }
+
         void Rebuild(float px)   // px = world units per screen pixel
         {
-            V.Clear(); C.Clear(); T.Clear();
+            V.Clear(); C.Clear(); T.Clear(); Tags.Clear();
             var s = sim.State;
             if (s.PlayerCountry >= 0)
             {
@@ -242,10 +355,11 @@ namespace GS.Game
                         bool dashed = !war;                                  // standing front in peace
                         Color c = attack ? Attack : Hold;
                         Vector2 enemySide;
-                        var lines = Stitch(f, d, out enemySide);
+                        var lines = Stitch(d.Tiles, f.Enemy, out enemySide);
                         float w = (full ? (d.Main ? MainPx : FullPx) : FaintPx) * px;
                         Color32 col = full ? (Color32)c : (Color32)new Color(c.r, c.g, c.b, 0.55f);
                         Vector2 arrowFrom = Vector2.zero, arrowDir = Vector2.zero; float best = 0f;
+                        var tag = new LineTag { Direction = d.Id, Front = f.Id, Full = full, Attack = attack, Peace = !war }; float tagLen = 0f;
                         foreach (var raw in lines)
                         {
                             if (raw.Count < 2) continue;
@@ -260,6 +374,8 @@ namespace GS.Game
 
                             // arrow anchor: the middle of the longest piece, pointing to the enemy side
                             float len = 0f; for (int i = 0; i + 1 < line.Count; i++) len += (line[i + 1] - line[i]).magnitude;
+                            tag.Lines.Add(line);
+                            if (len > tagLen) { tagLen = len; tag.Mid = PointAlong(line, len * 0.5f); tag.OwnDir = OwnSide(line, len * 0.5f, enemySide); }
                             if (full && attack && len > best)
                             {
                                 best = len; float half = len * 0.5f, acc = 0f;
@@ -279,6 +395,7 @@ namespace GS.Game
                             }
                         }
                         if (best > 0f) Arrow(arrowFrom, arrowDir, px, c);   // exactly one arrow per direction
+                        if (tag.Lines.Count > 0) Tags.Add(tag);
                     }
                 }
             }

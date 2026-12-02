@@ -53,6 +53,7 @@ namespace GS.Game
             if (GInput.Down(GKey.E)) Toggle(Panel.Economy);
             if (GInput.Down(GKey.M)) Toggle(Panel.Army);
             if (GInput.Down(GKey.T)) Toggle(Panel.Fronts);
+            if (GInput.Down(GKey.F)) StartFrontPick();   // Create front for the selected army: pick a border on the map
             if (GInput.Down(GKey.V)) Root.SetMapMode(Root.Map.Mode == MapMode.Supply ? MapMode.Political : MapMode.Supply);   // supply overlay
         }
 
@@ -62,7 +63,7 @@ namespace GS.Game
         public bool ClosePanel()
         {
             if (dealWar != 0) { CloseDeal(); return true; }   // the deal screen is a sub-screen of Diplomacy > Wars: Esc goes back to the war list first
-            if (naming || generalList || Root.PickTile != null) { naming = false; generalList = false; Root.PickTile = null; return true; }   // modal bits first
+            if (naming || generalList || picking) { naming = false; generalList = false; CancelBorderPick(); return true; }   // modal bits first
             if (panel == Panel.None) return false;
             panel = Panel.None;
             return true;
@@ -138,6 +139,8 @@ namespace GS.Game
             DrawDragRect();
             DrawSupplyHud(W, H);
             RegisterMapHover();
+            if (Event.current.type == EventType.Repaint) UpdateBorderPick();
+            DrawFrontTags(W, H);
             ReserveBottom();
             DrawTopBar(W);
             DrawSideButtons();

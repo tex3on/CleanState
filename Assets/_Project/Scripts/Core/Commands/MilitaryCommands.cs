@@ -83,6 +83,7 @@ namespace GS.Core
             foreach (var u in sim.State.Units) if (u.Owner == CountryIndex && u.Group == GroupId) u.Group = 0;
             foreach (var cmd in c.Commanders) if (cmd.AssignedArmy == GroupId) cmd.AssignedArmy = 0;   // the army is gone, its commander is free again
             foreach (var f in sim.State.Fronts) if (f.Owner == CountryIndex && f.Group == GroupId) f.Group = 0;
+            foreach (var f in sim.State.Fronts) if (f.Owner == CountryIndex) foreach (var d in f.Directions) if (d.Group == GroupId) d.Group = 0;
         }
         public static ArmyGroup FindGroup(CountryState c, int id) { foreach (var g in c.Groups) if (g.Id == id) return g; return null; }
     }
@@ -113,7 +114,7 @@ namespace GS.Core
             if (f == null || f.Owner != CountryIndex) return "unknown_front";
             return GroupId != 0 && DeleteGroupCommand.FindGroup(C(sim), GroupId) == null ? "unknown_group" : null;
         }
-        public override void Execute(Simulation sim) { FrontSystem.FrontById(sim, Front).Group = GroupId; }
+        public override void Execute(Simulation sim) { var f = FrontSystem.FrontById(sim, Front); f.Group = GroupId; foreach (var d in f.Directions) d.Group = 0; }   // giving the whole front away also resets the armies of single stretches
     }
 
     /// <summary>Draws a direction: a segment of your border hexes + the enemy region it pushes toward.</summary>

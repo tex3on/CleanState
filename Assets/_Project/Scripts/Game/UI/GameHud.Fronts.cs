@@ -21,6 +21,8 @@ namespace GS.Game
             if (LBtn(Loc.T("ui_open_army_orders"), buttonC, GUILayout.Height(30))) { OpenPanel("army", "armies"); slide = 0f; }
             Tip(Loc.T("ui_tip_open_army"));
             GUILayout.Space(8);
+            DrawFrontLegend();
+            GUILayout.Space(8);
 
             GUILayout.BeginHorizontal();
             Head(Loc.T("ui_front"), ColFront, null);

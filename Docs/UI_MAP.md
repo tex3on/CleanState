@@ -29,6 +29,15 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 * **Right**: the selected tile (unchanged): terrain, owner, region, buildings, supply point, build and recruit buttons, links, units.
 * **Toast** (game messages): left rail above the event log. **Bottom-left**: event log. **Bottom-right**: map modes.
 
+## What a "stretch" of a border is
+
+A **stretch** is what you see as one unbroken line along which your land touches ONE neighbour. It ends where the border reaches the sea, where a different neighbour begins, or where there is a gap (a piece of your border that does not touch that neighbour, for example where your land bends away from it). Two separate pieces of border with the same neighbour are two stretches. The line is drawn along the real tile boundaries, never through tile centres.
+
+* **Pick a stretch:** Create front (button, or key F) with an army selected, then move the mouse over any border of your country with a neighbour. The whole stretch under the mouse lights up as a thick cream band with a soft glow, and the text at the mouse says which neighbour, how many tiles, whether the tiles have supply. A tile next to the line counts as the line.
+* **Click** gives the whole lit stretch to the selected army: a front against that neighbour is made if there is none (a standing front in peace), the stretch becomes one direction on Hold, and the divisions of the army spread along it. **Press, drag along the border and release** gives only the part between the two points. Right click or Esc leaves the mode.
+* In peace the front is a standing front: only Hold, nothing ever enters foreign land. Divisions hold only tiles that have supply; a stretch without supply says so in the toast and the army waits (build a supply point near it).
+* Refused clicks say why: that country is not a neighbour, not your border with that country (the interior, the coast, an own-only border), the two ends are on different stretches, the army is empty.
+
 ## Function table
 
 | Function | Where it lives | Clicks |
@@ -61,17 +70,19 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 | Box select divisions (Shift adds) | map: drag a rectangle (a plain click still selects a tile) | 0 |
 | Form army from the selection (name with a default) | bottom centre "Form army (n)" > Create | 2 |
 | Army panel: name, general, divisions, average strength and organization | bottom centre, shown while the divisions of one army are selected (or Army > Armies > Select) | 0 |
-| Create front for the army (neighbours listed, in peace a standing front) | army panel > Create front > pick a neighbouring country > click the border on the map (Esc cancels) | 3 |
+| Create front for the army: hover any border of yours, the stretch lights up, click (drag along it for a part) | army panel > Create front (or key F) > click the lit border on the map (right click / Esc cancels) | 2 |
 | Standing front against a neighbour without an army | Army > Armies > Front orders > "+ country" | 2 |
 | Remove a standing front | Army > Armies > the front > "Remove standing front" | 3 |
-| Auto-cover borders (idle divisions fill the fronts on Hold; off for the player by default) | army panel > "Auto-cover borders", or Army > Armies (top) | 1 |
+| Auto-cover borders (idle divisions fill the fronts on Hold; off for the player by default). Switching it on makes a standing front against every neighbour, shows the toast "Auto-cover on: idle divisions will hold your borders" and lights every border for 2 seconds | army panel > "Auto-cover borders", or Army > Armies (top) | 1 |
+| What the army holds ("Front: LAT border, 14 tiles, 4 divisions", one entry per neighbour) | army panel, bottom line | 0 |
 | Hold / Attack for the army (Attack is disabled in peace, the tooltip says why) | army panel > Hold or Attack | 1 |
 | Assign / change / remove the general (level, traits, bonuses visible first) | army panel > Assign general > click a commander | 2 |
 | Train / stop training, change training length | army panel > Train 30 days (days button cycles 10/30/60) | 1 |
 | Reinforcement priority for the army | army panel > Reinforce | 1 |
 | Supply overlay: ranges, hatching, warning triangles, supply route | bottom-right "Supply" map mode or key V | 1 |
 | Experience pips, trench bars, numbers | on every division counter; hover the divisions for the exact numbers | 0 |
-| Front lines: Hold = solid blue; Attack = solid red + one arrow to the enemy; standing (peace) front = dashed blue. Full lines for the selected army or while the Fronts panel is open, otherwise a thin faint line | on the map | 0 |
+| Front lines: Hold = solid blue; Attack = solid red + one arrow to the enemy; standing (peace) front = dashed blue. Full lines for the selected army or while the Fronts panel is open, otherwise a thin faint line. Every full line has a tag on its own side (HOLD / ATTACK / PEACE, number of divisions, the army name when it is selected); hover a line or its tag for the tooltip that explains the stance | on the map | 0 |
+| Legend of the front lines (solid / solid with an arrow / dashed, the tag) | Fronts (top) | 1 |
 | Army groups, form an army from selected divisions | Army > Armies > name > "+ New group" (selected divisions move in at once) | 3 |
 | Assign / change / remove a commander | Army > Armies > click a commander (free ones are listed under a group without one) | 3 |
 | Commander roster (level, traits, XP in the tooltip) | Army > Armies | 2 |
@@ -88,7 +99,7 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 
 ## Hotkeys
 
-G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Fronts, V supply overlay, Space pause, 1-5 speed, Esc closes the panel (then clears the selection, then opens the menu), F5 / F9 save / load, WASD / arrows / wheel camera. Hotkeys are off while a text field has the keyboard (template name, army group name).
+G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Fronts, F Create front for the selected army (border picking), V supply overlay, Space pause, 1-5 speed, Esc closes the panel (while picking a border: leaves the mode first; then clears the selection, then opens the menu), F5 / F9 save / load, WASD / arrows / wheel camera. Hotkeys are off while a text field has the keyboard (template name, army group name).
 
 ## Things shown as "n/a" or "not implemented yet" on purpose
 
@@ -102,4 +113,4 @@ G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Front
 
 ## Code map
 
-`UiStyle.cs` colours, fonts, styles and drawing helpers (buttons, panels, chips, tooltips, toast); `GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and army panel (every button calls a public method the autotest also calls); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Deal.cs` Diplomacy > Wars: war rows with scores and the peace deal screen (every button calls a public method the autotest also calls: OpenDeal, DealToggle, DealAccept, DealWhitePeace, CloseDeal); `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.
+`UiStyle.cs` colours, fonts, styles and drawing helpers (buttons, panels, chips, tooltips, toast); `GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and army panel (every button calls a public method the autotest also calls); `GameHud.BorderPick.cs` the border picking mode (StartFrontPick, HoverBorder, ClickBorder, CancelBorderPick), banner, text at the mouse, auto-cover toast and flash; `GameHud.FrontTags.cs` tags and tooltips on the front lines, legend; `Map/FrontLayer.cs` the lines, the band (SetPreview, Flash) and the tag anchors; Core: `Sim/BorderStretch.cs` (stretches and `CreateFrontOnStretchCommand`); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Deal.cs` Diplomacy > Wars: war rows with scores and the peace deal screen (every button calls a public method the autotest also calls: OpenDeal, DealToggle, DealAccept, DealWhitePeace, CloseDeal); `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick.
