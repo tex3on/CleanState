@@ -410,6 +410,7 @@ namespace GS.Core
 
         // ---- idle divisions on an overfull tile (FrontSystem.ShedOverfull)
         public int StackShedMaxSteps = 4;               // an idle division above the soft stack limit walks to an own supplied tile with room at most this many steps away (0 = off)
+        public int StuckResetDays = 30;                 // a division blocked on its order for more than this many days in a row loses the order and is planned again (0 = off)
 
         // ---- combat channels
         public double TrenchPerDay = 0.004;       // defense bonus gained per day standing still (fraction)

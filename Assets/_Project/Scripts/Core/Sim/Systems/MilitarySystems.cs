@@ -162,9 +162,14 @@ namespace GS.Core
             buffer.Clear(); buffer.AddRange(s.Units);
             foreach (var u in buffer)
             {
+                if (u.Path.Count == 0 || u.BattleId != 0 || u.TrainingDays > 0 || u.Retreating) u.StillDays = 0;   // no order, fighting, in training (its order waits) or retreating: not "blocked"
                 if (u.Path.Count == 0 || u.BattleId != 0) continue;
                 if (u.TrainingDays > 0) continue;   // a division in training stays put (its order, if any, waits)
                 if (!sim.Cache.UnitById.ContainsKey(u.Id)) continue;
+
+                // blocked for too long (every continue below that does not make progress leaves the counter up): drop the order so the front system / AI plans it again
+                // (balance report P3: an order whose way stays closed was never re-planned)
+                if (!u.Retreating && sim.Db.Rules.StuckResetDays > 0 && ++u.StillDays > sim.Db.Rules.StuckResetDays) { u.Path.Clear(); u.MoveProgress = 0; u.StillDays = 0; continue; }
                 int next = u.Path[0];
                 if (!sim.CanEnter(u.Owner, next)) { u.Path.Clear(); u.MoveProgress = 0; continue; }
 
@@ -198,6 +203,7 @@ namespace GS.Core
                 need = need * Fx.One / (Fx.One + s.Countries[u.Owner].Mod(Modifiers.MovementSpeed));
                 if (!u.Supplied) need = need * 3 / 2;
                 u.MoveProgress += Fx.One;
+                u.StillDays = 0;   // the division is making progress (a long step is not "blocked")
                 if (u.MoveProgress < need) continue;
 
                 u.MoveProgress -= need;

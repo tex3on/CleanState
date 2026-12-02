@@ -163,6 +163,73 @@ public static class StackShedTests
         // ---- 7. determinism: the same stage twice gives the same checksum after 80 days
         ulong h1 = Replay(db, sc, map), h2 = Replay(db, sc, map);
         Check(h1 != 0 && h1 == h2, "same stage, same shed decisions -> same checksum " + h1);
+        return RunStalePaths(db, sc, map);
+    }
+
+
+    // ------------------------------------------------------------------ stale paths: an order blocked for more than stuckResetDays days is dropped (MovementSystem)
+    static int RunStalePaths(Database db, ScenarioDef sc, MapData map)
+    {
+        Console.WriteLine("[stale paths: a blocked order is dropped after stuckResetDays]");
+        int limit = db.Rules.StuckResetDays;
+        Check(limit == 30, "rule loaded: stuckResetDays " + limit);
+        Check(GameState.CurrentVersion >= 9, "save version is at least 9 (UnitState.StillDays)");
+        var S = Fresh(db, sc, map);
+        Check(S != null, "found a stage");
+        if (S == null) return fails;
+        var sim = S.L.Sim; var st = S.L.St; int a = S.L.A; int T = S.Tile; int N = S.Free[0];
+        st.Countries[a].AutoCover = false;
+        int hard = sim.StackHard(N);
+
+        // ---- 1. next tile full to the hard cap with divisions that never leave: the order is dropped on day limit + 1, not before
+        Spawn(sim, a, N, hard);
+        var m = Spawn(sim, a, T, 1)[0];
+        m.Path = new List<int> { N };
+        Days(sim, limit);
+        Check(m.Path.Count == 1 && m.StillDays == limit, "day " + limit + ": still waiting (" + m.StillDays + " blocked days)");
+        Days(sim, 1);
+        Check(m.Path.Count == 0 && m.StillDays == 0 && m.Tile == T, "day " + (limit + 1) + ": the order is dropped, the division stands (blocked days " + m.StillDays + ")");
+
+        // ---- 2. a slow step is not a blocked one: with a very short limit the division still arrives
+        foreach (var u in sim.State.Units.Where(x => x.Owner == a).ToArray()) sim.DestroyUnit(u);
+        sim.Tick();
+        int saved = db.Rules.StuckResetDays;
+        db.Rules.StuckResetDays = 2;
+        try
+        {
+            var w = Spawn(sim, a, T, 1)[0];
+            w.Path = new List<int> { N };
+            Days(sim, 40);
+            Check(w.Tile == N && w.Path.Count == 0, "a division with free road arrives although the limit is 2 days (tile " + w.Tile + ")");
+        }
+        finally { db.Rules.StuckResetDays = saved; }
+
+        // ---- 3. in training: the order waits, the counter does not run
+        foreach (var u in sim.State.Units.Where(x => x.Owner == a).ToArray()) sim.DestroyUnit(u);
+        sim.Tick();
+        Spawn(sim, a, N, hard);
+        var tr = Spawn(sim, a, T, 1)[0];
+        tr.Path = new List<int> { N }; tr.TrainingDays = 100;
+        Days(sim, limit + 10);
+        Check(tr.Path.Count == 1 && tr.StillDays == 0, "a division in training keeps its order and counts no blocked days (" + tr.StillDays + ")");
+
+        // ---- 4. save / load in the middle of the wait: the counter is saved, the reload resets on the same day
+        foreach (var u in sim.State.Units.Where(x => x.Owner == a).ToArray()) sim.DestroyUnit(u);
+        sim.Tick();
+        Spawn(sim, a, N, hard);
+        var b4 = Spawn(sim, a, T, 1)[0];
+        b4.Path = new List<int> { N };
+        Days(sim, 12);
+        int id4 = b4.Id;
+        var loaded = SaveSystem.FromJson(SaveSystem.ToJson(st)); var simL = new Simulation(db, loaded);
+        var lb = loaded.Units.First(x => x.Id == id4);
+        Check(lb.StillDays == b4.StillDays && lb.StillDays > 0, "the blocked-days counter survives a save (" + lb.StillDays + ")");
+        Days(sim, limit - 12 + 1); for (int i = 0; i < limit - 12 + 1; i++) simL.Tick();
+        Check(b4.Path.Count == 0 && lb.Path.Count == 0, "both the original and the reloaded game drop the order on the same day");
+        Check(SaveSystem.Checksum(st) == SaveSystem.Checksum(loaded), "continuous game and reloaded game agree after the reset");
+        bool rejected = false;
+        try { SaveSystem.FromJson(SaveSystem.ToJson(st).Replace("\"Version\":" + GameState.CurrentVersion, "\"Version\":8")); } catch (SaveVersionException) { rejected = true; }
+        Check(rejected, "a version 8 save is rejected with a clear error");
         return fails;
     }
 

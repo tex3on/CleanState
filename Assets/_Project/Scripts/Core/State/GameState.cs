@@ -11,8 +11,8 @@ namespace GS.Core
 
     public sealed class GameState
     {
-        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 8;
+        /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest; 9 = days a division has waited on an order without progress). SaveSystem rejects other versions with a clear error.</summary>
+        public const int CurrentVersion = 9;
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -254,6 +254,7 @@ namespace GS.Core
         public bool Reinforce;        // priority: extra strength recovery paid from the manpower pool
         public bool Retreating;       // retreat mode (Retreat.cs): walking home through hostile tiles without capturing them, cannot attack
         public int RetreatCooldown;   // days after a retreat during which the division cannot walk into hostile land (anti-exploit)
+        public int StillDays;         // days in a row with an order but no progress toward the next tile (blocked); at Rules.StuckResetDays the order is dropped so it is planned again
         public int StrandedDays;      // days in a row on an own tile outside the supply network that no enclave timer covers (war only)
         public int ClosedRegionDays;  // days in a row on a tile of a big-city region closed by the enemy city holder (war only)
         public int CutOffDays;        // days this division has stood on enemy-held ground cut off from its supply network after an enclave collapsed, 0 = not cut off

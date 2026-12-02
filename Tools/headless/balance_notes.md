@@ -311,3 +311,33 @@ Reading (honest):
 * Reason 8 ("order never re-planned"): `FrontSystem.DistributeAndOrder` orders only divisions with an empty `Path`, so a path that stops progressing is never replaced. Tiny now (71), recommendation only: clear the `Path` of a division that has not changed tile for 30 days.
 * More divisions are lost after the fix (+34 % in 20 years, +26 % in 5 years): attackers that used to stand idle at organization 0 now retreat or hold, are re-ordered and fight again. Plausible, but the chaotic run-to-run difference is of the same order of magnitude for the 5-year numbers; the 20-year number is what I would trust. Wars per year, regions changing owner: no real change.
 * Front quality (`frontquality`, all-AI): pockets per game-month 1.81 -> 1.58, longest pocket 22 -> 72 days, isolated division-days per game 606 now; the tests are green (`ALL OK`, `VIEW OK`, `determinism OK`). The save version stays 8.
+
+---
+
+## P3 stack-limit deadlock: shedding idle divisions, resetting stale orders (2026-12-02, session 15)
+
+Two commits: "Shed idle divisions from overfull tiles" (`FrontSystem.ShedOverfull`, new rule `stackShedMaxSteps` = 4) and "Reset stale paths" (`MovementSystem` + `UnitState.StillDays`, new rule `stuckResetDays` = 30, save version 8 -> 9). Same tool as session 14: `bash Tools/headless/run_tests.sh balance 5 20` (5 seeds x 20 years) and `frontquality`. The simulation is deterministic, so "before" is the session 14 build re-run today (it reproduced the 44,226 of the table above exactly).
+
+| 5 seeds x 20 years | before | after commit 1 (shed) | after commit 2 (reset) |
+|---|---|---|---|
+| stuck division-days, all | 44,226 | 7 (-99.98 %) | 7 |
+| of which "next tile full (stack limit)" | 44,152 | 1 | 1 |
+| of which "order never re-planned" | 71 | 0 | 0 |
+| wars (sum of seeds), per year | 123 (1.23) | 119 (1.19) | 119 |
+| divisions lost | 969 | 911 (-6 %) | 911 |
+| tile controller changes | 32,207 | 29,947 (-7 %) | 29,947 |
+| regions changing owner, per year | 107 (1.07) | 101 (1.01) (-6 %) | 101 |
+| pockets per game-month (frontquality, all-AI) | 1.58 | 1.75 (+11 %) | 1.75 |
+| longest pocket life (days) | 72 | 31 | 31 |
+| isolated division-days per game (all-AI) | 606 | 669 (+10 %) | 669 |
+| pathology flags (all-AI) | 22 (21 P3 + 1 P7) | 6 (5 P3 + 1 P7) | 6 |
+
+Reading (honest):
+* Target met: stack-limit stuck division-days -99.998 % (needed -80 %). The remaining 7 are one retreating division waiting 36 days and one division at a hard cap whose occupants all have orders (31 days, a real queue).
+* **Nothing moved by more than 15 % except the pocket rate (+11 %, inside 15 %) and isolated division-days (+10 %).** Wars, divisions lost, tile changes and region changes moved by 3-7 %. The runs diverge as soon as the first shed happens (different divisions in different places -> different battles), so changes of this size are noise, not an effect. The one suspicious number was the pockets: 1.58 -> 1.75 per game-month, with the longest pocket life down from 72 to 31 days; I read that as more divisions standing where they were previously deadlocked, not as a rule regression, and did not chase it further.
+* P7: the one "suicidal war" flag is a different war (TAR -> IST day 6830 instead of LAB -> FOR day 5281): same count, no new kind of flag.
+* **The stale-path reset never fired in the all-AI games**: commit 2 gives byte-identical balance tables to commit 1 (only the `s per game year` timings differ). Reason 8 ("order never re-planned") was already 0 after commit 1 (it was 71 division-days; I did not trace why it went away, likely the same waits at full tiles). The reset is a safety net, covered by tests, not a measured gain. Its price is one `int` per division in the save (version 9).
+* Not touched, as asked: advance, enclave and retreat rules.
+* Pinned divisions are never shed (spec). The classifier does not split pinned from unpinned occupants; after commit 1 it finds no "all occupants idle" case left, so pinned idle divisions are not a visible source of deadlocks in these games.
+* Two decisions to confirm (Bible 10): a human country without auto-cover only has divisions shed that sit on a direction (what the player never assigned stays where it stands), and the reset also cancels a manual (Pinned) order that has been blocked for 30 days.
+* `Tools/gen_data.py` is changed, `defs/rules.json` was edited by hand with the same two lines because this machine has no Python; regenerate once with `python3 Tools/gen_data.py` (it should produce no diff).

@@ -142,6 +142,7 @@
   "retreatMaxSteps": 8,
   "retreatCooldownDays": 3,
   "stackShedMaxSteps": 4,
+  "stuckResetDays": 30,
   "trenchPerDay": 0.004,
   "trenchMax": 0.2,
   "experiencePerBattleDay": 0.5,

@@ -61,6 +61,8 @@ rules = {
  "retreatOrgThreshold":0.20,"retreatCutoffDays":5,"retreatSiegeDays":10,"retreatMaxSteps":8,"retreatCooldownDays":3,
  # idle divisions above the soft stack limit of their tile walk to an own supplied tile with room, at most this many steps away (FrontSystem.ShedOverfull; 0 = off)
  "stackShedMaxSteps":4,
+ # a division blocked on its order (no progress toward the next tile) for more than stuckResetDays days in a row loses the order and is planned again (MovementSystem; 0 = off)
+ "stuckResetDays":30,
  # combat channels
  "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15,
  # commanders (generated per country at start: base + 1 per N regions), training, reinforcement priority
