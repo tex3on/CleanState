@@ -266,6 +266,7 @@ public static class FoundationTest {
     fails += WarAiTests.Run(db, sc, map);
     fails += WarPlanTests.Run(db, sc, map);
     fails += PeaceDealTests.Run(db, sc, map);
+    fails += EconomySinkTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

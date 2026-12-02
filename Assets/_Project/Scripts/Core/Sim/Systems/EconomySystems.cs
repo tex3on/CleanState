@@ -20,8 +20,9 @@ namespace GS.Core
 
             int n = s.Countries.Count;
             var prod = new long[n]; var money = new long[n]; var science = new long[n]; var pp = new long[n];
-            var construction = new long[n]; var military = new long[n]; var food = new long[n]; var manpower = new long[n];
+            var construction = new long[n]; var military = new long[n]; var food = new long[n]; var manpower = new long[n]; var buildingUpkeep = new long[n];
             foreach (var c in s.Countries) c.ResourceIncome.Clear();
+            for (int i = 0; i < n; i++) sim.Flow[i].Clear();
 
             foreach (var r in s.Regions)
             {
@@ -73,6 +74,7 @@ namespace GS.Core
                     bCons += Fx.Mul(b.ConstructionFx, k); bMil += Fx.Mul(b.MilitaryProductionFx, k); bMan += Fx.Mul(b.ManpowerPerDayFx, k);
                 }
                 if (ctrl != r.Owner) { bCons /= 2; bMil /= 2; bMan = 0; }
+                buildingUpkeep[ctrl] += Economy.RegionBuildingUpkeep(sim, r);   // paid by whoever gets the output (a peace deal moves both)
 
                 r.FoodFx = tFood; r.ProductionFx = tProd; r.MoneyFx = tMoney; r.ScienceFx = tSci;
                 prod[ctrl] += tProd; money[ctrl] += tMoney; science[ctrl] += tSci; pp[ctrl] += bPP;
@@ -92,12 +94,21 @@ namespace GS.Core
                 c.ScienceRate = Fx.Mul(baseScience + science[i], Fx.One + c.Mod(Modifiers.ResearchSpeed));
                 c.PoliticalPowerRate = Fx.Mul(basePP + pp[i], Fx.One + c.Mod(Modifiers.PoliticalPowerGain));
 
-                long upkeep = 0;
-                foreach (var u in s.Units) if (u.Owner == i) upkeep += Divisions.StatsOf(sim, u).Upkeep;
-                c.MoneyRate = Fx.Mul(money[i], Fx.One + c.Mod(Modifiers.MoneyFactor)) - upkeep;
+                var flow = sim.Flow[i];
+                flow.Revenue = Fx.Mul(money[i], Fx.One + c.Mod(Modifiers.MoneyFactor));
+                flow.UnitUpkeep = Economy.UnitUpkeep(sim, i);
+                flow.BuildingUpkeep = buildingUpkeep[i];
+                flow.SupplyUpkeep = Economy.SupplyUpkeep(sim, i);
+                c.MoneyRate = flow.Revenue - flow.MoneyUpkeep;
                 c.FoodBalance = food[i];
 
                 c.Money += c.MoneyRate;
+                // a treasury above treasuryFreeMonths of revenue leaks away: a share of the excess per day (the soft ceiling that keeps savings finite)
+                if (rules.TreasuryOverflowDecay > 0 && rules.TreasuryFreeMonths > 0)
+                {
+                    long excess = c.Money - Economy.TreasuryAllowance(rules, flow.Revenue);
+                    if (excess > 0) { flow.Overflow = Fx.Mul(excess, Fx.FromDouble(rules.TreasuryOverflowDecay)); c.Money -= flow.Overflow; }
+                }
                 c.PoliticalPower += c.PoliticalPowerRate;
                 if (c.PoliticalPower > 2000 * Fx.One) c.PoliticalPower = 2000 * Fx.One;
 
@@ -120,6 +131,7 @@ namespace GS.Core
 
                 c.ManpowerRate = manpower[i];
                 c.Manpower += manpower[i];
+                sim.Flow[i].ManpowerIntake = manpower[i];
             }
         }
     }
@@ -133,6 +145,8 @@ namespace GS.Core
             long foodPerMillion = Fx.FromDouble(rules.FoodPerMillionPeople);
             long peoplePerFood = Fx.FromDouble(rules.PeoplePerFoodSurplus);
             long recruitable = Fx.FromDouble(rules.RecruitableFraction);
+            var poolBefore = new long[s.Countries.Count];
+            foreach (var c in s.Countries) poolBefore[c.Index] = c.Manpower - sim.Flow[c.Index].ManpowerIntake;   // the pool as it was before today's barracks (EconomySystem already added them)
 
             foreach (var r in s.Regions)
             {
@@ -149,7 +163,26 @@ namespace GS.Core
                 long daily = r.Population * factor / Fx.One / 365;
                 c.Manpower += daily;
                 c.ManpowerRate += daily;
+                sim.Flow[c.Index].ManpowerIntake += daily;
             }
+
+            // upkeep of the divisions (people), then the pool cap: anything above manpowerPoolCapShare of the population is lost, except that a pool
+            // that was already above the cap (a grant, or a region lost in a peace deal) only melts by manpowerOverCapDecay of the excess per day
+            long decay = Fx.FromDouble(rules.ManpowerOverCapDecay);
+            foreach (var c in s.Countries)
+            {
+                if (!c.Alive) continue;
+                var flow = sim.Flow[c.Index];
+                long up = Economy.UnitManpowerUpkeep(sim, c.Index);
+                if (up > c.Manpower) up = c.Manpower;
+                c.Manpower -= up; c.ManpowerRate -= up; flow.ManpowerUpkeep = up;
+                long cap = Economy.PoolCap(sim, c.Index);
+                if (cap <= 0) continue;
+                long before = poolBefore[c.Index], carried = before > cap ? before - cap : 0;
+                long limit = cap + carried - Fx.Mul(carried, decay);
+                if (c.Manpower > limit) { long cut = c.Manpower - limit; c.Manpower = limit; c.ManpowerRate -= cut; flow.ManpowerTrim = cut; }
+            }
+            for (int i = 0; i < s.Countries.Count; i++) sim.FlowTotal[i].Add(sim.Flow[i]);
         }
     }
 

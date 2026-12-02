@@ -17,7 +17,7 @@ def mod(k, v): return {"type":"add_modifier","key":k,"value":v}
 rules = {
  "basePoliticalPowerPerDay":2.0,"baseSciencePerDay":1.0,"baseConstructionPerDay":5.0,"baseMilitaryProductionPerDay":3.0,
  "researchSlots":3,"maxConstructionItemsInProgress":5,"foodPerMillionPeople":4.0,"peoplePerFoodSurplus":5.0,
- "populationPerWorkedTile":20000,"productionToIndustry":0.1,"recruitableFraction":0.02,"supplyRangeHexes":8,
+ "populationPerWorkedTile":20000,"productionToIndustry":0.1,"recruitableFraction":0.02,"targetGameYears":20,"supplyRangeHexes":8,
  "outOfSupplyOrgLossPerDay":3.0,"outOfSupplyStrengthLossPerDay":0.5,"orgRecoveryPerDay":4.0,
  "strengthRecoveryPerDay":1.0,"stackSoftLimit":3,"stackHardLimit":6,"stackOrgLossPerDay":2.0,"declareWarPoliticalPower":50,"battleDamageScale":0.08,
  "orgDamageMultiplier":1.5,"aiThinkIntervalDays":7,"aiWarMinDivisions":4,"aiWarReadyFraction":0.8,"aiWarBorderRadius":4,"aiWarPowerRatio":1.5,"aiIndustryPower":0.5,"aiRelationWeight":0.004,"aiRelationModMax":0.25,
@@ -30,6 +30,14 @@ rules = {
  "warCapitulationDays":120,"warCapitulationShare":0.6,"warTruceDays":1095,"warAnnexUnrestDays":180,"warAnnexOutputPenalty":0.25,"warAnnexStabilityPenalty":0.01,"warAnnexStabilityMax":0.05,
  "aiPeaceMinDays":60,"aiDealMaxRegions":1,"aiExhaustionDays":730,"aiExhaustionOccupied":2.0,"aiExhaustionScore":300,"aiAcceptExhaustion":0.5,"aiWhitePeaceExhaustion":1.0,
  "startingStability":0.6,
+ # economy sinks and caps (Economy.cs). Upkeep is paid by the controller of the region, like the output. "PerYear" values are paid out daily (/365).
+ # manpower pool cap (share of the population under control) with a slow melt of anything above it; people lost per year per division
+ "manpowerPoolCapShare":0.010,"manpowerOverCapDecay":0.05,"manpowerUpkeepPerYear":0.75,
+ # division upkeep (money and people) x (1 + 1 % per division above 8) x (1 + 0.5 x experience share); a finished building costs 12 % of its price per year,
+ # +6 % for every building in its region above 4; a working supply point 0.5 per day
+ "upkeepFreeDivisions":8,"upkeepPerExtraDivision":0.01,"upkeepExperienceFactor":0.5,"buildingUpkeepPerYear":0.12,"buildingUpkeepFreePerRegion":4,"buildingUpkeepPerExtra":0.06,"supplyPointUpkeepPerDay":0.5,
+ # a treasury above 6 months of revenue loses 1 % of the excess per day; the AI keeps at least 15 % of revenue as net income when it queues a building
+ "treasuryFreeMonths":6,"treasuryOverflowDecay":0.01,"aiMinNetIncomeShare":0.15,
  # divisions
  "divisionMaxBattalions":9,"divisionMaxSupport":3,"divisionCostFactor":0.12,
  # supply points (tile supply sources; replace the old supply_hub building)
@@ -347,10 +355,10 @@ HUD_EN = {
  "ui_tip_army":"Army: division templates, army groups, commanders, orders for fronts. Key M",
  "ui_tip_flag":"{0}\nClick to open the Government panel (G)",
  "ui_tip_close":"Close (Esc)","ui_tip_map_mode":"Map mode",
- "ui_tip_money":"Treasury and net income per day (income minus upkeep).\nTreasury: {0}\nNet income: {1} per day",
+ "ui_tip_money":"Treasury and net income per day: income minus the upkeep of divisions (more in a big army and for veterans), buildings (more in a crowded region) and supply points. Savings far above your income slowly leak away.\nTreasury: {0}\nNet income: {1} per day",
  "ui_tip_pp":"Political power: spent on laws, war declarations and other decisions.\nStock: {0}\nPer day: {1}",
  "ui_tip_stability":"Stability of the country: {0}%.\nTrend over the last days: {1}.",
- "ui_tip_manpower":"Manpower pool: people who can still be recruited into divisions.\nPool: {0}\nChange per day: {1}",
+ "ui_tip_manpower":"Manpower pool: people who can still be recruited into divisions. The pool is capped at a share of your population, and every division costs people each day.\nPool: {0}\nChange per day: {1}",
  "ui_tip_production":"Military production per day: points that finish the divisions in the recruit queue.\nNow: {0}\nConstruction per day: {1}",
  "ui_tip_food":"Food balance per day: surplus (+) or shortage (-).",
  "ui_tip_science":"Science points per day.",
@@ -407,10 +415,10 @@ HUD_RU = {
  "ui_tip_army":"Армия: шаблоны дивизий, армейские группы, командиры, приказы для фронтов. Клавиша M",
  "ui_tip_flag":"{0}\nНажмите, чтобы открыть панель правительства (G)",
  "ui_tip_close":"Закрыть (Esc)","ui_tip_map_mode":"Режим карты",
- "ui_tip_money":"Казна и чистый доход в день (доход минус содержание).\nКазна: {0}\nЧистый доход: {1} в день",
+ "ui_tip_money":"Казна и чистый доход в день: доход минус содержание дивизий (дороже в большой армии и для ветеранов), зданий (дороже в застроенном регионе) и пунктов снабжения. Накопления намного выше дохода понемногу утекают.\nКазна: {0}\nЧистый доход: {1} в день",
  "ui_tip_pp":"Политическая власть: тратится на законы, объявление войны и другие решения.\nЗапас: {0}\nВ день: {1}",
  "ui_tip_stability":"Стабильность страны: {0}%.\nДинамика за последние дни: {1}.",
- "ui_tip_manpower":"Пул призывников: люди, которых ещё можно набрать в дивизии.\nПул: {0}\nИзменение в день: {1}",
+ "ui_tip_manpower":"Пул призывников: люди, которых ещё можно набрать в дивизии. Пул ограничен долей населения, и каждая дивизия ежедневно стоит людей.\nПул: {0}\nИзменение в день: {1}",
  "ui_tip_production":"Военное производство в день: очки, которые достраивают дивизии из очереди найма.\nСейчас: {0}\nСтроительство в день: {1}",
  "ui_tip_food":"Баланс еды в день: избыток (+) или нехватка (-).",
  "ui_tip_science":"Очки науки в день.",

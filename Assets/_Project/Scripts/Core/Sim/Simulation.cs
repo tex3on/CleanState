@@ -42,10 +42,14 @@ namespace GS.Core
         readonly List<ICommand> pending = new List<ICommand>();
         readonly List<ISimSystem> systems = new List<ISimSystem>();
         public readonly List<string> CommandErrors = new List<string>();
+        /// <summary>Money and manpower flows of the last tick per country, and their sum over the game (transient, see EconomyFlow).</summary>
+        public readonly EconomyFlow[] Flow, FlowTotal;
 
         public Simulation(Database db, GameState state)
         {
             Db = db; State = state;
+            Flow = new EconomyFlow[state.Countries.Count]; FlowTotal = new EconomyFlow[state.Countries.Count];
+            for (int i = 0; i < Flow.Length; i++) { Flow[i] = new EconomyFlow(); FlowTotal[i] = new EconomyFlow(); }
             if (state.Graph == null) state.Graph = MapGraph.FromHex(state.MapWidth, state.MapHeight);
             Graph = new TileGraph(state.Graph);
             Cache = new SimCache(this);
@@ -236,12 +240,12 @@ namespace GS.Core
             DestroyUnit(u);
         }
 
-        /// <summary>Removes a division without any war consequence (disbanding after a defeat).</summary>
-        public void DestroyUnit(UnitState u)
+        /// <summary>Removes a division without any war consequence (disbanding after a defeat, or on order in peace). The event text is the reason ("disbanded") or the division's def.</summary>
+        public void DestroyUnit(UnitState u, string reason = null)
         {
             Cache.RemoveUnit(u);
             State.Units.Remove(u);
-            Emit(SimEventType.UnitDestroyed, u.Owner, u.Id, u.Def);
+            Emit(SimEventType.UnitDestroyed, u.Owner, u.Id, reason ?? u.Def);
         }
 
         public void ApplyEffects(CountryState c, List<EffectDef> effects)

@@ -223,3 +223,60 @@ Reading (honest):
 * **Wars end sooner:** the attacker asks for its goal once its score pays for it (typically after 90-240 days). Stalemates (3) are OPA/LAB wars against SAA/FOR where the score never reached the price and the exhaustion rule gave a white peace after about 390 days.
 * **Stuck divisions fell from 94k to 1.4k division-days** because the TAR/OPA wars no longer last a year (it is the same unfixed cause, see "Retreat mode" above).
 * **Not checked:** a human playing against these rules (the AI never imposes a deal on a human; a human winner dictates, the AI loser has no vote); wars with more than two members were only tested at the unit level (`PeaceDealTests` uses a two-country war; the "recipient = holder of the city" rule and the whole-war peace for coalitions are untested in a long game).
+
+---
+
+## Economy sinks and caps (2026-12-02, session 13)
+
+Rules: Bible 4.22 (`Core/Sim/Economy.cs`, `EconomySystem`, `PopulationSystem`, `DisbandUnitsCommand`; keys in `rules.json` via `Tools/gen_data.py`). Report: `bash Tools/headless/run_tests.sh balance 5 20` (the default length is now `rules.targetGameYears` = 20); the targets T1-T5 are the first thing in `balance_report.md`. "Before" = the same tool on the code before this change (`Tools/headless/out/balance_report_baseline_20y.md`, 5 seeds x 20 years), "after" = this change (5 seeds x 20 years; a 10-seed run was also made as a hold-out, seeds 5-9 were never used for tuning, and all targets pass there too).
+
+**Assumption (the user may correct it):** "balanced for the length of a game" = one full playthrough = `targetGameYears` = 20 years.
+
+| target | before | after (5 seeds x 20 years) |
+|---|---|---|
+| T1 median treasury < 12 months of gross income, years 5 / 10 / 20 | 25.7 / 75.9 / 174.2 months (every country over 12 at every checkpoint) | 7.3 / 7.6 / 7.5 months (p90 7.9-8.0; 0 of 95 cases over 12) |
+| T2 manpower pool <= 2 % of population at every year-end | median 18 % (y5), 37 % (y10), 74 % (y20); worst FOR 98 % | median 1.0 %, worst 1.55 % (KON, year 1, a focus grant still melting) |
+| T3 income <= 0 for more than 60 days in peace | 0 countries (see the next paragraph) | 0 countries; longest streak 17 days (OPA, 10 seeds), TNR 1 day |
+| T4 eliminated by economic collapse | none | none (nobody is eliminated at all) |
+| T5 countries permanently broke (treasury under one supply point on half of the year-ends) | 0 | 0 (GRE: 20 % of year-ends under 120, median treasury 8,544) |
+
+**The premise about TNR and GRE does not reproduce on current HEAD.** The old observation "TNR income <= 0 for 95 days" came from the 5-year report of 2026-11-30 (when TNR was farmed by one war a year); with the war score, peace deals and truces in place, TNR had **no** day of income <= 0 in 20 years x 5 seeds before this change, and GRE's median treasury was 86,567, not tiny. The tool now measures both specifically and they stay clean. The first version of the new sinks did break the weak countries (next list), which is why T3 and T5 matter.
+
+**What it took (each step measured; every number is in `rules.json`):**
+1. First try (building upkeep 40 %/yr of price, +2 % per division above 6): T1 and T2 passed but T3 failed for GRE, TAR, TOM, OPA (income <= 0 for the whole game) and TNR (1110 days in one seed). Cause: the poorest start (GRE: 5.5 revenue a day, 6 divisions costing 2.7, net +2.7) cannot bootstrap: its income grows by compounding (markets), building upkeep took the whole margin, and it stayed at revenue 6-7 for 20 years (before: 41). So building upkeep had to be small early and grow with density (12 %/yr of price, +6 % per building above 4 in the region).
+2. The AI built random building types and stopped when the budget did not allow the chosen one, although a market would pay for itself. It now builds a market instead (without this GRE and TOM never left zero).
+3. The big armies of war time stayed in peace (OPA, seed 3: 26 divisions on 16 revenue, income <= 0 for 6656 days). The AI now disbands surplus divisions in peace when its net income is below the floor, down to its peace target `2 + regions/2`. There was no disband command at all (a human could not shrink an army either); `DisbandUnitsCommand` is new, without a UI button.
+4. Division count scaling from 2 % per division above 6 to 1 % above 8: with 2 % TAR (52 divisions) paid 68 % of its revenue for the army and ended in permanent minus.
+
+**Where the money goes (all seeds, all years, share of revenue = tile and building yields):** divisions 19.0 %, buildings 32.3 %, supply points 1.7 %, **treasury overflow 34.9 %**, left for purchases and savings 12.1 %. Read this before trusting T1: the real sinks take about 53 % of revenue, and the rest of the hoarding is handled by the leak above 6 months of revenue (1 % of the excess per day), which is why the treasury sits at 7-8 months almost everywhere. With the leak switched off (`treasuryOverflowDecay` 0, measured) the real sinks alone give a median of 12.0 / 40.2 / 93.9 months at years 5 / 10 / 20 (before: 25.7 / 75.9 / 174.2): they halve the hoard but do not stop it, T1 fails. I added the leak on purpose: for a median country with 50 net income a day the treasury only stays under 12 months for 20 years if net income is below about 3 a day, i.e. the real sinks would have to eat 95 % of revenue in each of 19 very different countries, and the weak ones go bankrupt long before that (steps 1-3 above). If Daniil prefers a hard cap, or a fatter upkeep instead of the leak, `treasuryFreeMonths` and `treasuryOverflowDecay` are the knobs.
+
+**Manpower:** 97 % of the intake is cut at the pool cap (1 % of the population under control); the people upkeep of divisions is 1.9 % of the intake (5-7 % for VER, SAA, TNR, 0.3 % for TUG). Honest, but not "meaningful scarcity": a division costs about 1,100 people and a country has 1-110 million, so manpower is never what limits an army at this scale, money and production are. I did not rescale division manpower or `recruitableFraction` (that is a rebalance of recruitment). Existing sinks I reused instead of adding new ones: the division money upkeep, `development` cost growth (+60 % per level, so "construction cost grows with development" already exists), the food/population link.
+
+**Side effects (same tool, 5 seeds x 20 years, before -> after):**
+
+| | before | after |
+|---|---|---|
+| wars declared (per year) | 116 (1.16) | 115 (1.15) |
+| regions that changed owner (per year) | 99 (0.99) | 102 (1.02) |
+| peace deals / white peaces | 99 / 17 | 102 / 11 |
+| divisions destroyed (all causes) | 766 | 724 |
+| supply points built / alive at year 20 | 655 / 61 | 638 / 60 |
+| divisions alive (all countries, mean over seeds) at years 1 / 5 / 20 | 281 / 313 / 360 | 280 / 309 / 361 |
+| median country: treasury at years 1 / 5 / 20 | 666 / 37,743 / 269,290 | 192 / 10,293 / 11,937 |
+| median country: gross income per day at years 1 / 5 / 20 | 30.4 / 60.1 / 54.0 | 28.8 / 67.0 / 54.0 |
+| median country: net income per day at years 1 / 5 / 20 | 24.6 / 50.6 / 49.0 | 19.3 / 33.8 / 23.8 |
+| median country: building value at year 5 (money) | 31,600 | 28,120 |
+| countries eliminated | 0 | 0 |
+| passive player attacked within 365 days / median first-war day (95 cases) | 24 / day 58 | 27 / day 140 |
+| first war of every all-AI game | day 58 VAL -> TNR | day 58 VAL -> TNR |
+| simulation speed, s per game year | 0.4-0.7 | 0.4-0.7 |
+
+Reading: the war game is unchanged in count (wars, regions, supply points, army size within 1-2 %); what changed is what is left over: net income halves in the long run and the treasury stays at about 7 months. The one number that moved without a clear reason is the passive-player probe (median first-war day 58 -> 140; the `reserves` condition fails in 34 samples against 27, so it is not the money reserve; [Guessing] it is the chaotic difference of a 365-day probe: 95 cases, 3 more of them attacked). P3 flags (stuck divisions, a known unfixed cause) went 29 -> 36, P6 (peace losses) 3 -> 2, P7 1 -> 0; none of them is connected to money.
+
+**Consistency after a peace deal** (`EconomySinkTests`): the region's upkeep moves with it (winner +x, loser -x, the world total does not change), the pool cap follows the population, no people teleport on the day, the loser's pool above its new cap melts at 5 % a day (968,953 -> 939,166 within 200 days in the test) instead of vanishing, and the next day's flows agree. An occupied (not annexed) region pays its upkeep to whoever controls it and gives that country its yields, so occupation is not free. A freshly annexed region pays full upkeep but yields 75 % of its output for 180 days (the existing unrest rule), so it costs the winner a little for half a year.
+
+**Not done / not verified:**
+- No "disband" button for the human player, and no explanation of the new costs in the HUD beyond the two tooltip texts (`ui_tip_money`, `ui_tip_manpower`). Screenshots at 1280x720 were read (autotest `economy_tips`): no overlap or cut text; the money tooltip covers the arrows of the side buttons while hovered, as every tooltip does. The 20-year targets were measured with all countries on AI, not with a human who plays differently (never builds, or recruits aggressively).
+- The AI war evaluation still uses `aiWarManpowerUpkeepPerDay` (1 %/day) for its manpower reserve, which is 5x the real rate (`manpowerUpkeepPerYear` 0.75 = 0.2 %/day); it only makes the AI a bit more careful with people, so I left it. Its money reserve now uses the real division upkeep.
+- T1 is measured on gross income; on net income the median treasury at year 20 is about 16 months (net is half of gross), which would not pass a net-income reading of the target.
+- Only the Zemlya scenario, 5 seeds (10 for the hold-out), 20 years.

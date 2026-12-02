@@ -1,0 +1,19 @@
+{
+  "name": "economy_tips",
+  "timeout": 300,
+  "steps": [
+    { "op": "log", "text": "Economy tooltips: the money and manpower chips explain the new sinks; 120 days of play with them on" },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "wait_days", "n": 120 },
+    { "op": "hover", "x": 171, "y": 28 },
+    { "op": "screenshot", "name": "tip_money" },
+    { "op": "hover", "x": 615, "y": 28 },
+    { "op": "screenshot", "name": "tip_manpower" },
+    { "op": "hover" },
+    { "op": "assert", "what": "days_elapsed", "min": 120 },
+    { "op": "assert", "what": "country_alive", "id": "LAB" },
+    { "op": "assert", "what": "no_command_errors" },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

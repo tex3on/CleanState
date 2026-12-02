@@ -34,7 +34,14 @@ public static class BalanceReport
         public int FirstDefeatDay = -1;
         public List<long> YearMoney = new List<long>(), YearManpower = new List<long>();
         public int MaxEnemiesFirst90;
+        public List<EcoRow> Eco = new List<EcoRow>();      // Eco[0] = after day 1, Eco[y] = end of game year y
+        public int PeaceZeroStreak, PeaceZeroMax, PeaceZeroDays, MoneyNegativeDays;
+        public EconomyFlow Total;                           // money and manpower flows summed over the whole run (Simulation.FlowTotal)
+        public int DefeatedAtWar = -1; public long DefeatedMoney;   // set when eliminated: was the country at war that day (1/0), its treasury
     }
+
+    // Economy snapshot of one country on one day (money in Fx, manpower and population in people)
+    sealed class EcoRow { public bool Alive; public long Money, Net, Gross, Manpower, Pop, BuildingValue; public int Units, Regions, Sp, Buildings, DevSum; }
 
     sealed class WarTrack
     {
@@ -76,13 +83,13 @@ public static class BalanceReport
     public static int Main(string[] args)
     {
         int seeds = args.Length > 0 ? int.Parse(args[0]) : 5;
-        int years = args.Length > 1 ? int.Parse(args[1]) : 5;
-        int probeDays = args.Length > 2 ? int.Parse(args[2]) : 365;
         string data = Environment.GetEnvironmentVariable("GS_DATA") ?? "Assets/StreamingAssets/Data";
         string outDir = Path.Combine("Tools", "headless", "out");
         Directory.CreateDirectory(outDir);
 
         var db = DataLoader.LoadDatabase(data);
+        int years = args.Length > 1 ? int.Parse(args[1]) : db.Rules.TargetGameYears;   // default = rules.targetGameYears (a full playthrough)
+        int probeDays = args.Length > 2 ? int.Parse(args[2]) : 365;
         MapData map; var sc = DataLoader.LoadScenario(data, "zemlya", out map);
         ulong baseSeed = sc.Seed;
 
@@ -125,12 +132,13 @@ public static class BalanceReport
         int sidesSum = 0;
         var prevOwner = new int[st.Regions.Count]; for (int i = 0; i < prevOwner.Length; i++) prevOwner[i] = st.Regions[i].Owner;
         var planBefore = new int[st.Countries.Count]; for (int i = 0; i < planBefore.Length; i++) planBefore[i] = -1;
+        var warBefore = new bool[st.Countries.Count]; var moneyBefore = new long[st.Countries.Count];
         int days = years * 365;
         int regionWorth = Math.Max(1, st.Tiles.Length / Math.Max(1, st.Regions.Count));   // average tiles per region = "a region-worth"
         r.RegionWorth = regionWorth;
         for (int d = 0; d < days; d++)
         {
-            for (int i = 0; i < planBefore.Length; i++) planBefore[i] = st.Countries[i].WarPlanTarget;   // the plan a country had before today's tick
+            for (int i = 0; i < planBefore.Length; i++) { planBefore[i] = st.Countries[i].WarPlanTarget; warBefore[i] = sim.IsAtAnyWar(i); moneyBefore[i] = st.Countries[i].Money; }   // state a country had before today's tick
             sim.Tick();
             for (int i = 0; i < planBefore.Length; i++)
             {
@@ -176,7 +184,7 @@ public static class BalanceReport
                         else if (ev.Text == "white_peace") r.WhitePeaces++;
                         break;
                     case SimEventType.UnitDestroyed:
-                        if (disbandedNow.Contains(ev.Country)) r.A[ev.Country].Disbanded++;
+                        if (disbandedNow.Contains(ev.Country) || ev.Text == "disbanded") r.A[ev.Country].Disbanded++;   // capitulation or an order in peace (the AI shedding an army it cannot pay for)
                         else
                         {
                             r.A[ev.Country].Lost++; if (!sim.IsAtAnyWar(ev.Country)) r.A[ev.Country].LostInPeace++;
@@ -186,7 +194,7 @@ public static class BalanceReport
                     case SimEventType.SupplyPointBuilt: r.A[ev.Country].SpBuilt++; break;
                     case SimEventType.CountryDefeated:
                         r.Capitulations++;
-                        r.A[ev.Country].FirstDefeatDay = d + 1;
+                        r.A[ev.Country].FirstDefeatDay = d + 1; r.A[ev.Country].DefeatedAtWar = warBefore[ev.Country] ? 1 : 0; r.A[ev.Country].DefeatedMoney = moneyBefore[ev.Country];
                         foreach (var wt in r.Wars) if (wt.EndDay < 0) { if (wt.Target == ev.Country) wt.TargetDefeated = true; if (wt.Declarer == ev.Country) wt.DeclarerDefeated = true; }
                         r.Defeated.Add(st.Date + " (day " + (d + 1) + ") " + st.Countries[ev.Country].Tag);
                         break;
@@ -206,6 +214,8 @@ public static class BalanceReport
                 if (!c.Alive) { a.ZeroIncomeStreak = 0; a.AtWarStreak = 0; continue; }
                 if (c.MoneyRate <= 0) { if (++a.ZeroIncomeStreak > a.ZeroIncomeMax) a.ZeroIncomeMax = a.ZeroIncomeStreak; } else a.ZeroIncomeStreak = 0;
                 bool war = sim.IsAtAnyWar(c.Index);
+                if (c.Money < 0) a.MoneyNegativeDays++;
+                if (!war && c.MoneyRate <= 0) { a.PeaceZeroDays++; if (++a.PeaceZeroStreak > a.PeaceZeroMax) a.PeaceZeroMax = a.PeaceZeroStreak; } else a.PeaceZeroStreak = 0;   // peace only: the streak restarts with a war
                 a.AtWarStreak = war ? a.AtWarStreak + 1 : 0;
                 // P4, sampled weekly: a specific own war-border region (next to an enemy-held tile) of an AI that has money for 2 points,
                 // without a supply point although the limits allow one; the longest time any region stayed in that state
@@ -239,13 +249,16 @@ public static class BalanceReport
                 }
             }
 
+            if (d == 0) foreach (var c in st.Countries) r.A[c.Index].Eco.Add(EcoSnap(sim, c));
             if (d % 365 == 364)
             {
+                foreach (var c in st.Countries) r.A[c.Index].Eco.Add(EcoSnap(sim, c));
                 r.WarsPerYear.Add(warsY); r.TilesPerYear.Add(tilesY); r.RegionsPerYear.Add(regionsY); r.MsPerYear.Add(sw.ElapsedMilliseconds);
                 warsY = tilesY = regionsY = 0; sw.Restart();
                 foreach (var c in st.Countries) { r.A[c.Index].YearMoney.Add(c.Alive ? c.Money : 0); r.A[c.Index].YearManpower.Add(c.Alive ? c.Manpower : 0); }
             }
         }
+        for (int i = 0; i < r.A.Length; i++) r.A[i].Total = sim.FlowTotal[i];
         r.SupplyOutShare = r.UnitDaysAll == 0 ? 0 : (double)r.UnitDaysOut / r.UnitDaysAll;
         r.SupplyOutShareAtWar = r.UnitDaysWar == 0 ? 0 : (double)r.UnitDaysWarOut / r.UnitDaysWar;
         r.AvgSidesAttackers = r.Declared == 0 ? 0 : (double)sidesSum / r.Declared;
@@ -264,6 +277,22 @@ public static class BalanceReport
         foreach (var wt in r.Wars)
             if (wt.Suicidal) r.Flags.Add("P7 suicidal war #" + wt.Id + " " + st.Countries[wt.Declarer].Tag + " -> " + st.Countries[wt.Target].Tag + " (day " + wt.StartDay + "): lost " + wt.Lost + " of " + wt.D0 + " divisions, peak " + wt.PeakOcc + " tiles held (a region-worth is " + regionWorth + ")");
         return r;
+    }
+
+    static EcoRow EcoSnap(Simulation sim, CountryState c)
+    {
+        var e = new EcoRow { Alive = c.Alive };
+        if (!c.Alive) return e;
+        e.Money = c.Money; e.Net = c.MoneyRate; e.Gross = sim.Flow[c.Index].Revenue; e.Manpower = c.Manpower;
+        foreach (var rg in sim.State.Regions) if (rg.Owner == c.Index) { e.Pop += rg.Population; e.Regions++; }
+        foreach (var u in sim.State.Units) if (u.Owner == c.Index) e.Units++;
+        e.Sp = SupplyPointSystem.CountOf(sim, c.Index);
+        foreach (var rg in sim.State.Regions) if (rg.Owner == c.Index)
+        {
+            e.DevSum += rg.Development;
+            foreach (var kv in rg.Buildings) { BuildingDef bd; if (sim.Db.BuildingById.TryGetValue(kv.Key, out bd)) { e.Buildings += kv.Value; e.BuildingValue += bd.CostMoneyFx * kv.Value; } }
+        }
+        return e;
     }
 
     // ---- wars: outcomes and the "suicidal war" pathology (P7). Works on events + tile data only, so it also runs on the code before the war evaluation.
@@ -523,6 +552,161 @@ public static class BalanceReport
         sb.AppendLine();
     }
 
+    // ---- economy: targets (report top), treasuries, manpower pool, peace income, tiny countries, side effects
+    const double ThrTreasuryMonths = 12;      // T1: median treasury below this many months of (gross) income at the checkpoints
+    const int ThrPeaceZeroDays = 60;          // T3: income <= 0 for more than this many days in a row, in peace
+    const double ThrManpowerShare = 0.02;     // T2: manpower pool as a share of population, upper bound at the checkpoints (stated target)
+
+    static double Months(EcoRow e) { return e.Gross <= 0 ? double.NaN : (double)e.Money / e.Gross / (365.0 / 12.0); }
+    static double MonthsOrBig(EcoRow e) { double m = Months(e); return double.IsNaN(m) ? (e.Money > 0 ? 9999 : 0) : m; }
+    static double Pct(List<double> v, double p) { if (v.Count == 0) return double.NaN; var s = v.OrderBy(x => x).ToList(); return s[Math.Min(s.Count - 1, (int)(p * s.Count))]; }
+    static string F(double v, string f = "0.0") { return double.IsNaN(v) ? "-" : v.ToString(f); }
+    static EcoRow EcoAt(SeedResult r, int c, int y) { var l = r.A[c].Eco; return y < l.Count && l[y].Alive ? l[y] : null; }
+
+    static void RenderEconomy(StringBuilder sb, Database db, List<SeedResult> results, int years)
+    {
+        var rl = db.Rules;
+        var cps = new List<int>(); foreach (int y in new[] { 5, 10, 20 }) if (y <= years) cps.Add(y); if (!cps.Contains(years)) cps.Add(years);
+        int nc = results[0].A.Length;
+        double brokeLine = rl.SupplyPointCostMoney * Fx.One;   // "broke" = cannot pay one supply point
+
+        sb.AppendLine("## Economy targets (targetGameYears = " + rl.TargetGameYears + ", this run = " + years + " years x " + results.Count + " seeds)");
+        sb.AppendLine();
+        int detailStart = sb.Length;   // the target summary is inserted here at the end: results first, evidence below
+        sb.AppendLine("Assumption: \"balanced for the length of a game\" = a full playthrough of `rules.json targetGameYears` years. Income = gross money per day (net rate + all money upkeep, before it reaches the treasury); months = treasury / (gross income x 365/12). Checkpoints are year-ends.");
+        sb.AppendLine();
+
+        // T1
+        bool t1ok = true; var overCountries = new SortedSet<string>(StringComparer.Ordinal);
+        sb.AppendLine("### T1 treasury: median below " + ThrTreasuryMonths + " months of income");
+        sb.AppendLine();
+        sb.AppendLine("| year | median months (all countries x seeds) | p90 | (country, seed) cases over " + ThrTreasuryMonths + " | countries whose own median over seeds is over " + ThrTreasuryMonths + " | result |");
+        sb.AppendLine("|---|---|---|---|---|---|");
+        foreach (int y in cps)
+        {
+            var all = new List<double>(); int over = 0; var oc = new List<string>();
+            for (int c = 0; c < nc; c++)
+            {
+                var vs = new List<double>();
+                foreach (var r in results) { var e = EcoAt(r, c, y); if (e != null) vs.Add(MonthsOrBig(e)); }
+                foreach (double m in vs) { all.Add(m); if (m > ThrTreasuryMonths) over++; }
+                if (vs.Count > 0) { double med = Pct(vs, 0.5); if (med > ThrTreasuryMonths) { oc.Add(results[0].A[c].Tag + " " + F(med)); overCountries.Add(results[0].A[c].Tag); } }
+            }
+            double medAll = Pct(all, 0.5); bool ok = medAll < ThrTreasuryMonths; if (!ok) t1ok = false;
+            sb.AppendLine("| " + y + " | " + F(medAll) + " | " + F(Pct(all, 0.9)) + " | " + over + " of " + all.Count + " | " + (oc.Count == 0 ? "-" : string.Join(", ", oc)) + " | " + (ok ? "PASS" : "**FAIL**") + " |");
+        }
+        sb.AppendLine();
+
+        // T2
+        sb.AppendLine("### T2 manpower pool: at most " + (ThrManpowerShare * 100).ToString("0.0") + " % of the country's population (rules `manpowerPoolCapShare` = " + (rl.ManpowerPoolCapShare * 100).ToString("0.0") + " %, 0 = no cap)");
+        sb.AppendLine();
+        sb.AppendLine("| year | median share | max share (country, seed) | cases over target | result |");
+        sb.AppendLine("|---|---|---|---|---|");
+        bool t2ok = true;
+        for (int y = 1; y <= years; y++)
+        {
+            var sh = new List<double>(); double mx = 0; string who = "-"; int over = 0;
+            foreach (var r in results) for (int c = 0; c < nc; c++) { var e = EcoAt(r, c, y); if (e == null || e.Pop <= 0) continue; double v = (double)e.Manpower / e.Pop; sh.Add(v); if (v > mx) { mx = v; who = r.A[c].Tag + " s" + r.Seed; } if (v > ThrManpowerShare) over++; }
+            bool ok = over == 0; if (!ok) t2ok = false;   // every year-end counts
+            if (cps.Contains(y) || y <= 3 || !ok) sb.AppendLine("| " + y + " | " + F(Pct(sh, 0.5) * 100, "0.00") + " % | " + F(mx * 100, "0.00") + " % (" + who + ") | " + over + " | " + (ok ? "PASS" : "**FAIL**") + " |");
+        }
+        sb.AppendLine();
+
+        // T3 + T4
+        sb.AppendLine("### T3 income <= 0 in peace for more than " + ThrPeaceZeroDays + " days in a row; T4 economic collapse");
+        sb.AppendLine();
+        sb.AppendLine("| country | longest peace streak of income <= 0 (max over seeds, days) | seeds over " + ThrPeaceZeroDays + " | peace days with income <= 0 (sum over seeds) | days with negative treasury (sum) | longest streak incl. war (days) |");
+        sb.AppendLine("|---|---|---|---|---|---|");
+        bool t3ok = true;
+        for (int c = 0; c < nc; c++)
+        {
+            int mxs = results.Max(r => r.A[c].PeaceZeroMax), ov = results.Count(r => r.A[c].PeaceZeroMax > ThrPeaceZeroDays), days = results.Sum(r => r.A[c].PeaceZeroDays), neg = results.Sum(r => r.A[c].MoneyNegativeDays), any = results.Max(r => r.A[c].ZeroIncomeMax);
+            if (ov > 0) t3ok = false;
+            string tag = results[0].A[c].Tag;
+            if (mxs > 0 || neg > 0 || tag == "TNR" || any > ThrPeaceZeroDays) sb.AppendLine("| " + tag + (tag == "TNR" ? " (checked specifically)" : "") + " | " + mxs + " | " + ov + " | " + days + " | " + neg + " | " + any + " |");
+        }
+        sb.AppendLine();
+        var elim = new List<string>(); bool t4ok = true;
+        foreach (var r in results) foreach (var a in r.A) if (a.FirstDefeatDay > 0) { bool eco = a.DefeatedAtWar == 0 || a.DefeatedMoney < 0; if (eco) t4ok = false; elim.Add("seed " + r.Seed + " " + a.Tag + " day " + a.FirstDefeatDay + (a.DefeatedAtWar == 1 ? " (at war" : " (NOT at war") + ", treasury " + a.DefeatedMoney / Fx.One + (eco ? ", ECONOMIC?" : "") + ")"); }
+        sb.AppendLine("Eliminated countries: " + (elim.Count == 0 ? "none" : string.Join("; ", elim)) + ". An elimination counts as economic collapse if the country was not at war that day or had a negative treasury.");
+        sb.AppendLine();
+
+        // T5 small countries
+        sb.AppendLine("### T5 small countries: \"broke\" = year-end treasury below the price of one supply point (" + rl.SupplyPointCostMoney + ")");
+        sb.AppendLine();
+        sb.AppendLine("| country | start population | start regions | median treasury (year-ends, seeds) | share of year-ends broke | median net income/day | median gross income/day | median months at last year |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|");
+        var order = Enumerable.Range(0, nc).OrderBy(c => results[0].A[c].Eco[0].Pop).ToList();
+        int brokeCountries = 0;
+        foreach (int c in order)
+        {
+            var rows = new List<EcoRow>(); foreach (var r in results) for (int y = 1; y < r.A[c].Eco.Count; y++) if (r.A[c].Eco[y].Alive) rows.Add(r.A[c].Eco[y]);
+            if (rows.Count == 0) continue;
+            double brokeShare = (double)rows.Count(e => e.Money < brokeLine) / rows.Count; bool perm = brokeShare >= 0.5; if (perm) brokeCountries++;
+            var lastMonths = new List<double>(); foreach (var r in results) { var e = EcoAt(r, c, years); if (e != null) { double m = Months(e); if (!double.IsNaN(m)) lastMonths.Add(m); } }
+            sb.AppendLine("| " + results[0].A[c].Tag + " | " + results[0].A[c].Eco[0].Pop + " | " + results[0].A[c].Eco[0].Regions + " | " + F(Pct(rows.Select(e => (double)e.Money / Fx.One).ToList(), 0.5), "0") + " | " + (brokeShare * 100).ToString("0") + " %" + (perm ? " **BROKE**" : "") + " | " + F(Pct(rows.Select(e => (double)e.Net / Fx.One).ToList(), 0.5), "0.0") + " | " + F(Pct(rows.Select(e => (double)e.Gross / Fx.One).ToList(), 0.5), "0.0") + " | " + F(Pct(lastMonths, 0.5)) + " |");
+        }
+        sb.AppendLine();
+        sb.AppendLine("Countries broke at half of their year-ends or more: " + brokeCountries + ".");
+        sb.AppendLine();
+
+        // where the money and the people go
+        sb.AppendLine("### Where the money and the people go (summed over all seeds and years, per country share of revenue)");
+        sb.AppendLine();
+        sb.AppendLine("Revenue = tile and building yields. Sinks: division / building / supply point upkeep, treasury overflow (the leak above " + rl.TreasuryFreeMonths + " months of revenue). 'Kept' = what is left for purchases (buildings, recruits, supply points, roads) and savings. Manpower: intake = recruits + barracks, upkeep = people the divisions cost, trim = cut at the pool cap.");
+        sb.AppendLine();
+        sb.AppendLine("| country | revenue / day (mean) | division upkeep | building upkeep | supply point upkeep | overflow lost | kept | manpower intake / day | manpower upkeep | trimmed at the cap |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
+        var tot = new EconomyFlow(); int totalDays = years * 365;
+        for (int c = 0; c < nc; c++)
+        {
+            var t = new EconomyFlow(); foreach (var r in results) t.Add(r.A[c].Total);
+            tot.Add(t);
+            if (t.Revenue <= 0) continue;
+            double rev = t.Revenue;
+            sb.AppendLine("| " + results[0].A[c].Tag + " | " + F(rev / Fx.One / (totalDays * results.Count), "0.0") + " | " + (t.UnitUpkeep / rev * 100).ToString("0") + " % | " + (t.BuildingUpkeep / rev * 100).ToString("0") + " % | " + (t.SupplyUpkeep / rev * 100).ToString("0") + " % | " + (t.Overflow / rev * 100).ToString("0") + " % | " + ((rev - t.MoneyUpkeep - t.Overflow) / rev * 100).ToString("0") + " % | " + F((double)t.ManpowerIntake / (totalDays * results.Count), "0") + " | " + (t.ManpowerIntake == 0 ? 0 : t.ManpowerUpkeep * 100.0 / t.ManpowerIntake).ToString("0.0") + " % of intake | " + (t.ManpowerIntake == 0 ? 0 : t.ManpowerTrim * 100.0 / t.ManpowerIntake).ToString("0") + " % of intake |");
+        }
+        if (tot.Revenue > 0)
+        {
+            double rev = tot.Revenue;
+            sb.AppendLine("| **all** | | " + (tot.UnitUpkeep / rev * 100).ToString("0.0") + " % | " + (tot.BuildingUpkeep / rev * 100).ToString("0.0") + " % | " + (tot.SupplyUpkeep / rev * 100).ToString("0.0") + " % | **" + (tot.Overflow / rev * 100).ToString("0.0") + " %** | " + ((rev - tot.MoneyUpkeep - tot.Overflow) / rev * 100).ToString("0.0") + " % | | " + (tot.ManpowerIntake == 0 ? 0 : tot.ManpowerUpkeep * 100.0 / tot.ManpowerIntake).ToString("0.0") + " % | " + (tot.ManpowerIntake == 0 ? 0 : tot.ManpowerTrim * 100.0 / tot.ManpowerIntake).ToString("0") + " % |");
+        }
+        sb.AppendLine();
+
+        // Target summary (goes to the top of the section)
+        var sum = new StringBuilder();
+        sum.AppendLine("### Target summary");
+        sum.AppendLine();
+        sum.AppendLine("| target | result |");
+        sum.AppendLine("|---|---|");
+        sum.AppendLine("| T1 median treasury below " + ThrTreasuryMonths + " months of income at years " + string.Join(", ", cps) + " | " + (t1ok ? "PASS" : "**FAIL**") + (overCountries.Count > 0 ? " (countries over " + ThrTreasuryMonths + " months at some checkpoint: " + string.Join(", ", overCountries) + ")" : "") + " |");
+        sum.AppendLine("| T2 manpower pool at most " + (ThrManpowerShare * 100).ToString("0.0") + " % of population at every year-end | " + (t2ok ? "PASS" : "**FAIL**") + " |");
+        sum.AppendLine("| T3 no peace streak of income <= 0 over " + ThrPeaceZeroDays + " days (TNR included) | " + (t3ok ? "PASS" : "**FAIL**") + " |");
+        sum.AppendLine("| T4 nobody eliminated by economic collapse | " + (t4ok ? "PASS" : "**FAIL**") + " |");
+        sum.AppendLine("| T5 countries permanently broke (reported, not a pass/fail) | " + brokeCountries + " |");
+        sum.AppendLine();
+        sb.Insert(detailStart, sum.ToString());
+
+        // Side effects
+        sb.AppendLine("### Side effects (same runs)");
+        sb.AppendLine();
+        int totWars = results.Sum(r => r.Wars.Count), totMoves = results.Sum(r => r.RegionMoves.Count);
+        sb.AppendLine("Wars per year: " + ((double)totWars / (results.Count * years)).ToString("0.00") + " (" + totWars + " in total); regions that changed owner per year: " + ((double)totMoves / (results.Count * years)).ToString("0.00") + " (" + totMoves + "); divisions destroyed: " + results.Sum(r => r.A.Sum(a => a.Lost)) + "; supply points built: " + results.Sum(r => r.A.Sum(a => a.SpBuilt)) + "; countries eliminated: " + results.Sum(r => r.A.Count(a => a.FirstDefeatDay > 0)) + ".");
+        sb.AppendLine();
+        sb.AppendLine("| year | wars started (mean over seeds) | divisions alive (sum over countries, mean over seeds) | supply points alive | buildings per country (median) | building value per country (median, money) | development levels per country (median) | treasury, median country | gross income/day, median country | net income/day, median country | countries with net income <= 0 (mean over seeds) |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        for (int y = 1; y <= years; y++)
+        {
+            if (!(y <= 3 || y % 5 == 0 || y == years)) continue;
+            double wars = results.Average(r => y - 1 < r.WarsPerYear.Count ? r.WarsPerYear[y - 1] : 0);
+            double div = results.Average(r => r.A.Sum(a => a.Eco.Count > y && a.Eco[y].Alive ? a.Eco[y].Units : 0)), sp = results.Average(r => r.A.Sum(a => a.Eco.Count > y && a.Eco[y].Alive ? a.Eco[y].Sp : 0));
+            var rows = results.SelectMany(r => r.A.Where(a => a.Eco.Count > y && a.Eco[y].Alive).Select(a => a.Eco[y])).ToList();
+            double neg = results.Average(r => r.A.Count(a => a.Eco.Count > y && a.Eco[y].Alive && a.Eco[y].Net <= 0));
+            sb.AppendLine("| " + y + " | " + F(wars) + " | " + F(div, "0") + " | " + F(sp, "0") + " | " + F(Pct(rows.Select(e => (double)e.Buildings).ToList(), 0.5), "0") + " | " + F(Pct(rows.Select(e => (double)e.BuildingValue / Fx.One).ToList(), 0.5), "0") + " | " + F(Pct(rows.Select(e => (double)e.DevSum).ToList(), 0.5), "0") + " | " + F(Pct(rows.Select(e => (double)e.Money / Fx.One).ToList(), 0.5), "0") + " | " + F(Pct(rows.Select(e => (double)e.Gross / Fx.One).ToList(), 0.5), "0.0") + " | " + F(Pct(rows.Select(e => (double)e.Net / Fx.One).ToList(), 0.5), "0.0") + " | " + F(neg) + " |");
+        }
+        sb.AppendLine();
+    }
+
     static long Median(List<long> v) { if (v.Count == 0) return 0; var s = v.OrderBy(x => x).ToList(); return s[s.Count / 2]; }
 
     static string Render(Database db, ScenarioDef sc, List<SeedResult> results, List<List<ProbeResult>> probes, int years, int probeDays, ulong baseSeed)
@@ -533,6 +717,7 @@ public static class BalanceReport
         sb.AppendLine("Generated by `Tools/headless/BalanceReport.cs` (`bash Tools/headless/run_tests.sh balance`). Scenario `zemlya`, " + results.Count + " seeds x " + years + " game years, all countries AI. Base seed " + baseSeed + ", seed i = base + i x 7919.");
         sb.AppendLine("Money in whole units, manpower in people. 'Lost' = divisions destroyed (combat or out-of-supply attrition); 'disbanded' = divisions removed because the country capitulated.");
         sb.AppendLine();
+        RenderEconomy(sb, db, results, years);
         sb.AppendLine("## Pathology thresholds (fixed before any fix)");
         sb.AppendLine();
         sb.AppendLine("| # | Pathology | Threshold |");

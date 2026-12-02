@@ -262,6 +262,10 @@ namespace GS.Core
             check(rl.EnclaveOrgLossPerDay >= 0 && rl.EnclaveStrengthLossPerDay >= 0, "rules: enclave losses must be >= 0");
             check(rl.RetreatOrgThreshold >= 0 && rl.RetreatOrgThreshold <= 1 && rl.RetreatCutoffDays >= 0 && rl.RetreatSiegeDays >= 0 && rl.RetreatMaxSteps >= 1 && rl.RetreatCooldownDays >= 0, "rules: retreat limits invalid");
             check(rl.SupplyPointBaseRange >= 0 && rl.SupplyPointRangePerDevelopment >= 0 && rl.SupplyPointMaxDevelopmentBonus >= 0, "rules: supply point ranges must be >= 0");
+            check(rl.TargetGameYears >= 1, "rules: targetGameYears must be >= 1");
+            check(rl.ManpowerPoolCapShare >= 0 && rl.ManpowerPoolCapShare < 1 && rl.ManpowerOverCapDecay >= 0 && rl.ManpowerOverCapDecay <= 1 && rl.ManpowerUpkeepPerYear >= 0, "rules: manpower pool cap, decay or upkeep invalid");
+            check(rl.UpkeepFreeDivisions >= 0 && rl.UpkeepPerExtraDivision >= 0 && rl.UpkeepExperienceFactor >= 0 && rl.BuildingUpkeepPerYear >= 0 && rl.BuildingUpkeepFreePerRegion >= 0 && rl.BuildingUpkeepPerExtra >= 0 && rl.SupplyPointUpkeepPerDay >= 0, "rules: upkeep numbers must be >= 0");
+            check(rl.TreasuryFreeMonths >= 0 && rl.TreasuryOverflowDecay >= 0 && rl.TreasuryOverflowDecay <= 1 && rl.AiMinNetIncomeShare >= 0 && rl.AiMinNetIncomeShare < 1, "rules: treasury overflow or AI income floor invalid");
             check(rl.CommanderBaseCount >= 0 && rl.CommanderRegionsPerExtra >= 1, "rules: commander count rules invalid");
             check(rl.CommanderMaxLevel >= 1 && rl.CommanderXpLevels != null && rl.CommanderXpLevels.Count >= rl.CommanderMaxLevel - 1, "rules: commanderXpLevels needs one entry per level above 1");
             if (rl.CommanderXpLevels != null)

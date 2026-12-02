@@ -73,6 +73,12 @@ namespace GS.Core
                 string building = c.FoodBalance < 0 ? "farm" : EconomyPriority[s.Rng.Range(0, EconomyPriority.Length)];
                 int region = BestRegionFor(sim, c, building);
                 if (region < 0) break;
+                if (!(c.FoodBalance < 0 && building == "farm") && !CanMaintain(sim, c, building))   // never build what the budget cannot keep running:
+                {
+                    building = "market";                                                              // a thin budget builds a market, which pays for itself
+                    region = BestRegionFor(sim, c, building);
+                    if (region < 0) break;
+                }
                 sim.ExecuteNow(new BuildCommand { CountryIndex = c.Index, Region = region, Building = building });
             }
 
@@ -87,7 +93,22 @@ namespace GS.Core
             {
                 Divisions.EnsureDefaults(sim, c);   // picks up newly unlocked battalions
                 int tpl = Divisions.BestTemplate(sim, c, (int)(s.Tick / 7));
-                if (tpl >= 0) sim.ExecuteNow(new RecruitCommand { CountryIndex = c.Index, Region = c.CapitalRegion, Template = tpl });
+                // in peace a division is only raised if its upkeep leaves the budget the income floor (at war the army target doubles and the floor does not apply)
+                if (tpl >= 0 && (sim.IsAtAnyWar(c.Index) || CanAffordDivision(sim, c, tpl, units))) sim.ExecuteNow(new RecruitCommand { CountryIndex = c.Index, Region = c.CapitalRegion, Template = tpl });
+            }
+
+            // peace with a budget below the income floor (a wartime army it cannot pay for): one division per think above the peace army target is disbanded,
+            // the least experienced first, until the net income is back above the floor
+            if (!sim.IsAtAnyWar(c.Index) && sim.Db.Rules.AiMinNetIncomeShare > 0 && c.MoneyRate < Fx.Mul(sim.Flow[c.Index].Revenue, Fx.FromDouble(sim.Db.Rules.AiMinNetIncomeShare)))
+            {
+                int peaceTarget = 2 + regions / 2, have = 0; UnitState worst = null;
+                foreach (var u in s.Units)
+                {
+                    if (u.Owner != c.Index) continue;
+                    have++;
+                    if (u.BattleId == 0 && (worst == null || u.Experience < worst.Experience || (u.Experience == worst.Experience && u.Id > worst.Id))) worst = u;
+                }
+                if (have > peaceTarget && worst != null) sim.ExecuteNow(new DisbandUnitsCommand { CountryIndex = c.Index, UnitIds = new List<int> { worst.Id } });
             }
 
             // peacetime: spread idle units to border hexes
@@ -179,6 +200,32 @@ namespace GS.Core
                     if (nb >= 0 && sim.State.Tiles[nb].Controller >= 0 && sim.AtWar(country, sim.State.Tiles[nb].Controller)) return true;
                 }
             return false;
+        }
+
+        /// <summary>
+        /// Budget check for a new building (economy sinks): its upkeep, plus the upkeep of everything already queued, must leave a net income of at least
+        /// aiMinNetIncomeShare of the revenue. Without it the AI builds until upkeep eats the income (balance report T3).
+        /// </summary>
+        static bool CanMaintain(Simulation sim, CountryState c, string building)
+        {
+            var rules = sim.Db.Rules;
+            if (rules.AiMinNetIncomeShare <= 0 || rules.BuildingUpkeepPerYear <= 0) return true;
+            var def = sim.Db.BuildingById[building];
+            long own = Economy.BuildingUpkeep(rules, def, 1);
+            if (Fx.Mul(def.Yields.MoneyFx, Fx.One + c.Mod(Modifiers.MoneyFactor)) >= own) return true;   // pays for itself in money: always fine (markets fix a thin budget)
+            long up = own;
+            foreach (var it in c.Construction) up += Economy.BuildingUpkeep(rules, sim.Db.BuildingById[it.Building], 1);
+            long floor = Fx.Mul(sim.Flow[c.Index].Revenue, Fx.FromDouble(rules.AiMinNetIncomeShare));
+            return c.MoneyRate - up >= floor;
+        }
+
+        static bool CanAffordDivision(Simulation sim, CountryState c, int template, int unitsAfterwards)
+        {
+            var rules = sim.Db.Rules;
+            if (rules.AiMinNetIncomeShare <= 0) return true;
+            var st = sim.Cache.Stats(c.Index, template, null);
+            long up = Fx.Mul(st.Upkeep, Economy.CountMult(rules, unitsAfterwards + 1));
+            return c.MoneyRate - up >= Fx.Mul(sim.Flow[c.Index].Revenue, Fx.FromDouble(rules.AiMinNetIncomeShare));
         }
 
         static int BestRegionFor(Simulation sim, CountryState c, string building)

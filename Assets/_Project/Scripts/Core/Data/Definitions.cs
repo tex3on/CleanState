@@ -246,6 +246,22 @@ namespace GS.Core
         public long PopulationPerWorkedTile = 20000;        // Civ5 idea: more people = more hexes worked
         public double ProductionToIndustry = 0.5;           // share of tile production that feeds construction / military industry
         public double RecruitableFraction = 0.02;           // of population per year, scaled by conscription law
+        /// <summary>Length of a full playthrough the economy is balanced for (years). Used by the balance report as its default run length; no simulation rule reads it.</summary>
+        public int TargetGameYears = 20;
+        // ---- economy sinks and caps (Economy.cs); every share is a fraction, "per year" ones are paid out daily (/365)
+        public double ManpowerPoolCapShare = 0;             // manpower pool cap, share of the population the country owns and controls (0 = no cap)
+        public double ManpowerOverCapDecay = 0.01;          // per day, share of the pool above the cap (a grant, a lost region) that melts away
+        public double ManpowerUpkeepPerYear = 0;            // people lost per year per division, share of its manpower cost (disease, desertion, replacements)
+        public int UpkeepFreeDivisions = 6;                 // divisions above this make every division dearer (money and people) ...
+        public double UpkeepPerExtraDivision = 0;           // ... by this share per extra division
+        public double UpkeepExperienceFactor = 0;           // division upkeep x (1 + factor x experience / experienceMax)
+        public double BuildingUpkeepPerYear = 0;            // money per year per finished building, share of its money cost ...
+        public int BuildingUpkeepFreePerRegion = 4;         // ... x (1 + BuildingUpkeepPerExtra) for every building in the region beyond this many (a crowded region is dearer)
+        public double BuildingUpkeepPerExtra = 0;
+        public double SupplyPointUpkeepPerDay = 0;          // money per day per working supply point
+        public double TreasuryFreeMonths = 0;               // a treasury above this many months of revenue leaks (0 = no leak) ...
+        public double TreasuryOverflowDecay = 0;            // ... by this share of the excess per day
+        public double AiMinNetIncomeShare = 0;              // the AI queues a building only if net income stays at least this share of revenue afterwards
         public int SupplyRangeHexes = 8;
         /// <summary>Only for mod buildings with SupplyHub = true (the stock supply_hub building was replaced by supply points).</summary>
         public int SupplyHubRangeHexes = 6;

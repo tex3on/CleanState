@@ -134,7 +134,8 @@ namespace GS.Core
         {
             var rules = sim.Db.Rules; long upkeep = 0, manpowerUpkeep = 0; long mpw = Fx.FromDouble(rules.AiWarManpowerUpkeepPerDay);
             foreach (var u in sim.State.Units)
-                if (u.Owner == country) { var st = Divisions.StatsOf(sim, u); upkeep += st.Upkeep; manpowerUpkeep += st.Manpower * mpw; }
+                if (u.Owner == country) { var st = Divisions.StatsOf(sim, u); manpowerUpkeep += st.Manpower * mpw; }
+            upkeep = Economy.UnitUpkeep(sim, country);   // the real division upkeep (grows with army size and experience)
             needMoney = upkeep * rules.AiWarReserveDays; needManpower = manpowerUpkeep * rules.AiWarReserveDays / Fx.One;
         }
 
