@@ -59,6 +59,8 @@ rules = {
  # retreat mode: a division with organization below the threshold, cut off for N days or stuck in a closed big-city region for N days may walk home through
  # hostile tiles without capturing them; the destination is own/allied, supplied, at most retreatMaxSteps (2 x enclaveRetreatSteps) away
  "retreatOrgThreshold":0.20,"retreatCutoffDays":5,"retreatSiegeDays":10,"retreatMaxSteps":8,"retreatCooldownDays":3,
+ # idle divisions above the soft stack limit of their tile walk to an own supplied tile with room, at most this many steps away (FrontSystem.ShedOverfull; 0 = off)
+ "stackShedMaxSteps":4,
  # combat channels
  "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15,
  # commanders (generated per country at start: base + 1 per N regions), training, reinforcement priority

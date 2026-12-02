@@ -261,6 +261,7 @@ namespace GS.Core
             check(rl.EnclaveMaxTiles >= 1 && rl.EnclaveCollapseDays >= 1 && rl.EnclaveSurrenderDays >= 1 && rl.EnclaveRetreatSteps >= 0, "rules: enclave limits invalid");
             check(rl.EnclaveOrgLossPerDay >= 0 && rl.EnclaveStrengthLossPerDay >= 0, "rules: enclave losses must be >= 0");
             check(rl.RetreatOrgThreshold >= 0 && rl.RetreatOrgThreshold <= 1 && rl.RetreatCutoffDays >= 0 && rl.RetreatSiegeDays >= 0 && rl.RetreatMaxSteps >= 1 && rl.RetreatCooldownDays >= 0, "rules: retreat limits invalid");
+            check(rl.StackShedMaxSteps >= 0, "rules: stackShedMaxSteps must be >= 0");
             check(rl.SupplyPointBaseRange >= 0 && rl.SupplyPointRangePerDevelopment >= 0 && rl.SupplyPointMaxDevelopmentBonus >= 0, "rules: supply point ranges must be >= 0");
             check(rl.TargetGameYears >= 1, "rules: targetGameYears must be >= 1");
             check(rl.ManpowerPoolCapShare >= 0 && rl.ManpowerPoolCapShare < 1 && rl.ManpowerOverCapDecay >= 0 && rl.ManpowerOverCapDecay <= 1 && rl.ManpowerUpkeepPerYear >= 0, "rules: manpower pool cap, decay or upkeep invalid");

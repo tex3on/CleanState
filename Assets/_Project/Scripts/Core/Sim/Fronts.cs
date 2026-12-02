@@ -60,7 +60,49 @@ namespace GS.Core
             var s = sim.State; var rules = sim.Db.Rules;
             if (s.Tick % rules.FrontRefreshDays == 0) Refresh(sim, true);
             else EnsureFresh(sim);   // derived caches only (never touches the state off-schedule): rebuilt after a load and whenever a tile changed hands or a war started/ended
-            if (s.Tick % rules.FrontOrderDays == 1) DistributeAndOrder(sim);
+            if (s.Tick % rules.FrontOrderDays == 1) { DistributeAndOrder(sim); ShedOverfull(sim); }
+        }
+
+        /// <summary>
+        /// Idle divisions above the soft stack limit of their tile walk to the nearest own, supplied tile with room, at most Rules.StackShedMaxSteps steps away.
+        /// Balance report P3: 84 % of the remaining stuck division-days were divisions with an order waiting at the hard cap of a tile that only idle divisions
+        /// (no order, so nobody ever leaves) filled: a permanent standoff, not a queue.
+        /// Who moves: the lowest unit id first, as many as it takes to bring the tile back to its soft limit. Never a division with a manual order (Pinned), in
+        /// training, retreating, in a battle, defending a tile that is being attacked, or one nobody manages (a human country without auto-cover, unless the division
+        /// sits on a direction). The destination is an own, supplied tile without enemies that has room counting divisions already on their way; the way never
+        /// captures a tile (Advance.SafePath), so the front line is not crossed and the advance rule is not touched.
+        /// </summary>
+        public static void ShedOverfull(Simulation sim)
+        {
+            var s = sim.State;
+            int maxSteps = sim.Db.Rules.StackShedMaxSteps;
+            if (maxSteps <= 0) return;
+            var arriving = new Dictionary<int, int>();   // divisions on their way to a tile (any owner: they all count against the soft limit)
+            foreach (var o in s.Units) if (o.Path.Count > 0) { int end = o.Path[o.Path.Count - 1]; int n; arriving.TryGetValue(end, out n); arriving[end] = n + 1; }
+            var units = new List<UnitState>(s.Units);
+            units.Sort((x, y) => x.Id.CompareTo(y.Id));
+            foreach (var u in units)
+            {
+                if (u.Owner < 0 || u.Path.Count > 0 || u.Pinned || u.BattleId != 0 || u.TrainingDays > 0 || u.Retreating) continue;
+                var c = s.Countries[u.Owner];
+                if (!c.Alive || !(c.IsAI || c.AutoCover || u.Direction != 0)) continue;
+                int tile = u.Tile;
+                var here = sim.Cache.UnitsAt(tile);
+                if (here.Count <= sim.StackSoft(tile)) continue;
+                int staying = 0; foreach (var o in here) if (o.Path.Count == 0) staying++;   // a division with a path (also one sent a moment ago) is about to leave anyway
+                if (staying <= sim.StackSoft(tile)) continue;
+                if (CombatSystem.IsDefending(sim, u)) continue;   // an attacked tile keeps its defenders
+                int owner = u.Owner;
+                var path = Advance.SafePath(sim, u, t =>
+                {
+                    if (s.Tiles[t].Controller != owner || !sim.Cache.IsSupplied(owner, t) || MovementSystem.HasEnemies(sim, owner, t)) return false;
+                    int coming; arriving.TryGetValue(t, out coming);
+                    return sim.Cache.UnitsAt(t).Count + coming < sim.StackSoft(t);
+                }, maxSteps);
+                if (path == null || path.Count == 0) continue;
+                u.Path = path; u.MoveProgress = 0;
+                int dest = path[path.Count - 1]; int k; arriving.TryGetValue(dest, out k); arriving[dest] = k + 1;
+            }
         }
 
         /// <summary>

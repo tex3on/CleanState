@@ -20,6 +20,7 @@
     <Compile Include="WarPlanTests.cs" />
     <Compile Include="PeaceDealTests.cs" />
     <Compile Include="EconomySinkTests.cs" />
+    <Compile Include="StackShedTests.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

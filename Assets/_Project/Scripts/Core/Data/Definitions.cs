@@ -408,6 +408,9 @@ namespace GS.Core
         public int RetreatMaxSteps = 8;                 // the destination is at most this many tile steps away
         public int RetreatCooldownDays = 3;             // after arriving a division cannot walk into hostile land for this many days
 
+        // ---- idle divisions on an overfull tile (FrontSystem.ShedOverfull)
+        public int StackShedMaxSteps = 4;               // an idle division above the soft stack limit walks to an own supplied tile with room at most this many steps away (0 = off)
+
         // ---- combat channels
         public double TrenchPerDay = 0.004;       // defense bonus gained per day standing still (fraction)
         public double TrenchMax = 0.20;
