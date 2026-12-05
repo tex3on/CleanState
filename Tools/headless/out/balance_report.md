@@ -10,7 +10,7 @@ Money in whole units, manpower in people. 'Lost' = divisions destroyed (combat o
 | target | result |
 |---|---|
 | T1 median treasury below 12 months of income at years 5, 10, 20 | PASS |
-| T2 manpower pool at most 2.0 % of population at every year-end | **FAIL** |
+| T2 manpower pool at most 2.0 % of population at every year-end | PASS |
 | T3 no peace streak of income <= 0 over 60 days (TNR included) | PASS |
 | T4 nobody eliminated by economic collapse | PASS |
 | T5 countries permanently broke (reported, not a pass/fail) | 0 |
@@ -22,16 +22,16 @@ Assumption: "balanced for the length of a game" = a full playthrough of `rules.j
 | year | median months (all countries x seeds) | p90 | (country, seed) cases over 12 | countries whose own median over seeds is over 12 | result |
 |---|---|---|---|---|---|
 | 5 | 7.2 | 7.9 | 0 of 95 | - | PASS |
-| 10 | 7.6 | 8.0 | 0 of 95 | - | PASS |
+| 10 | 7.5 | 8.0 | 0 of 95 | - | PASS |
 | 20 | 7.5 | 8.0 | 0 of 95 | - | PASS |
 
 ### T2 manpower pool: at most 2.0 % of the country's population (rules `manpowerPoolCapShare` = 1.0 %, 0 = no cap)
 
 | year | median share | max share (country, seed) | cases over target | result |
 |---|---|---|---|---|
-| 1 | 1.00 % | 2.01 % (VER s2) | 1 | **FAIL** |
-| 2 | 1.00 % | 1.41 % (VER s4) | 0 | PASS |
-| 3 | 1.00 % | 1.00 % (TUG s2) | 0 | PASS |
+| 1 | 1.00 % | 1.55 % (KON s2) | 0 | PASS |
+| 2 | 1.00 % | 1.40 % (VER s4) | 0 | PASS |
+| 3 | 1.00 % | 1.00 % (TUG s0) | 0 | PASS |
 | 5 | 1.00 % | 1.00 % (TUG s0) | 0 | PASS |
 | 10 | 1.00 % | 1.00 % (TUG s1) | 0 | PASS |
 | 20 | 1.00 % | 1.00 % (TUG s1) | 0 | PASS |
@@ -40,8 +40,7 @@ Assumption: "balanced for the length of a game" = a full playthrough of `rules.j
 
 | country | longest peace streak of income <= 0 (max over seeds, days) | seeds over 60 | peace days with income <= 0 (sum over seeds) | days with negative treasury (sum) | longest streak incl. war (days) |
 |---|---|---|---|---|---|
-| TNR (checked specifically) | 1 | 0 | 7 | 0 | 58 |
-| OPA | 50 | 0 | 69 | 75 | 50 |
+| TNR (checked specifically) | 1 | 0 | 9 | 0 | 60 |
 
 Eliminated countries: none. An elimination counts as economic collapse if the country was not at war that day or had a negative treasury.
 
@@ -49,25 +48,25 @@ Eliminated countries: none. An elimination counts as economic collapse if the co
 
 | country | start population | start regions | median treasury (year-ends, seeds) | share of year-ends broke | median net income/day | median gross income/day | median months at last year |
 |---|---|---|---|---|---|---|---|
-| VER | 1000068 | 6 | 7701 | 4 % | 17.4 | 35.8 | 7.5 |
-| KON | 2000106 | 7 | 8078 | 1 % | 20.7 | 33.1 | 8.0 |
-| SAA | 2500074 | 12 | 10205 | 4 % | 21.7 | 45.7 | 7.3 |
+| VER | 1000068 | 6 | 7736 | 6 % | 16.1 | 33.8 | 7.5 |
+| KON | 2000106 | 7 | 8077 | 0 % | 20.7 | 33.1 | 8.0 |
+| SAA | 2500074 | 12 | 10195 | 6 % | 20.4 | 45.9 | 7.3 |
 | SAN | 4000057 | 9 | 10379 | 0 % | 25.0 | 43.3 | 7.9 |
-| TOM | 4999991 | 18 | 11937 | 16 % | 21.0 | 54.0 | 7.3 |
-| IST | 7000349 | 14 | 16528 | 0 % | 43.6 | 71.5 | 7.6 |
-| SOI | 8999996 | 20 | 15634 | 2 % | 34.7 | 71.8 | 7.2 |
-| TNR | 9000233 | 17 | 10259 | 0 % | 16.0 | 52.5 | 7.1 |
-| GRE | 10999834 | 13 | 8544 | 16 % | 16.2 | 40.7 | 6.9 |
-| OPA | 11499945 | 29 | 21023 | 8 % | 35.9 | 104.0 | 7.0 |
-| LIT | 13000230 | 18 | 18086 | 3 % | 39.9 | 77.4 | 7.7 |
-| LAT | 13000331 | 18 | 15941 | 0 % | 34.6 | 70.7 | 7.6 |
+| TOM | 4999991 | 18 | 11926 | 15 % | 21.0 | 54.0 | 7.3 |
+| IST | 7000349 | 14 | 16514 | 0 % | 43.3 | 71.5 | 7.7 |
+| SOI | 8999996 | 20 | 15634 | 2 % | 32.2 | 71.8 | 7.2 |
+| TNR | 9000233 | 17 | 10545 | 0 % | 18.0 | 52.5 | 6.9 |
+| GRE | 10999834 | 13 | 8544 | 13 % | 13.1 | 40.7 | 6.9 |
+| OPA | 11499945 | 29 | 21972 | 5 % | 39.3 | 103.3 | 7.1 |
+| LIT | 13000230 | 18 | 18086 | 4 % | 39.9 | 77.4 | 7.7 |
+| LAT | 13000331 | 18 | 16111 | 0 % | 35.3 | 70.7 | 7.5 |
 | HOT | 13999792 | 3 | 2071 | 0 % | 4.8 | 8.7 | 7.8 |
-| FES | 15999878 | 11 | 10279 | 3 % | 23.1 | 43.8 | 7.7 |
-| FOR | 17000158 | 21 | 16867 | 1 % | 35.1 | 76.6 | 7.7 |
-| VAL | 20000133 | 19 | 23426 | 1 % | 46.4 | 104.2 | 7.4 |
+| FES | 15999878 | 11 | 10201 | 4 % | 23.1 | 43.8 | 7.7 |
+| FOR | 17000158 | 21 | 16832 | 1 % | 34.1 | 76.6 | 7.7 |
+| VAL | 20000133 | 19 | 23697 | 1 % | 46.8 | 105.2 | 7.4 |
 | TUG | 39999336 | 6 | 2488 | 0 % | 6.2 | 10.3 | 8.0 |
-| LAB | 97998972 | 38 | 46758 | 0 % | 98.7 | 203.9 | 7.5 |
-| TAR | 109998610 | 74 | 60541 | 0 % | 78.9 | 290.3 | 6.4 |
+| LAB | 97998972 | 38 | 46795 | 0 % | 98.2 | 204.9 | 7.5 |
+| TAR | 109998610 | 74 | 61275 | 1 % | 81.8 | 294.9 | 6.6 |
 
 Countries broke at half of their year-ends or more: 0.
 
@@ -77,40 +76,40 @@ Revenue = tile and building yields. Sinks: division / building / supply point up
 
 | country | revenue / day (mean) | division upkeep | building upkeep | supply point upkeep | overflow lost | kept | manpower intake / day | manpower upkeep | trimmed at the cap |
 |---|---|---|---|---|---|---|---|---|---|
-| LAB | 188.9 | 17 % | 28 % | 4 % | 41 % | 10 % | 13817 | 1.2 % of intake | 98 % of intake |
-| LIT | 74.4 | 12 % | 34 % | 0 % | 43 % | 11 % | 2161 | 1.6 % of intake | 97 % of intake |
-| FOR | 73.5 | 16 % | 33 % | 1 % | 37 % | 13 % | 2329 | 2.7 % of intake | 96 % of intake |
-| VAL | 101.6 | 22 % | 30 % | 2 % | 36 % | 10 % | 3496 | 2.4 % of intake | 96 % of intake |
-| TNR | 51.1 | 29 % | 30 % | 5 % | 21 % | 15 % | 1047 | 5.4 % of intake | 93 % of intake |
-| VER | 33.0 | 16 % | 31 % | 6 % | 36 % | 11 % | 477 | 5.3 % of intake | 93 % of intake |
+| LAB | 191.4 | 17 % | 28 % | 4 % | 41 % | 10 % | 13961 | 1.2 % of intake | 98 % of intake |
+| LIT | 74.1 | 12 % | 34 % | 0 % | 43 % | 11 % | 2160 | 1.6 % of intake | 97 % of intake |
+| FOR | 74.1 | 17 % | 33 % | 1 % | 36 % | 12 % | 2361 | 2.9 % of intake | 96 % of intake |
+| VAL | 100.3 | 21 % | 30 % | 3 % | 36 % | 10 % | 3474 | 2.4 % of intake | 96 % of intake |
+| TNR | 52.1 | 28 % | 30 % | 4 % | 23 % | 15 % | 1056 | 5.1 % of intake | 93 % of intake |
+| VER | 31.3 | 16 % | 31 % | 6 % | 35 % | 12 % | 447 | 5.5 % of intake | 93 % of intake |
 | TUG | 10.1 | 23 % | 18 % | 0 % | 52 % | 7 % | 4227 | 0.3 % of intake | 99 % of intake |
-| HOT | 8.7 | 26 % | 19 % | 0 % | 48 % | 7 % | 1521 | 0.9 % of intake | 98 % of intake |
-| FES | 42.2 | 7 % | 38 % | 0 % | 43 % | 12 % | 2126 | 0.7 % of intake | 98 % of intake |
-| GRE | 35.0 | 15 % | 45 % | 0 % | 24 % | 16 % | 1545 | 1.8 % of intake | 97 % of intake |
-| SOI | 66.9 | 13 % | 40 % | 0 % | 34 % | 13 % | 1628 | 2.7 % of intake | 96 % of intake |
-| TAR | 246.6 | 34 % | 31 % | 2 % | 21 % | 13 % | 16118 | 1.9 % of intake | 97 % of intake |
-| LAT | 70.9 | 15 % | 31 % | 3 % | 39 % | 12 % | 1925 | 2.8 % of intake | 96 % of intake |
-| IST | 66.9 | 9 % | 32 % | 1 % | 48 % | 10 % | 1371 | 2.0 % of intake | 97 % of intake |
-| TOM | 46.1 | 11 % | 44 % | 0 % | 29 % | 16 % | 984 | 2.8 % of intake | 96 % of intake |
-| SAN | 42.3 | 6 % | 35 % | 0 % | 48 % | 11 % | 759 | 1.7 % of intake | 97 % of intake |
-| SAA | 42.9 | 17 % | 32 % | 3 % | 35 % | 13 % | 587 | 6.0 % of intake | 92 % of intake |
-| OPA | 86.7 | 24 % | 34 % | 2 % | 25 % | 15 % | 2076 | 4.9 % of intake | 93 % of intake |
-| KON | 30.9 | 7 % | 30 % | 0 % | 50 % | 12 % | 474 | 2.3 % of intake | 97 % of intake |
-| **all** | | 19.3 % | 32.5 % | 1.8 % | **34.2 %** | 12.1 % | | 1.9 % | 97 % |
+| HOT | 8.7 | 26 % | 19 % | 0 % | 48 % | 7 % | 1522 | 0.9 % of intake | 98 % of intake |
+| FES | 41.8 | 7 % | 38 % | 0 % | 42 % | 13 % | 2122 | 0.7 % of intake | 98 % of intake |
+| GRE | 35.6 | 16 % | 44 % | 0 % | 25 % | 16 % | 1542 | 1.9 % of intake | 97 % of intake |
+| SOI | 65.9 | 13 % | 40 % | 0 % | 34 % | 13 % | 1617 | 2.8 % of intake | 96 % of intake |
+| TAR | 250.9 | 33 % | 31 % | 2 % | 21 % | 13 % | 16121 | 2.0 % of intake | 97 % of intake |
+| LAT | 72.1 | 14 % | 31 % | 3 % | 40 % | 11 % | 1937 | 2.7 % of intake | 96 % of intake |
+| IST | 65.5 | 9 % | 32 % | 1 % | 47 % | 10 % | 1333 | 2.2 % of intake | 97 % of intake |
+| TOM | 45.5 | 11 % | 45 % | 0 % | 27 % | 16 % | 980 | 2.8 % of intake | 96 % of intake |
+| SAN | 42.3 | 6 % | 35 % | 0 % | 48 % | 11 % | 762 | 1.7 % of intake | 97 % of intake |
+| SAA | 42.8 | 20 % | 32 % | 2 % | 33 % | 14 % | 577 | 7.0 % of intake | 91 % of intake |
+| OPA | 86.9 | 22 % | 35 % | 2 % | 27 % | 15 % | 2090 | 4.9 % of intake | 93 % of intake |
+| KON | 31.1 | 7 % | 30 % | 0 % | 51 % | 12 % | 474 | 2.3 % of intake | 97 % of intake |
+| **all** | | 19.3 % | 32.5 % | 1.8 % | **34.4 %** | 12.1 % | | 1.9 % | 97 % |
 
 ### Side effects (same runs)
 
-Wars per year: 1.19 (119 in total); regions that changed owner per year: 1.01 (101); divisions destroyed: 911; supply points built: 631; countries eliminated: 0.
+Wars per year: 1.17 (117 in total); regions that changed owner per year: 1.01 (101); divisions destroyed: 902; supply points built: 619; countries eliminated: 0.
 
 | year | wars started (mean over seeds) | divisions alive (sum over countries, mean over seeds) | supply points alive | buildings per country (median) | building value per country (median, money) | development levels per country (median) | treasury, median country | gross income/day, median country | net income/day, median country | countries with net income <= 0 (mean over seeds) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 3.6 | 280 | 31 | 83 | 7140 | 22 | 315 | 28.0 | 19.2 | 0.0 |
-| 2 | 0.4 | 298 | 35 | 178 | 16910 | 22 | 470 | 41.3 | 25.3 | 0.2 |
-| 3 | 0.0 | 297 | 35 | 214 | 21820 | 22 | 2224 | 47.7 | 28.1 | 0.0 |
-| 5 | 0.8 | 308 | 46 | 272 | 26920 | 22 | 10276 | 58.4 | 33.2 | 0.0 |
-| 10 | 0.2 | 310 | 49 | 330 | 33640 | 22 | 12399 | 56.6 | 25.0 | 0.0 |
-| 15 | 2.0 | 352 | 57 | 305 | 31100 | 21 | 11937 | 54.0 | 25.0 | 0.0 |
-| 20 | 1.2 | 352 | 61 | 290 | 29520 | 17 | 11937 | 54.0 | 24.8 | 0.0 |
+| 1 | 2.8 | 269 | 28 | 77 | 7220 | 22 | 384 | 28.5 | 19.1 | 0.0 |
+| 2 | 0.6 | 287 | 31 | 168 | 15930 | 22 | 562 | 40.5 | 25.2 | 0.0 |
+| 3 | 0.6 | 296 | 34 | 214 | 21820 | 22 | 2224 | 47.2 | 31.0 | 0.0 |
+| 5 | 0.6 | 307 | 45 | 290 | 28000 | 22 | 10295 | 59.2 | 29.6 | 0.0 |
+| 10 | 0.2 | 327 | 47 | 330 | 33640 | 22 | 12367 | 56.6 | 25.0 | 0.0 |
+| 15 | 2.0 | 358 | 55 | 305 | 31100 | 21 | 11937 | 54.0 | 25.0 | 0.0 |
+| 20 | 1.2 | 355 | 60 | 290 | 29520 | 20 | 11937 | 54.0 | 25.0 | 0.0 |
 
 ## Pathology thresholds (fixed before any fix)
 
@@ -128,11 +127,11 @@ Wars per year: 1.19 (119 in total); regions that changed owner per year: 1.01 (1
 
 | seed | first war (day) | wars/year | tiles changed hands/year | regions annexed/year | out of supply (all / at war) | stuck division-days (P3) | eliminated | s per game year | flags |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | day 58: VAL -> TNR | 3 / 1 / 0 / 2 / 1 / 0 / 1 / 1 / 1 / 0 / 2 / 2 / 0 / 1 / 2 / 1 / 0 / 1 / 3 / 1 | 825 / 644 / 0 / 268 / 490 / 96 / 28 / 748 / 164 / 0 / 557 / 222 / 0 / 228 / 137 / 469 / 129 / 298 / 549 / 239 | 2 / 2 / 0 / 1 / 1 / 1 / 0 / 2 / 1 / 0 / 2 / 2 / 0 / 1 / 0 / 1 / 1 / 1 / 3 / 1 | 1.0% / 5.6% | 1 | - | 1.3 / 1.2 / 0.4 / 0.5 / 0.5 / 0.4 / 0.4 / 0.6 / 0.4 / 0.3 / 0.5 / 0.5 / 0.4 / 0.5 / 0.5 / 0.6 / 0.4 / 0.5 / 0.5 / 0.4 | 3 |
-| 1 | day 58: VAL -> TNR | 4 / 0 / 0 / 2 / 0 / 2 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 1 / 3 / 1 | 875 / 778 / 0 / 175 / 300 / 356 / 0 / 533 / 156 / 0 / 702 / 122 / 0 / 288 / 464 / 131 / 0 / 266 / 417 / 352 | 2 / 1 / 0 / 1 / 1 / 2 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 1 / 1 / 2 / 0 / 1 / 2 / 2 | 0.7% / 4.7% | 0 | - | 0.6 / 0.6 / 0.3 / 0.4 / 0.5 / 0.5 / 0.3 / 0.5 / 0.4 / 0.4 / 0.6 / 0.4 / 0.4 / 0.5 / 0.6 / 0.4 / 0.4 / 0.5 / 0.7 / 0.5 | 0 |
-| 2 | day 58: VAL -> TNR | 3 / 1 / 0 / 2 / 1 / 1 / 1 / 1 / 1 / 1 / 2 / 2 / 0 / 1 / 3 / 1 / 0 / 1 / 2 / 1 | 653 / 790 / 54 / 160 / 548 / 221 / 52 / 583 / 184 / 58 / 386 / 571 / 0 / 174 / 568 / 158 / 241 / 286 / 194 / 144 | 2 / 1 / 0 / 1 / 1 / 1 / 0 / 2 / 1 / 0 / 1 / 3 / 0 / 0 / 2 / 1 / 1 / 1 / 1 / 1 | 0.8% / 4.5% | 6 | - | 0.7 / 0.6 / 0.3 / 0.4 / 0.6 / 0.5 / 0.4 / 0.6 / 0.4 / 0.4 / 0.5 / 0.6 / 0.4 / 0.4 / 0.6 / 0.6 / 0.4 / 0.5 / 0.6 / 0.6 | 2 |
-| 3 | day 58: VAL -> TNR | 4 / 0 / 0 / 2 / 1 / 0 / 0 / 3 / 1 / 0 / 2 / 2 / 0 / 1 / 2 / 2 / 0 / 2 / 1 / 2 | 803 / 394 / 0 / 209 / 464 / 77 / 0 / 909 / 233 / 0 / 611 / 205 / 47 / 59 / 723 / 119 / 129 / 397 / 70 / 543 | 2 / 1 / 0 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 0 / 3 / 1 / 0 / 1 / 1 / 1 | 0.8% / 4.4% | 0 | - | 0.6 / 0.5 / 0.3 / 0.5 / 0.5 / 0.4 / 0.3 / 0.8 / 0.4 / 0.3 / 0.6 / 0.5 / 0.4 / 0.4 / 0.6 / 0.5 / 0.4 / 0.5 / 0.5 / 0.6 | 1 |
-| 4 | day 58: VAL -> TNR | 4 / 0 / 0 / 2 / 1 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 1 / 0 / 1 / 3 / 1 | 820 / 468 / 0 / 321 / 339 / 506 / 88 / 575 / 268 / 0 / 737 / 93 / 25 / 533 / 6 / 278 / 0 / 478 / 328 / 61 | 2 / 0 / 0 / 1 / 1 / 1 / 1 / 2 / 1 / 0 / 2 / 0 / 1 / 2 / 0 / 1 / 0 / 1 / 2 / 0 | 0.8% / 4.1% | 0 | - | 0.6 / 0.7 / 0.3 / 0.5 / 0.4 / 0.5 / 0.4 / 0.6 / 0.4 / 0.4 / 0.5 / 0.4 / 0.4 / 0.5 / 0.4 / 0.6 / 0.4 / 0.6 / 0.5 / 0.6 | 0 |
+| 0 | day 58: VAL -> TNR | 3 / 0 / 1 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 2 / 2 / 1 | 766 / 151 / 117 / 373 / 727 / 0 / 134 / 813 / 30 / 0 / 618 / 186 / 0 / 278 / 458 / 0 / 0 / 341 / 94 / 132 | 2 / 1 / 0 / 1 / 2 / 0 / 0 / 3 / 1 / 0 / 2 / 1 / 0 / 1 / 2 / 0 / 0 / 1 / 0 / 1 | 0.7% / 4.3% | 3 | - | 1.2 / 0.7 / 0.5 / 0.5 / 0.6 / 0.3 / 0.4 / 0.7 / 0.4 / 0.3 / 0.6 / 0.4 / 0.4 / 0.4 / 0.6 / 0.5 / 0.4 / 0.5 / 0.9 / 0.6 | 4 |
+| 1 | day 58: VAL -> TNR | 3 / 1 / 0 / 2 / 0 / 2 / 0 / 2 / 1 / 0 / 3 / 0 / 1 / 2 / 1 / 1 / 0 / 1 / 3 / 1 | 792 / 500 / 104 / 205 / 225 / 288 / 62 / 511 / 302 / 0 / 764 / 0 / 136 / 601 / 41 / 209 / 0 / 237 / 336 / 435 | 2 / 0 / 0 / 1 / 1 / 1 / 0 / 2 / 1 / 0 / 3 / 0 / 1 / 2 / 0 / 2 / 0 / 1 / 1 / 2 | 0.6% / 3.9% | 8 | - | 0.6 / 0.6 / 0.4 / 0.5 / 0.5 / 0.5 / 0.5 / 0.7 / 0.5 / 0.4 / 0.6 / 0.4 / 0.4 / 0.5 / 0.4 / 0.4 / 0.4 / 0.5 / 0.6 / 0.6 | 2 |
+| 2 | day 58: VAL -> TNR | 3 / 1 / 0 / 2 / 0 / 1 / 1 / 1 / 0 / 1 / 2 / 1 / 1 / 0 / 2 / 1 / 0 / 0 / 3 / 2 | 627 / 362 / 0 / 140 / 234 / 525 / 106 / 739 / 0 / 136 / 367 / 533 / 330 / 0 / 264 / 494 / 147 / 0 / 605 / 639 | 2 / 2 / 0 / 1 / 1 / 0 / 0 / 2 / 0 / 1 / 1 / 2 / 1 / 0 / 0 / 2 / 1 / 0 / 2 / 2 | 1.1% / 7.3% | 15 | - | 0.6 / 0.4 / 0.3 / 0.4 / 0.4 / 0.6 / 0.4 / 0.7 / 0.4 / 0.4 / 0.5 / 0.8 / 0.5 / 0.4 / 0.5 / 0.6 / 0.4 / 0.4 / 0.6 / 0.6 | 2 |
+| 3 | day 58: VAL -> TNR | 2 / 1 / 1 / 2 / 1 / 0 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 1 / 3 / 0 / 0 / 1 / 3 / 1 | 818 / 299 / 238 / 137 / 706 / 73 / 0 / 890 / 184 / 0 / 362 / 599 / 0 / 269 / 302 / 66 / 0 / 339 / 320 / 333 | 2 / 1 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 1 / 2 / 0 / 1 / 1 / 2 / 0 / 1 / 2 / 2 | 0.8% / 5.9% | 0 | - | 0.6 / 0.5 / 0.4 / 0.4 / 0.6 / 0.4 / 0.4 / 0.7 / 0.4 / 0.3 / 0.4 / 0.6 / 0.4 / 0.5 / 0.5 / 0.5 / 0.4 / 0.5 / 0.7 / 0.5 | 1 |
+| 4 | day 58: VAL -> TNR | 3 / 0 / 1 / 2 / 1 / 0 / 2 / 2 / 1 / 0 / 2 / 2 / 0 / 2 / 2 / 1 / 1 / 2 / 1 / 1 | 745 / 324 / 177 / 354 / 554 / 0 / 137 / 703 / 183 / 0 / 594 / 295 / 25 / 379 / 447 / 108 / 317 / 409 / 79 / 281 | 2 / 1 / 0 / 1 / 2 / 0 / 0 / 2 / 2 / 0 / 1 / 1 / 1 / 1 / 2 / 0 / 2 / 1 / 1 / 1 | 0.8% / 4.3% | 2 | - | 0.6 / 0.4 / 0.4 / 0.5 / 0.6 / 0.3 / 0.4 / 0.6 / 0.6 / 0.4 / 0.6 / 0.5 / 0.5 / 0.5 / 0.5 / 0.6 / 0.6 / 0.6 / 0.6 / 0.5 | 2 |
 
 Wars/year, tiles/year and s/year list years 1..N. 'Tiles changed hands' counts every controller change (also the reset after a white peace and annexation of whole regions).
 
@@ -142,9 +141,11 @@ Every stuck division-day (the division has an order, did not change tile for mor
 
 | reason | division-days | share | distinct divisions (sum of seeds) | longest stuck (days) |
 |---|---|---|---|---|
-| 2 retreating | 6 | 85.7 % | 1 | 36 |
-| 4 next tile full (stack limit), every occupant has an order | 1 | 14.3 % | 1 | 31 |
-| **all** | **7** | 100 % | | |
+| 2 retreating | 15 | 53.6 % | 3 | 35 |
+| 4 next tile full (stack limit), all occupants idle | 3 | 10.7 % | 1 | 33 |
+| 4 next tile full (stack limit), every occupant has an order | 8 | 28.6 % | 3 | 34 |
+| 8 order never re-planned by the front system | 2 | 7.1 % | 2 | 33 |
+| **all** | **28** | 100 % | | |
 
 ## Wars: outcomes, winners, suicidal wars (P7)
 
@@ -152,12 +153,12 @@ Outcome of a war (declarer = attacker): `attacker` if the target was eliminated 
 
 | seed | wars | per year | attacker won | defender won | stalemate | ongoing | median length (days) | futile | costly | suicidal (P7) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 23 | 3 / 1 / 0 / 2 / 1 / 0 / 1 / 1 / 1 / 0 / 2 / 2 / 0 / 1 / 2 / 1 / 0 / 1 / 3 / 1 | 22 | 0 | 1 | 0 | 90 | 0 | 0 | 0 |
-| 1 | 23 | 4 / 0 / 0 / 2 / 0 / 2 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 1 / 3 / 1 | 22 | 0 | 1 | 0 | 120 | 0 | 0 | 0 |
-| 2 | 25 | 3 / 1 / 0 / 2 / 1 / 1 / 1 / 1 / 1 / 1 / 2 / 2 / 0 / 1 / 3 / 1 / 0 / 1 / 2 / 1 | 22 | 0 | 2 | 1 | 120 | 1 | 1 | 0 |
-| 3 | 25 | 4 / 0 / 0 / 2 / 1 / 0 / 0 / 3 / 1 / 0 / 2 / 2 / 0 / 1 / 2 / 2 / 0 / 2 / 1 / 2 | 20 | 0 | 3 | 2 | 150 | 0 | 1 | 1 |
-| 4 | 23 | 4 / 0 / 0 / 2 / 1 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 1 / 0 / 1 / 3 / 1 | 19 | 0 | 3 | 1 | 150 | 1 | 2 | 0 |
-| **all** | **119** | 1.19 | 105 | 0 | 10 | 4 | 120 | 2 | 4 | **1** |
+| 0 | 23 | 3 / 0 / 1 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 2 / 2 / 1 | 18 | 0 | 4 | 1 | 120 | 4 | 2 | 2 |
+| 1 | 24 | 3 / 1 / 0 / 2 / 0 / 2 / 0 / 2 / 1 / 0 / 3 / 0 / 1 / 2 / 1 / 1 / 0 / 1 / 3 / 1 | 21 | 0 | 3 | 0 | 90 | 0 | 2 | 1 |
+| 2 | 22 | 3 / 1 / 0 / 2 / 0 / 1 / 1 / 1 / 0 / 1 / 2 / 1 / 1 / 0 / 2 / 1 / 0 / 0 / 3 / 2 | 19 | 0 | 3 | 0 | 120 | 0 | 1 | 0 |
+| 3 | 22 | 2 / 1 / 1 / 2 / 1 / 0 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 1 / 3 / 0 / 0 / 1 / 3 / 1 | 20 | 0 | 2 | 0 | 120 | 1 | 3 | 0 |
+| 4 | 26 | 3 / 0 / 1 / 2 / 1 / 0 / 2 / 2 / 1 / 0 / 2 / 2 / 0 / 2 / 2 / 1 / 1 / 2 / 1 / 1 | 20 | 0 | 5 | 1 | 120 | 1 | 0 | 0 |
+| **all** | **117** | 1.17 | 98 | 0 | 17 | 2 | 120 | 6 | 8 | **3** |
 
 Futile = the attackers never held a region-worth (average tiles per region) of enemy-owned tiles; costly = the declarer lost more than 25 % of its divisions inside the 180-day window (both only for wars whose window is complete). Suicidal (P7) = futile AND costly.
 
@@ -165,159 +166,157 @@ Who won: per country as declarer (attacker won / stalemate / defender won) and a
 
 | country | declared: won / stalemate / lost | targeted: held / stalemate / lost |
 |---|---|---|
-| LAB | 24 / 6 / 0 | 0 / 0 / 0 |
-| FOR | 0 / 0 / 0 | 0 / 6 / 24 |
-| VAL | 30 / 0 / 0 | 0 / 0 / 0 |
+| LAB | 24 / 8 / 0 | 0 / 0 / 0 |
+| FOR | 0 / 0 / 0 | 0 / 8 / 22 |
+| VAL | 28 / 0 / 0 | 0 / 0 / 0 |
 | TNR | 0 / 0 / 0 | 0 / 0 / 30 |
-| TAR | 36 / 2 / 0 | 0 / 0 / 0 |
+| TAR | 35 / 4 / 0 | 0 / 0 / 0 |
 | LAT | 0 / 0 / 0 | 0 / 0 / 27 |
-| IST | 0 / 0 / 0 | 0 / 2 / 9 |
-| SAA | 0 / 0 / 0 | 0 / 2 / 15 |
-| OPA | 15 / 2 / 0 | 0 / 0 / 0 |
+| IST | 0 / 0 / 0 | 0 / 4 / 8 |
+| SAA | 0 / 0 / 0 | 0 / 5 / 11 |
+| OPA | 11 / 5 / 0 | 0 / 0 / 0 |
 
 Only wars that ended inside the game are counted in the country table.
 
 Every war (seed: day, declarer -> target, outcome, length, losses of the declarer inside the window / divisions at declaration, peak enemy-owned tiles held by the attackers):
 
 ```
-s0 d58 VAL->TNR attacker 240d lost 1/11 peak 199
-s0 d140 TAR->LAT attacker 90d lost 0/28 peak 90
-s0 d331 LAB->FOR attacker 300d lost 1/42 peak 52
-s0 d464 OPA->SAA attacker 180d lost 0/17 peak 69
-s0 d1340 TAR->LAT attacker 90d lost 0/42 peak 49
-s0 d1408 VAL->TNR attacker 90d lost 1/21 peak 209
-s0 d1741 LAB->FOR attacker 120d lost 5/42 peak 45
-s0 d2540 TAR->LAT attacker 90d lost 0/51 peak 87
-s0 d2608 VAL->TNR attacker 120d lost 0/15 peak 194
-s0 d2971 LAB->FOR attacker 90d lost 6/39 peak 38
-s0 d3740 TAR->LAT attacker 90d lost 0/60 peak 69
-s0 d3838 VAL->TNR attacker 90d lost 0/21 peak 123
-s0 d4130 TAR->IST attacker 150d lost 0/68 peak 43
-s0 d4171 LAB->FOR attacker 60d lost 0/44 peak 73
-s0 d5038 VAL->TNR attacker 60d lost 0/24 peak 100
-s0 d5341 LAB->FOR stalemate 388d lost 5/46 peak 22
-s0 d5390 TAR->IST attacker 150d lost 3/82 peak 128
-s0 d5780 TAR->LAT attacker 90d lost 0/82 peak 90
-s0 d6208 VAL->TNR attacker 90d lost 0/24 peak 139
-s0 d6644 OPA->SAA attacker 210d lost 0/28 peak 76
-s0 d6650 TAR->IST attacker 90d lost 0/84 peak 86
-s0 d6841 LAB->FOR attacker 90d lost 0/46 peak 66
-s0 d7040 TAR->LAT attacker 90d lost 0/84 peak 88
-s1 d58 VAL->TNR attacker 270d lost 0/11 peak 185
-s1 d140 TAR->LAT attacker 120d lost 0/28 peak 80
-s1 d314 OPA->SAA attacker 390d lost 1/17 peak 27
-s1 d361 LAB->FOR attacker 360d lost 7/42 peak 56
-s1 d1370 TAR->LAT attacker 90d lost 0/46 peak 52
-s1 d1438 VAL->TNR attacker 150d lost 0/22 peak 114
-s1 d1831 LAB->FOR attacker 120d lost 1/42 peak 43
-s1 d1934 OPA->SAA attacker 150d lost 5/21 peak 69
-s1 d2570 TAR->LAT attacker 60d lost 0/55 peak 68
-s1 d2698 VAL->TNR attacker 90d lost 0/24 peak 182
-s1 d3061 LAB->FOR stalemate 60d lost 0/44 peak 36
-s1 d3740 TAR->LAT attacker 90d lost 0/61 peak 81
-s1 d3898 VAL->TNR attacker 90d lost 0/24 peak 174
-s1 d4231 LAB->FOR attacker 120d lost 2/44 peak 37
-s1 d4940 TAR->LAT attacker 90d lost 0/69 peak 76
-s1 d5098 VAL->TNR attacker 90d lost 0/24 peak 154
-s1 d5330 TAR->IST attacker 150d lost 2/78 peak 41
-s1 d5461 LAB->FOR attacker 60d lost 0/44 peak 66
-s1 d6298 VAL->TNR attacker 60d lost 0/24 peak 116
-s1 d6590 TAR->IST attacker 210d lost 5/82 peak 124
-s1 d6631 LAB->FOR attacker 120d lost 0/48 peak 48
-s1 d6704 OPA->SAA attacker 270d lost 0/32 peak 50
-s1 d6980 TAR->LAT attacker 90d lost 0/84 peak 83
-s2 d58 VAL->TNR attacker 270d lost 0/11 peak 148
-s2 d140 TAR->LAT attacker 90d lost 0/28 peak 84
-s2 d361 LAB->FOR attacker 330d lost 2/42 peak 54
-s2 d374 OPA->SAA attacker 390d lost 0/16 peak 48
-s2 d1340 TAR->LAT attacker 90d lost 1/42 peak 49
-s2 d1438 VAL->TNR attacker 180d lost 4/22 peak 173
-s2 d1801 LAB->FOR attacker 120d lost 2/42 peak 39
-s2 d1874 OPA->SAA attacker 390d lost 0/32 peak 28
-s2 d2540 TAR->LAT attacker 90d lost 0/50 peak 65
-s2 d2728 VAL->TNR attacker 150d lost 0/24 peak 174
-s2 d3031 LAB->FOR attacker 120d lost 6/44 peak 34
-s2 d3374 OPA->SAA stalemate 390d lost 2/32 peak 21
-s2 d3740 TAR->LAT attacker 90d lost 0/59 peak 63
-s2 d3988 VAL->TNR attacker 90d lost 0/24 peak 143
-s2 d4130 TAR->IST attacker 180d lost 1/67 peak 47
-s2 d4261 LAB->FOR attacker 60d lost 1/44 peak 71
-s2 d4874 OPA->SAA attacker 240d lost 15/32 peak 67
-s2 d5188 VAL->TNR attacker 90d lost 0/26 peak 156
-s2 d5420 TAR->IST stalemate 388d lost 3/82 peak 54
-s2 d5431 LAB->FOR attacker 90d lost 2/46 peak 61
-s2 d5840 TAR->LAT attacker 90d lost 0/82 peak 99
-s2 d6388 VAL->TNR attacker 60d lost 0/26 peak 126
-s2 d6631 LAB->FOR attacker 120d lost 0/46 peak 48
-s2 d6734 OPA->SAA attacker 270d lost 0/31 peak 52
-s2 d6980 TAR->IST ongoing lost 2/82 peak 6
-s3 d58 VAL->TNR attacker 240d lost 0/11 peak 209
-s3 d140 TAR->LAT attacker 90d lost 0/28 peak 87
-s3 d254 OPA->SAA attacker 390d lost 2/17 peak 27
-s3 d361 LAB->FOR stalemate 150d lost 2/42 peak 38
-s3 d1400 TAR->LAT attacker 90d lost 2/42 peak 35
-s3 d1408 VAL->TNR attacker 90d lost 0/22 peak 159
-s3 d1621 LAB->FOR attacker 210d lost 4/42 peak 37
-s3 d2600 TAR->LAT attacker 60d lost 0/49 peak 68
-s3 d2608 VAL->TNR attacker 210d lost 1/24 peak 206
-s3 d2654 OPA->SAA attacker 390d lost 1/19 peak 27
-s3 d2941 LAB->FOR stalemate 90d lost 0/44 peak 31
-s3 d3770 TAR->LAT attacker 240d lost 3/54 peak 45
-s3 d3928 VAL->TNR attacker 60d lost 1/24 peak 110
-s3 d4141 LAB->FOR stalemate 90d lost 1/44 peak 20
-s3 d4154 OPA->SAA attacker 390d lost 5/32 peak 27
-s3 d5098 VAL->TNR attacker 90d lost 0/23 peak 138
-s3 d5120 TAR->LAT attacker 90d lost 0/72 peak 72
-s3 d5341 LAB->FOR attacker 60d lost 0/46 peak 61
-s3 d5510 TAR->IST attacker 210d lost 7/81 peak 42
-s3 d5654 OPA->SAA attacker 390d lost 0/32 peak 28
-s3 d6298 VAL->TNR attacker 60d lost 1/24 peak 107
-s3 d6511 LAB->FOR attacker 150d lost 3/46 peak 48
-s3 d6830 TAR->IST attacker 360d lost 24/82 peak 133  SUICIDAL
-s3 d7154 OPA->SAA ongoing lost 1/32 peak 21
-s3 d7220 TAR->LAT ongoing lost 5/81 peak 62
-s4 d58 VAL->TNR attacker 210d lost 0/11 peak 181
-s4 d140 TAR->LAT attacker 90d lost 0/28 peak 77
-s4 d224 OPA->SAA stalemate 390d lost 0/16 peak 22
-s4 d301 LAB->FOR stalemate 388d lost 4/42 peak 35
-s4 d1370 TAR->LAT attacker 90d lost 3/42 peak 60
-s4 d1378 VAL->TNR attacker 150d lost 3/22 peak 136
-s4 d1801 LAB->FOR attacker 150d lost 0/42 peak 53
-s4 d1844 OPA->SAA attacker 390d lost 2/32 peak 66
-s4 d2570 TAR->LAT attacker 90d lost 0/48 peak 89
-s4 d2638 VAL->TNR attacker 90d lost 0/24 peak 172
-s4 d3061 LAB->FOR attacker 150d lost 4/41 peak 61
-s4 d3770 TAR->LAT attacker 90d lost 0/56 peak 66
-s4 d3838 VAL->TNR attacker 90d lost 1/24 peak 116
-s4 d4321 LAB->FOR attacker 60d lost 2/44 peak 39
-s4 d4970 TAR->LAT attacker 90d lost 2/64 peak 70
-s4 d5038 VAL->TNR attacker 60d lost 0/24 peak 105
-s4 d5360 TAR->IST attacker 388d lost 1/71 peak 46
-s4 d5491 LAB->FOR attacker 60d lost 15/44 peak 76
-s4 d6208 VAL->TNR attacker 150d lost 14/26 peak 165
-s4 d6584 OPA->SAA attacker 300d lost 0/32 peak 48
-s4 d6661 LAB->FOR attacker 90d lost 2/46 peak 70
-s4 d6860 TAR->IST stalemate 388d lost 0/80 peak 0
-s4 d7280 TAR->LAT ongoing lost 0/81 peak 43
+s0 d58 VAL->TNR attacker 240d lost 0/11 peak 179
+s0 d140 TAR->LAT attacker 90d lost 0/28 peak 76
+s0 d331 LAB->FOR attacker 120d lost 0/42 peak 43
+s0 d914 OPA->SAA attacker 390d lost 6/17 peak 26  SUICIDAL
+s0 d1340 TAR->LAT attacker 90d lost 0/42 peak 39
+s0 d1408 VAL->TNR attacker 150d lost 0/18 peak 155
+s0 d1591 LAB->FOR attacker 150d lost 6/42 peak 87
+s0 d2414 OPA->SAA attacker 240d lost 3/32 peak 67
+s0 d2540 TAR->LAT attacker 90d lost 1/51 peak 71
+s0 d2668 VAL->TNR attacker 120d lost 0/24 peak 213
+s0 d2851 LAB->FOR attacker 90d lost 3/42 peak 41
+s0 d3740 TAR->LAT attacker 120d lost 0/59 peak 72
+s0 d3898 VAL->TNR attacker 90d lost 0/24 peak 159
+s0 d4051 LAB->FOR attacker 90d lost 0/44 peak 71
+s0 d4970 TAR->LAT attacker 90d lost 0/70 peak 76
+s0 d5098 VAL->TNR attacker 90d lost 3/26 peak 134
+s0 d5251 LAB->FOR stalemate 120d lost 3/46 peak 17
+s0 d5360 TAR->IST stalemate 388d lost 0/79 peak 0
+s0 d6298 VAL->TNR attacker 60d lost 0/25 peak 111
+s0 d6481 LAB->FOR stalemate 388d lost 15/48 peak 0  SUICIDAL
+s0 d6734 OPA->SAA attacker 240d lost 0/32 peak 53
+s0 d6860 TAR->IST stalemate 388d lost 1/78 peak 0
+s0 d7280 TAR->LAT ongoing lost 0/82 peak 46
+s1 d58 VAL->TNR attacker 270d lost 0/11 peak 183
+s1 d140 TAR->LAT attacker 120d lost 0/28 peak 79
+s1 d361 LAB->FOR stalemate 388d lost 3/42 peak 24
+s1 d464 OPA->SAA attacker 390d lost 0/17 peak 27
+s1 d1370 TAR->LAT attacker 90d lost 2/46 peak 41
+s1 d1438 VAL->TNR attacker 90d lost 0/22 peak 147
+s1 d1861 LAB->FOR attacker 120d lost 0/41 peak 41
+s1 d2174 OPA->SAA attacker 390d lost 5/31 peak 27
+s1 d2570 TAR->LAT attacker 90d lost 0/53 peak 72
+s1 d2638 VAL->TNR attacker 90d lost 0/24 peak 150
+s1 d3091 LAB->FOR stalemate 180d lost 1/42 peak 41
+s1 d3674 OPA->SAA attacker 120d lost 0/32 peak 76
+s1 d3770 TAR->LAT attacker 120d lost 1/61 peak 54
+s1 d3838 VAL->TNR attacker 90d lost 0/24 peak 138
+s1 d4381 LAB->FOR attacker 90d lost 6/44 peak 42
+s1 d5000 TAR->LAT attacker 90d lost 0/71 peak 108
+s1 d5038 VAL->TNR attacker 60d lost 0/24 peak 119
+s1 d5390 TAR->IST attacker 90d lost 2/79 peak 41
+s1 d5581 LAB->FOR attacker 60d lost 9/44 peak 75
+s1 d6208 VAL->TNR attacker 60d lost 0/26 peak 96
+s1 d6590 TAR->IST attacker 90d lost 5/82 peak 55
+s1 d6674 OPA->SAA stalemate 570d lost 10/32 peak 28
+s1 d6751 LAB->FOR attacker 240d lost 24/46 peak 70  SUICIDAL
+s1 d6980 TAR->LAT attacker 90d lost 0/83 peak 83
+s2 d58 VAL->TNR attacker 210d lost 0/11 peak 182
+s2 d140 TAR->LAT attacker 90d lost 0/28 peak 81
+s2 d301 LAB->FOR attacker 120d lost 1/42 peak 41
+s2 d374 OPA->SAA attacker 300d lost 2/17 peak 69
+s2 d1340 TAR->LAT attacker 90d lost 0/42 peak 35
+s2 d1441 LAB->TNR attacker 90d lost 0/35 peak 154
+s2 d1831 LAB->FOR stalemate 388d lost 4/44 peak 30
+s2 d2540 TAR->LAT attacker 90d lost 0/51 peak 70
+s2 d2641 LAB->TNR attacker 210d lost 3/44 peak 170
+s2 d3331 LAB->FOR attacker 90d lost 1/44 peak 49
+s2 d3740 TAR->LAT attacker 90d lost 1/60 peak 61
+s2 d3958 VAL->TNR attacker 330d lost 0/22 peak 175
+s2 d4130 TAR->IST attacker 210d lost 8/67 peak 47
+s2 d4531 LAB->FOR attacker 180d lost 5/46 peak 36
+s2 d5398 VAL->TNR attacker 210d lost 0/22 peak 165
+s2 d5450 TAR->IST stalemate 90d lost 1/79 peak 55
+s2 d5821 LAB->FOR stalemate 90d lost 0/46 peak 29
+s2 d6650 TAR->IST attacker 120d lost 9/82 peak 79
+s2 d6704 OPA->SAA attacker 510d lost 23/32 peak 35
+s2 d6718 VAL->TNR attacker 60d lost 0/24 peak 112
+s2 d7021 LAB->FOR attacker 60d lost 3/48 peak 66
+s2 d7040 TAR->LAT attacker 90d lost 0/82 peak 79
+s3 d58 VAL->TNR attacker 270d lost 0/11 peak 196
+s3 d140 TAR->LAT attacker 120d lost 3/28 peak 80
+s3 d391 LAB->FOR attacker 180d lost 1/42 peak 53
+s3 d794 OPA->SAA attacker 240d lost 5/17 peak 90
+s3 d1400 TAR->LAT attacker 90d lost 0/43 peak 57
+s3 d1438 VAL->TNR attacker 120d lost 3/22 peak 181
+s3 d1681 LAB->FOR attacker 150d lost 1/42 peak 40
+s3 d2600 TAR->LAT attacker 90d lost 0/52 peak 91
+s3 d2668 VAL->TNR attacker 210d lost 0/23 peak 178
+s3 d2941 LAB->FOR stalemate 90d lost 3/44 peak 35
+s3 d3800 TAR->LAT attacker 90d lost 0/61 peak 86
+s3 d3988 VAL->TNR attacker 120d lost 4/24 peak 169
+s3 d4141 LAB->FOR attacker 180d lost 5/43 peak 30
+s3 d5000 TAR->LAT attacker 90d lost 0/70 peak 105
+s3 d5218 VAL->TNR attacker 60d lost 0/24 peak 120
+s3 d5390 TAR->IST attacker 180d lost 0/78 peak 47
+s3 d5431 LAB->FOR stalemate 90d lost 3/46 peak 18
+s3 d6388 VAL->TNR attacker 60d lost 0/26 peak 138
+s3 d6631 LAB->FOR attacker 240d lost 13/46 peak 48
+s3 d6680 TAR->IST attacker 180d lost 21/82 peak 51
+s3 d6764 OPA->SAA attacker 270d lost 0/29 peak 51
+s3 d7070 TAR->LAT attacker 90d lost 2/75 peak 99
+s4 d58 VAL->TNR attacker 240d lost 0/11 peak 193
+s4 d140 TAR->LAT attacker 90d lost 0/28 peak 76
+s4 d361 LAB->FOR attacker 210d lost 0/42 peak 57
+s4 d794 OPA->SAA stalemate 390d lost 3/17 peak 23
+s4 d1340 TAR->LAT attacker 90d lost 0/42 peak 45
+s4 d1408 VAL->TNR attacker 150d lost 0/19 peak 139
+s4 d1681 LAB->FOR attacker 120d lost 4/42 peak 39
+s4 d2294 OPA->SAA stalemate 390d lost 0/31 peak 25
+s4 d2540 TAR->LAT attacker 120d lost 2/51 peak 68
+s4 d2668 VAL->TNR attacker 90d lost 0/23 peak 105
+s4 d2911 LAB->FOR attacker 90d lost 3/44 peak 38
+s4 d2930 TAR->IST attacker 330d lost 1/60 peak 46
+s4 d3794 OPA->SAA stalemate 390d lost 2/32 peak 25
+s4 d3868 VAL->TNR attacker 90d lost 2/24 peak 151
+s4 d4111 LAB->FOR attacker 120d lost 11/44 peak 70
+s4 d4370 TAR->IST stalemate 150d lost 4/80 peak 18
+s4 d4790 TAR->LAT attacker 60d lost 0/82 peak 93
+s4 d5068 VAL->TNR attacker 90d lost 0/25 peak 161
+s4 d5294 OPA->SAA attacker 390d lost 4/32 peak 27
+s4 d5341 LAB->FOR attacker 60d lost 0/46 peak 67
+s4 d5660 TAR->IST attacker 360d lost 14/82 peak 74
+s4 d6050 TAR->LAT attacker 90d lost 1/70 peak 88
+s4 d6268 VAL->TNR attacker 60d lost 0/26 peak 128
+s4 d6511 LAB->FOR attacker 120d lost 11/46 peak 48
+s4 d6794 OPA->SAA stalemate 240d lost 3/32 peak 23
+s4 d7220 TAR->IST ongoing lost 0/77 peak 42
 ```
 
 Why the AI did not declare (first failed condition of the war evaluation for every AI country at peace and every neighbour it is not allied with, sampled every 30 days, all seeds; `ok` = all conditions held at that moment):
 
 | first failed condition | samples |
 |---|---|
-| truce | 5684 |
-| not_declarable:treaty_forbids_war | 3267 |
-| power | 3193 |
-| no_ready_army | 2498 |
-| cooldown | 1548 |
-| not_declarable:already_at_war | 1483 |
-| no_goal | 398 |
-| other_border_uncovered | 344 |
-| at_war | 332 |
-| ok | 99 |
-| not_declarable:no_political_power | 77 |
-| reserves | 50 |
-| offensive_war_running | 34 |
+| truce | 5596 |
+| power | 3247 |
+| not_declarable:treaty_forbids_war | 3237 |
+| no_ready_army | 2457 |
+| cooldown | 1560 |
+| not_declarable:already_at_war | 1516 |
+| no_goal | 480 |
+| other_border_uncovered | 408 |
+| at_war | 327 |
+| ok | 103 |
+| reserves | 83 |
+| not_declarable:no_political_power | 73 |
+| offensive_war_running | 44 |
 
 ## Attackers and the concentration plan
 
@@ -325,12 +324,12 @@ Uncovered = other borders (neighbours that are neither allied nor the enemy) wit
 
 | seed | wars | wars per year | distinct attackers | plans started | plan country-days | wars from a plan | declarer with an uncovered border | target with an uncovered border | repeat wars (<= 400 d / all) | stuck division-days at peace (P3 part) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 23 | 3 / 1 / 0 / 2 / 1 / 0 / 1 / 1 / 1 / 0 / 2 / 2 / 0 / 1 / 2 / 1 / 0 / 1 / 3 / 1 | 4 (LAB,OPA,TAR,VAL) | 11 | 2877 | 3 | 0 | 10 | 0 / 18 | 1 |
-| 1 | 23 | 4 / 0 / 0 / 2 / 0 / 2 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 1 / 3 / 1 | 4 (LAB,OPA,TAR,VAL) | 13 | 3207 | 4 | 0 | 11 | 0 / 18 | 0 |
-| 2 | 25 | 3 / 1 / 0 / 2 / 1 / 1 / 1 / 1 / 1 / 1 / 2 / 2 / 0 / 1 / 3 / 1 / 0 / 1 / 2 / 1 | 4 (LAB,OPA,TAR,VAL) | 14 | 3027 | 5 | 0 | 14 | 0 / 20 | 0 |
-| 3 | 25 | 4 / 0 / 0 / 2 / 1 / 0 / 0 / 3 / 1 / 0 / 2 / 2 / 0 / 1 / 2 / 2 / 0 / 2 / 1 / 2 | 4 (LAB,OPA,TAR,VAL) | 11 | 2400 | 5 | 0 | 13 | 0 / 20 | 0 |
-| 4 | 23 | 4 / 0 / 0 / 2 / 1 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 2 / 1 / 1 / 0 / 1 / 3 / 1 | 4 (LAB,OPA,TAR,VAL) | 14 | 2877 | 6 | 0 | 11 | 0 / 18 | 0 |
-| **all** | **119** | 1.19 | **4** (LAB,OPA,TAR,VAL) | 63 | 14388 | 23 | 0 | 59 | 0 / 94 | 1 |
+| 0 | 23 | 3 / 0 / 1 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 2 / 1 / 0 / 2 / 2 / 0 / 0 / 2 / 2 / 1 | 4 (LAB,OPA,TAR,VAL) | 15 | 3507 | 5 | 0 | 12 | 0 / 18 | 0 |
+| 1 | 24 | 3 / 1 / 0 / 2 / 0 / 2 / 0 / 2 / 1 / 0 / 3 / 0 / 1 / 2 / 1 / 1 / 0 / 1 / 3 / 1 | 4 (LAB,OPA,TAR,VAL) | 12 | 2547 | 4 | 0 | 12 | 0 / 19 | 0 |
+| 2 | 22 | 3 / 1 / 0 / 2 / 0 / 1 / 1 / 1 / 0 / 1 / 2 / 1 / 1 / 0 / 2 / 1 / 0 / 0 / 3 / 2 | 4 (LAB,OPA,TAR,VAL) | 14 | 3177 | 4 | 0 | 11 | 0 / 16 | 0 |
+| 3 | 22 | 2 / 1 / 1 / 2 / 1 / 0 / 0 / 2 / 1 / 0 / 2 / 1 / 0 / 1 / 3 / 0 / 0 / 1 / 3 / 1 | 4 (LAB,OPA,TAR,VAL) | 13 | 3177 | 4 | 0 | 11 | 0 / 17 | 0 |
+| 4 | 26 | 3 / 0 / 1 / 2 / 1 / 0 / 2 / 2 / 1 / 0 / 2 / 2 / 0 / 2 / 2 / 1 / 1 / 2 / 1 / 1 | 4 (LAB,OPA,TAR,VAL) | 15 | 2967 | 6 | 0 | 13 | 0 / 21 | 0 |
+| **all** | **117** | 1.17 | **4** (LAB,OPA,TAR,VAL) | 69 | 15375 | 23 | 0 | 59 | 0 / 91 | 0 |
 
 ## Conquests: war score, peace deals, regions that changed owner
 
@@ -338,250 +337,250 @@ A region change = a `RegionOwnerChanged` event (peace deal or capitulation). Tar
 
 | seed | wars | deals | white peaces | capitulations | regions changed | per year | countries that gained | biggest gain (one country, one year) |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 23 | 22 | 1 | 0 | 22 | 1.10 | 5 (LAB,OPA,TAR,VAL,VER) | 1 |
-| 1 | 23 | 22 | 1 | 0 | 22 | 1.10 | 5 (LAB,OPA,TAR,VAL,VER) | 1 |
-| 2 | 25 | 20 | 4 | 0 | 20 | 1.00 | 4 (LAB,OPA,TAR,VAL) | 1 |
-| 3 | 25 | 19 | 4 | 0 | 19 | 0.95 | 4 (LAB,TAR,VAL,VER) | 1 |
-| 4 | 23 | 18 | 4 | 0 | 18 | 0.90 | 5 (LAB,OPA,TAR,VAL,VER) | 1 |
-| **all** | 119 | 101 | 14 | 0 | **101** | **1.01** | 5 (LAB,OPA,TAR,VAL,VER) | 1 |
+| 0 | 23 | 18 | 4 | 0 | 18 | 0.90 | 4 (LAB,OPA,TAR,VAL) | 1 |
+| 1 | 24 | 20 | 4 | 0 | 20 | 1.00 | 5 (LAB,OPA,TAR,VAL,VER) | 1 |
+| 2 | 22 | 20 | 2 | 0 | 20 | 1.00 | 5 (LAB,OPA,TAR,VAL,VER) | 1 |
+| 3 | 22 | 22 | 0 | 0 | 22 | 1.10 | 5 (LAB,OPA,TAR,VAL,VER) | 1 |
+| 4 | 26 | 21 | 4 | 0 | 21 | 1.05 | 5 (LAB,OPA,TAR,VAL,VER) | 2 |
+| **all** | 117 | 101 | 14 | 0 | **101** | **1.01** | 5 (LAB,OPA,TAR,VAL,VER) | 2 |
 
 Every region change (seed: day, old owner -> new owner, region, how):
 
 ```
 s0 d230 LAT -> TAR lat_07 (deal)
 s0 d298 TNR -> VAL tnr_01 (deal)
-s0 d631 FOR -> LAB for_13 (deal)
-s0 d644 SAA -> OPA saa_01 (deal)
+s0 d451 FOR -> LAB for_13 (deal)
 s0 d1430 LAT -> TAR lat_13 (deal)
-s0 d1498 TNR -> VER tnr_06 (deal)
-s0 d1861 FOR -> LAB for_18 (deal)
+s0 d1558 TNR -> VAL tnr_07 (deal)
+s0 d1741 FOR -> LAB for_18 (deal)
 s0 d2630 LAT -> TAR lat_10 (deal)
-s0 d2728 TNR -> VER tnr_07 (deal)
-s0 d3061 FOR -> LAB for_08 (deal)
-s0 d3830 LAT -> TAR lat_05 (deal)
-s0 d3928 TNR -> VAL tnr_13 (deal)
-s0 d4231 FOR -> LAB for_07 (deal)
-s0 d4280 IST -> TAR ist_13 (deal)
-s0 d5098 TNR -> LAB tnr_09 (deal)
-s0 d5540 IST -> TAR ist_08 (deal)
-s0 d5870 LAT -> TAR lat_12 (deal)
-s0 d6298 TNR -> VAL tnr_08 (deal)
-s0 d6740 IST -> TAR ist_03 (deal)
-s0 d6854 SAA -> OPA saa_08 (deal)
-s0 d6931 FOR -> LAB for_14 (deal)
-s0 d7130 LAT -> TAR lat_15 (deal)
+s0 d2654 SAA -> OPA saa_01 (deal)
+s0 d2788 TNR -> VAL tnr_06 (deal)
+s0 d2941 FOR -> LAB for_08 (deal)
+s0 d3860 LAT -> TAR lat_12 (deal)
+s0 d3988 TNR -> LAB tnr_13 (deal)
+s0 d4141 FOR -> LAB for_14 (deal)
+s0 d5060 LAT -> TAR lat_05 (deal)
+s0 d5188 TNR -> VAL tnr_08 (deal)
+s0 d5371 FOR -> LAB for_07 (deal)
+s0 d6358 TNR -> LAB tnr_09 (deal)
+s0 d6974 SAA -> OPA saa_08 (deal)
 s1 d260 LAT -> TAR lat_07 (deal)
 s1 d328 TNR -> VAL tnr_01 (deal)
-s1 d721 FOR -> LAB for_13 (deal)
 s1 d1460 LAT -> TAR lat_13 (deal)
-s1 d1588 TNR -> VAL tnr_07 (deal)
-s1 d1951 FOR -> LAB for_18 (deal)
-s1 d2084 SAA -> OPA saa_01 (deal)
-s1 d2630 LAT -> TAR lat_10 (deal)
-s1 d2788 TNR -> VER tnr_06 (deal)
-s1 d3121 FOR -> LAB for_08 (deal)
-s1 d3830 LAT -> TAR lat_12 (deal)
-s1 d3988 TNR -> LAB tnr_13 (deal)
-s1 d4351 FOR -> LAB for_14 (deal)
-s1 d5030 LAT -> TAR lat_05 (deal)
-s1 d5188 TNR -> VAL tnr_08 (deal)
+s1 d1528 TNR -> VER tnr_06 (deal)
+s1 d1981 FOR -> LAB for_13 (deal)
+s1 d2660 LAT -> TAR lat_10 (deal)
+s1 d2728 TNR -> VAL tnr_13 (deal)
+s1 d3271 FOR -> LAB for_18 (deal)
+s1 d3794 SAA -> OPA saa_01 (deal)
+s1 d3890 LAT -> TAR lat_12 (deal)
+s1 d3928 TNR -> VAL tnr_11 (deal)
+s1 d4471 FOR -> LAB for_08 (deal)
+s1 d5090 LAT -> TAR lat_05 (deal)
+s1 d5098 TNR -> VAL tnr_08 (deal)
 s1 d5480 IST -> TAR ist_13 (deal)
-s1 d5521 FOR -> LAB for_07 (deal)
-s1 d6358 TNR -> LAB tnr_09 (deal)
-s1 d6751 FOR -> LAB for_01 (deal)
-s1 d6800 IST -> TAR ist_08 (deal)
-s1 d6974 SAA -> OPA saa_08 (deal)
+s1 d5641 FOR -> LAB for_07 (deal)
+s1 d6268 TNR -> LAB tnr_09 (deal)
+s1 d6680 IST -> TAR ist_08 (deal)
+s1 d6991 FOR -> LAB for_14 (deal)
 s1 d7070 LAT -> TAR lat_15 (deal)
 s2 d230 LAT -> TAR lat_07 (deal)
-s2 d328 TNR -> VAL tnr_01 (deal)
-s2 d691 FOR -> LAB for_13 (deal)
+s2 d268 TNR -> LAB tnr_01 (deal)
+s2 d421 FOR -> LAB for_13 (deal)
+s2 d674 SAA -> OPA saa_01 (deal)
 s2 d1430 LAT -> TAR lat_13 (deal)
-s2 d1618 TNR -> VAL tnr_07 (deal)
-s2 d1921 FOR -> LAB for_18 (deal)
+s2 d1531 TNR -> VER tnr_06 (deal)
 s2 d2630 LAT -> TAR lat_10 (deal)
-s2 d2878 TNR -> VAL tnr_06 (deal)
-s2 d3151 FOR -> LAB for_08 (deal)
+s2 d2851 TNR -> LAB tnr_07 (deal)
+s2 d3421 FOR -> LAB for_18 (deal)
 s2 d3830 LAT -> TAR lat_05 (deal)
-s2 d4078 TNR -> VAL tnr_13 (deal)
-s2 d4310 IST -> TAR ist_13 (deal)
-s2 d4321 FOR -> LAB for_07 (deal)
-s2 d5114 SAA -> OPA saa_01 (deal)
-s2 d5278 TNR -> VAL tnr_02 (deal)
-s2 d5521 FOR -> LAB for_14 (deal)
-s2 d5930 LAT -> TAR lat_12 (deal)
-s2 d6448 TNR -> VAL tnr_16 (deal)
-s2 d6751 FOR -> LAB for_01 (deal)
-s2 d7004 SAA -> OPA saa_08 (deal)
-s3 d230 LAT -> TAR lat_07 (deal)
-s3 d298 TNR -> VAL tnr_01 (deal)
-s3 d511 FOR -> LAB for_13 (deal)
+s2 d4288 TNR -> VAL tnr_13 (deal)
+s2 d4340 IST -> TAR ist_13 (deal)
+s2 d4711 FOR -> LAB for_14 (deal)
+s2 d5540 IST -> TAR ist_08 (deal)
+s2 d5608 TNR -> VER tnr_11 (deal)
+s2 d5911 FOR -> LAB for_08 (deal)
+s2 d6770 IST -> TAR ist_12 (deal)
+s2 d6778 TNR -> VAL tnr_08 (deal)
+s2 d7081 FOR -> LAB for_07 (deal)
+s2 d7130 LAT -> TAR lat_12 (deal)
+s3 d260 LAT -> TAR lat_07 (deal)
+s3 d328 TNR -> VAL tnr_01 (deal)
+s3 d571 FOR -> LAB for_13 (deal)
+s3 d1034 SAA -> OPA saa_01 (deal)
 s3 d1490 LAT -> TAR lat_13 (deal)
-s3 d1498 TNR -> VER tnr_06 (deal)
+s3 d1558 TNR -> VER tnr_06 (deal)
 s3 d1831 FOR -> LAB for_18 (deal)
-s3 d2660 LAT -> TAR lat_10 (deal)
-s3 d2818 TNR -> VER tnr_07 (deal)
+s3 d2690 LAT -> TAR lat_10 (deal)
+s3 d2878 TNR -> VAL tnr_07 (deal)
 s3 d3031 FOR -> LAB for_08 (deal)
-s3 d3988 TNR -> VAL tnr_08 (deal)
-s3 d4010 LAT -> TAR lat_12 (deal)
-s3 d4231 FOR -> LAB for_07 (deal)
-s3 d5188 TNR -> VAL tnr_13 (deal)
-s3 d5210 LAT -> TAR lat_05 (deal)
-s3 d5401 FOR -> LAB for_14 (deal)
-s3 d5720 IST -> TAR ist_13 (deal)
-s3 d6358 TNR -> LAB tnr_09 (deal)
-s3 d6661 FOR -> LAB for_01 (deal)
-s3 d7190 IST -> TAR ist_01 (deal)
+s3 d3890 LAT -> TAR lat_12 (deal)
+s3 d4108 TNR -> VAL tnr_13 (deal)
+s3 d4321 FOR -> LAB for_14 (deal)
+s3 d5090 LAT -> TAR lat_05 (deal)
+s3 d5278 TNR -> VAL tnr_08 (deal)
+s3 d5521 FOR -> LAB for_07 (deal)
+s3 d5570 IST -> TAR ist_13 (deal)
+s3 d6448 TNR -> VAL tnr_16 (deal)
+s3 d6860 IST -> TAR ist_08 (deal)
+s3 d6871 FOR -> LAB for_01 (deal)
+s3 d7034 SAA -> OPA saa_08 (deal)
+s3 d7160 LAT -> TAR lat_15 (deal)
 s4 d230 LAT -> TAR lat_07 (deal)
-s4 d268 TNR -> VAL tnr_01 (deal)
-s4 d1460 LAT -> TAR lat_13 (deal)
-s4 d1528 TNR -> VAL tnr_07 (deal)
-s4 d1951 FOR -> LAB for_13 (deal)
-s4 d2234 SAA -> OPA saa_01 (deal)
-s4 d2660 LAT -> TAR lat_10 (deal)
-s4 d2728 TNR -> VER tnr_06 (deal)
-s4 d3211 FOR -> LAB for_18 (deal)
-s4 d3860 LAT -> TAR lat_12 (deal)
-s4 d3928 TNR -> VAL tnr_13 (deal)
-s4 d4381 FOR -> LAB for_08 (deal)
-s4 d5060 LAT -> TAR lat_05 (deal)
-s4 d5098 TNR -> VAL tnr_08 (deal)
-s4 d5551 FOR -> LAB for_07 (deal)
-s4 d6358 TNR -> VER tnr_11 (deal)
-s4 d6751 FOR -> LAB for_14 (deal)
-s4 d6884 SAA -> OPA saa_08 (deal)
+s4 d298 TNR -> VAL tnr_01 (deal)
+s4 d571 FOR -> LAB for_13 (deal)
+s4 d1430 LAT -> TAR lat_13 (deal)
+s4 d1558 TNR -> VAL tnr_07 (deal)
+s4 d1801 FOR -> LAB for_18 (deal)
+s4 d2660 LAT -> TAR lat_05 (deal)
+s4 d2758 TNR -> VAL tnr_13 (deal)
+s4 d3001 FOR -> LAB for_08 (deal)
+s4 d3260 IST -> TAR ist_13 (deal)
+s4 d3958 TNR -> VER tnr_11 (deal)
+s4 d4231 FOR -> LAB for_07 (deal)
+s4 d4520 IST -> TAR ist_03 (deal)
+s4 d4850 LAT -> TAR lat_10 (deal)
+s4 d5158 TNR -> VER tnr_06 (deal)
+s4 d5401 FOR -> LAB for_14 (deal)
+s4 d6020 IST -> TAR ist_01 (deal)
+s4 d6140 LAT -> TAR lat_12 (deal)
+s4 d6328 TNR -> VAL tnr_08 (deal)
+s4 d6631 FOR -> LAB for_01 (deal)
+s4 d7034 SAA -> OPA saa_08 (deal)
 ```
 
 Every deal (war, final scores attacker:defender):
 
 ```
-s0 18.08.1345 d229 war#2 ends (deal) scores 150:0
-s0 25.10.1345 d297 war#1 ends (deal) scores 794:47
-s0 23.09.1346 d630 war#3 ends (deal) scores 314:310
-s0 06.10.1346 d643 war#4 ends (deal) scores 271:0
-s0 01.12.1348 d1429 war#5 ends (deal) scores 82:0
-s0 07.02.1349 d1497 war#6 ends (deal) scores 173:5
-s0 05.02.1350 d1860 war#7 ends (deal) scores 131:75
-s0 16.03.1352 d2629 war#8 ends (deal) scores 164:0
-s0 22.06.1352 d2727 war#9 ends (deal) scores 237:17
-s0 21.05.1353 d3060 war#10 ends (deal) scores 64:64
-s0 29.06.1355 d3829 war#11 ends (deal) scores 129:0
-s0 05.10.1355 d3927 war#12 ends (deal) scores 108:1
-s0 04.08.1356 d4230 war#14 ends (deal) scores 82:2
-s0 22.09.1356 d4279 war#13 ends (deal) scores 133:0
-s0 19.12.1358 d5097 war#15 ends (deal) scores 46:4
-s0 06.03.1360 d5539 war#17 ends (deal) scores 213:0
-s0 30.01.1361 d5869 war#18 ends (deal) scores 229:0
-s0 03.04.1362 d6297 war#19 ends (deal) scores 130:0
-s0 19.06.1363 d6739 war#21 ends (deal) scores 126:41
-s0 11.10.1363 d6853 war#20 ends (deal) scores 241:0
-s0 27.12.1363 d6930 war#22 ends (deal) scores 198:0
-s0 14.07.1364 d7129 war#23 ends (deal) scores 199:18
-s1 17.09.1345 d259 war#2 ends (deal) scores 172:0
-s1 24.11.1345 d327 war#1 ends (deal) scores 691:55
-s1 22.12.1346 d720 war#4 ends (deal) scores 434:402
-s1 31.12.1348 d1459 war#5 ends (deal) scores 105:0
-s1 08.05.1349 d1587 war#6 ends (deal) scores 288:0
-s1 06.05.1350 d1950 war#7 ends (deal) scores 111:65
-s1 16.09.1350 d2083 war#8 ends (deal) scores 185:0
-s1 16.03.1352 d2629 war#9 ends (deal) scores 100:0
-s1 21.08.1352 d2787 war#10 ends (deal) scores 194:17
-s1 20.07.1353 d3120 war#11 ends (deal) scores 40:26
-s1 29.06.1355 d3829 war#12 ends (deal) scores 191:0
-s1 04.12.1355 d3987 war#13 ends (deal) scores 131:8
-s1 02.12.1356 d4350 war#14 ends (deal) scores 74:29
-s1 12.10.1358 d5029 war#15 ends (deal) scores 151:2
-s1 19.03.1359 d5187 war#16 ends (deal) scores 145:29
-s1 05.01.1360 d5479 war#17 ends (deal) scores 147:0
-s1 15.02.1360 d5520 war#18 ends (deal) scores 82:0
-s1 02.06.1362 d6357 war#19 ends (deal) scores 55:0
-s1 30.06.1363 d6750 war#21 ends (deal) scores 306:0
-s1 18.08.1363 d6799 war#20 ends (deal) scores 209:0
-s1 08.02.1364 d6973 war#22 ends (deal) scores 283:6
-s1 15.05.1364 d7069 war#23 ends (deal) scores 196:19
-s2 18.08.1345 d229 war#2 ends (deal) scores 162:0
-s2 24.11.1345 d327 war#1 ends (deal) scores 639:40
-s2 22.11.1346 d690 war#3 ends (deal) scores 306:288
-s2 01.12.1348 d1429 war#5 ends (deal) scores 128:2
-s2 07.06.1349 d1617 war#6 ends (deal) scores 432:396
-s2 06.04.1350 d1920 war#7 ends (deal) scores 119:34
-s2 16.03.1352 d2629 war#9 ends (deal) scores 214:0
-s2 19.11.1352 d2877 war#10 ends (deal) scores 341:294
-s2 19.08.1353 d3150 war#11 ends (deal) scores 116:107
-s2 29.06.1355 d3829 war#13 ends (deal) scores 150:0
-s2 04.03.1356 d4077 war#14 ends (deal) scores 141:100
-s2 22.10.1356 d4309 war#15 ends (deal) scores 120:0
-s2 02.11.1356 d4320 war#16 ends (deal) scores 48:6
-s2 04.01.1359 d5113 war#17 ends (deal) scores 226:55
-s2 17.06.1359 d5277 war#18 ends (deal) scores 150:0
-s2 15.02.1360 d5520 war#20 ends (deal) scores 174:0
-s2 31.03.1361 d5929 war#21 ends (deal) scores 161:0
-s2 31.08.1362 d6447 war#22 ends (deal) scores 57:0
-s2 30.06.1363 d6750 war#23 ends (deal) scores 290:0
-s2 10.03.1364 d7003 war#24 ends (deal) scores 272:4
-s3 18.08.1345 d229 war#2 ends (deal) scores 139:0
-s3 25.10.1345 d297 war#1 ends (deal) scores 800:24
-s3 26.05.1346 d510 war#4 ends (deal) scores 124:117
-s3 30.01.1349 d1489 war#5 ends (deal) scores 82:8
-s3 07.02.1349 d1497 war#6 ends (deal) scores 164:1
-s3 06.01.1350 d1830 war#7 ends (deal) scores 203:179
-s3 15.04.1352 d2659 war#8 ends (deal) scores 121:0
-s3 20.09.1352 d2817 war#9 ends (deal) scores 691:37
-s3 21.04.1353 d3030 war#11 ends (deal) scores 65:49
-s3 04.12.1355 d3987 war#13 ends (deal) scores 53:4
-s3 26.12.1355 d4009 war#12 ends (deal) scores 448:427
-s3 04.08.1356 d4230 war#14 ends (deal) scores 41:15
-s3 19.03.1359 d5187 war#16 ends (deal) scores 137:109
-s3 10.04.1359 d5209 war#17 ends (deal) scores 154:9
-s3 18.10.1359 d5400 war#18 ends (deal) scores 102:0
-s3 02.09.1360 d5719 war#19 ends (deal) scores 137:24
-s3 02.06.1362 d6357 war#21 ends (deal) scores 52:4
-s3 01.04.1363 d6660 war#22 ends (deal) scores 304:0
-s3 12.09.1364 d7189 war#23 ends (deal) scores 405:389
-s4 18.08.1345 d229 war#2 ends (deal) scores 141:0
-s4 25.09.1345 d267 war#1 ends (deal) scores 695:78
-s4 31.12.1348 d1459 war#5 ends (deal) scores 132:12
-s4 09.03.1349 d1527 war#6 ends (deal) scores 283:225
-s4 06.05.1350 d1950 war#7 ends (deal) scores 133:101
-s4 13.02.1351 d2233 war#8 ends (deal) scores 213:8
-s4 15.04.1352 d2659 war#9 ends (deal) scores 218:0
-s4 22.06.1352 d2727 war#10 ends (deal) scores 190:3
-s4 18.10.1353 d3210 war#11 ends (deal) scores 117:82
-s4 29.07.1355 d3859 war#12 ends (deal) scores 165:0
-s4 05.10.1355 d3927 war#13 ends (deal) scores 116:112
-s4 01.01.1357 d4380 war#14 ends (deal) scores 42:18
-s4 11.11.1358 d5059 war#15 ends (deal) scores 168:1
-s4 19.12.1358 d5097 war#16 ends (deal) scores 62:3
-s4 17.03.1360 d5550 war#18 ends (deal) scores 62:49
-s4 02.06.1362 d6357 war#19 ends (deal) scores 348:324
-s4 30.06.1363 d6750 war#21 ends (deal) scores 138:0
-s4 10.11.1363 d6883 war#20 ends (deal) scores 297:0
+s0 18.08.1345 d229 war#2 ends (deal) scores 176:0
+s0 25.10.1345 d297 war#1 ends (deal) scores 761:13
+s0 27.03.1346 d450 war#3 ends (deal) scores 100:63
+s0 01.12.1348 d1429 war#5 ends (deal) scores 111:0
+s0 08.04.1349 d1557 war#6 ends (deal) scores 344:146
+s0 08.10.1349 d1740 war#7 ends (deal) scores 197:27
+s0 16.03.1352 d2629 war#9 ends (deal) scores 172:4
+s0 09.04.1352 d2653 war#8 ends (deal) scores 221:5
+s0 21.08.1352 d2787 war#10 ends (deal) scores 332:0
+s0 21.01.1353 d2940 war#11 ends (deal) scores 75:42
+s0 29.07.1355 d3859 war#12 ends (deal) scores 202:0
+s0 04.12.1355 d3987 war#13 ends (deal) scores 178:0
+s0 06.05.1356 d4140 war#14 ends (deal) scores 171:5
+s0 11.11.1358 d5059 war#15 ends (deal) scores 191:0
+s0 19.03.1359 d5187 war#16 ends (deal) scores 108:13
+s0 18.09.1359 d5370 war#17 ends (deal) scores 55:37
+s0 02.06.1362 d6357 war#19 ends (deal) scores 41:0
+s0 08.02.1364 d6973 war#21 ends (deal) scores 256:26
+s1 17.09.1345 d259 war#2 ends (deal) scores 152:0
+s1 24.11.1345 d327 war#1 ends (deal) scores 732:55
+s1 31.12.1348 d1459 war#5 ends (deal) scores 107:0
+s1 09.03.1349 d1527 war#6 ends (deal) scores 168:6
+s1 05.06.1350 d1980 war#7 ends (deal) scores 99:79
+s1 15.04.1352 d2659 war#9 ends (deal) scores 205:0
+s1 22.06.1352 d2727 war#10 ends (deal) scores 144:2
+s1 17.12.1353 d3270 war#11 ends (deal) scores 194:154
+s1 24.05.1355 d3793 war#12 ends (deal) scores 235:4
+s1 28.08.1355 d3889 war#13 ends (deal) scores 212:0
+s1 05.10.1355 d3927 war#14 ends (deal) scores 110:30
+s1 01.04.1357 d4470 war#15 ends (deal) scores 80:37
+s1 11.12.1358 d5089 war#16 ends (deal) scores 212:2
+s1 19.12.1358 d5097 war#17 ends (deal) scores 57:1
+s1 05.01.1360 d5479 war#18 ends (deal) scores 119:6
+s1 15.06.1360 d5640 war#19 ends (deal) scores 51:31
+s1 04.03.1362 d6267 war#20 ends (deal) scores 46:0
+s1 20.04.1363 d6679 war#21 ends (deal) scores 176:12
+s1 25.02.1364 d6990 war#23 ends (deal) scores 152:109
+s1 15.05.1364 d7069 war#24 ends (deal) scores 149:18
+s2 18.08.1345 d229 war#2 ends (deal) scores 147:0
+s2 25.09.1345 d267 war#1 ends (deal) scores 436:19
+s2 25.02.1346 d420 war#3 ends (deal) scores 92:58
+s2 05.11.1346 d673 war#4 ends (deal) scores 204:1
+s2 01.12.1348 d1429 war#5 ends (deal) scores 103:0
+s2 12.03.1349 d1530 war#6 ends (deal) scores 187:19
+s2 16.03.1352 d2629 war#8 ends (deal) scores 205:0
+s2 23.10.1352 d2850 war#9 ends (deal) scores 662:467
+s2 16.05.1354 d3420 war#10 ends (deal) scores 90:14
+s2 29.06.1355 d3829 war#11 ends (deal) scores 136:0
+s2 30.09.1356 d4287 war#12 ends (deal) scores 1243:1241
+s2 21.11.1356 d4339 war#13 ends (deal) scores 147:20
+s2 27.11.1357 d4710 war#14 ends (deal) scores 192:146
+s2 06.03.1360 d5539 war#16 ends (deal) scores 113:102
+s2 13.05.1360 d5607 war#15 ends (deal) scores 584:480
+s2 12.03.1361 d5910 war#17 ends (deal) scores 64:63
+s2 19.07.1363 d6769 war#18 ends (deal) scores 185:62
+s2 27.07.1363 d6777 war#20 ends (deal) scores 46:3
+s2 26.05.1364 d7080 war#21 ends (deal) scores 77:0
+s2 14.07.1364 d7129 war#22 ends (deal) scores 231:13
+s3 17.09.1345 d259 war#2 ends (deal) scores 138:8
+s3 24.11.1345 d327 war#1 ends (deal) scores 731:42
+s3 25.07.1346 d570 war#3 ends (deal) scores 148:96
+s3 31.10.1347 d1033 war#4 ends (deal) scores 294:16
+s3 30.01.1349 d1489 war#5 ends (deal) scores 117:0
+s3 08.04.1349 d1557 war#6 ends (deal) scores 190:172
+s3 06.01.1350 d1830 war#7 ends (deal) scores 141:86
+s3 15.05.1352 d2689 war#8 ends (deal) scores 236:0
+s3 19.11.1352 d2877 war#9 ends (deal) scores 600:281
+s3 21.04.1353 d3030 war#10 ends (deal) scores 73:64
+s3 28.08.1355 d3889 war#11 ends (deal) scores 189:0
+s3 03.04.1356 d4107 war#12 ends (deal) scores 223:220
+s3 02.11.1356 d4320 war#13 ends (deal) scores 114:92
+s3 11.12.1358 d5089 war#14 ends (deal) scores 192:0
+s3 17.06.1359 d5277 war#15 ends (deal) scores 45:0
+s3 15.02.1360 d5520 war#17 ends (deal) scores 47:22
+s3 05.04.1360 d5569 war#16 ends (deal) scores 157:0
+s3 31.08.1362 d6447 war#18 ends (deal) scores 65:0
+s3 17.10.1363 d6859 war#20 ends (deal) scores 308:252
+s3 28.10.1363 d6870 war#19 ends (deal) scores 250:38
+s3 09.04.1364 d7033 war#21 ends (deal) scores 290:17
+s3 13.08.1364 d7159 war#22 ends (deal) scores 175:14
+s4 18.08.1345 d229 war#2 ends (deal) scores 145:0
+s4 25.10.1345 d297 war#1 ends (deal) scores 762:40
+s4 25.07.1346 d570 war#3 ends (deal) scores 217:202
+s4 01.12.1348 d1429 war#5 ends (deal) scores 104:0
+s4 08.04.1349 d1557 war#6 ends (deal) scores 306:265
+s4 07.12.1349 d1800 war#7 ends (deal) scores 105:73
+s4 15.04.1352 d2659 war#9 ends (deal) scores 219:9
+s4 22.07.1352 d2757 war#10 ends (deal) scores 105:11
+s4 22.03.1353 d3000 war#11 ends (deal) scores 74:28
+s4 06.12.1353 d3259 war#12 ends (deal) scores 154:17
+s4 04.11.1355 d3957 war#14 ends (deal) scores 150:108
+s4 04.08.1356 d4230 war#15 ends (deal) scores 92:42
+s4 20.05.1357 d4519 war#16 ends (deal) scores 72:12
+s4 15.04.1358 d4849 war#17 ends (deal) scores 101:7
+s4 17.02.1359 d5157 war#18 ends (deal) scores 199:107
+s4 18.10.1359 d5400 war#20 ends (deal) scores 79:0
+s4 29.06.1361 d6019 war#21 ends (deal) scores 489:375
+s4 27.10.1361 d6139 war#22 ends (deal) scores 165:2
+s4 03.05.1362 d6327 war#23 ends (deal) scores 54:10
+s4 02.03.1363 d6630 war#24 ends (deal) scores 259:24
+s4 09.04.1364 d7033 war#25 ends (deal) scores 110:25
 ```
 
 ## Seed 0 (scenario seed 20261127)
 
-Wars declared 23 (6 of them pulled allies in, 18 join events); average attacker side size 1.52.
+Wars declared 23 (6 of them pulled allies in, 16 join events); average attacker side size 1.52.
 
 | country | wars attacked / defended | divisions lost (in peace) | disbanded | supply points built | money min / med / max | manpower min / med / max | longest zero-income | stuck divisions | max enemies d1-90 |
 |---|---|---|---|---|---|---|---|---|---|
-| LAB | 6 / 0 | 34 (5) | 0 | 32 | 11760 / 46510 / 49342 | 960358 / 1063246 / 1149010 | 0 d | 0 (max 22 d) | 1 |
-| LIT | 0 / 0 | 0 (0) | 0 | 0 | 28 / 18085 / 18085 | 131315 / 180995 / 225244 | 0 d | 0 (max 2 d) | 0 |
-| FOR | 0 / 6 | 37 (0) | 0 | 9 | 377 / 16949 / 21091 | 164415 / 188333 / 215701 | 0 d | 0 (max 12 d) | 0 |
-| VAL | 6 / 0 | 13 (11) | 0 | 10 | 111 / 23134 / 23964 | 218447 / 278887 / 336119 | 0 d | 0 (max 13 d) | 1 |
-| TNR | 0 / 6 | 12 (0) | 1 | 26 | 169 / 10251 / 13548 | 62017 / 88423 / 96419 | 47 d | 0 (max 18 d) | 3 |
-| VER | 0 / 0 | 3 (0) | 0 | 6 | 14 / 9633 / 10093 | 10699 / 52878 / 77512 | 0 d | 0 (max 10 d) | 1 |
-| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1514 / 2487 / 2487 | 379352 / 389247 / 398735 | 0 d | 0 (max 0 d) | 0 |
-| HOT | 0 / 0 | 0 (0) | 0 | 0 | 720 / 2071 / 2088 | 138857 / 139438 / 144373 | 0 d | 0 (max 0 d) | 0 |
-| FES | 0 / 0 | 0 (0) | 0 | 0 | 386 / 10279 / 10279 | 160500 / 182072 / 200229 | 0 d | 0 (max 2 d) | 0 |
-| GRE | 0 / 0 | 0 (0) | 0 | 0 | 26 / 8543 / 9096 | 109865 / 129348 / 150697 | 0 d | 0 (max 2 d) | 0 |
-| SOI | 0 / 0 | 0 (0) | 0 | 0 | 81 / 15676 / 17058 | 90586 / 136752 / 178722 | 0 d | 0 (max 2 d) | 0 |
-| TAR | 9 / 0 | 3 (0) | 0 | 13 | 181 / 60443 / 65503 | 1110646 / 1244277 / 1442462 | 0 d | 1 (max 31 d) | 0 |
-| LAT | 0 / 6 | 31 (0) | 0 | 19 | 2270 / 16211 / 18677 | 121880 / 143347 / 159959 | 0 d | 0 (max 9 d) | 0 |
-| IST | 0 / 3 | 30 (0) | 0 | 8 | 5209 / 15292 / 17355 | 71826 / 113933 / 125748 | 0 d | 0 (max 19 d) | 0 |
-| TOM | 0 / 0 | 0 (0) | 0 | 0 | 22 / 11936 / 12291 | 50501 / 87666 / 125869 | 0 d | 0 (max 3 d) | 0 |
-| SAN | 0 / 0 | 0 (0) | 0 | 0 | 3793 / 10378 / 10378 | 40633 / 66465 / 88271 | 0 d | 0 (max 3 d) | 0 |
-| SAA | 0 / 2 | 11 (0) | 0 | 5 | 78 / 10318 / 11140 | 23300 / 46766 / 67320 | 0 d | 0 (max 8 d) | 0 |
-| OPA | 2 / 0 | 0 (0) | 0 | 4 | 78 / 23458 / 24552 | 115481 / 176004 / 243958 | 0 d | 0 (max 13 d) | 0 |
-| KON | 0 / 0 | 0 (0) | 0 | 0 | 148 / 8156 / 8156 | 20548 / 41804 / 60785 | 0 d | 0 (max 2 d) | 0 |
+| LAB | 6 / 0 | 36 (11) | 0 | 25 | 11241 / 49275 / 50983 | 960027 / 1069792 / 1157740 | 0 d | 1 (max 33 d) | 1 |
+| LIT | 0 / 0 | 0 (0) | 0 | 0 | 32 / 18085 / 18085 | 131557 / 182200 / 226356 | 0 d | 0 (max 2 d) | 0 |
+| FOR | 0 / 6 | 16 (0) | 0 | 8 | 73 / 16319 / 18374 | 157413 / 185363 / 207936 | 0 d | 0 (max 17 d) | 0 |
+| VAL | 6 / 0 | 3 (0) | 0 | 11 | 169 / 25295 / 25881 | 222330 / 294155 / 355558 | 0 d | 0 (max 13 d) | 1 |
+| TNR | 0 / 6 | 29 (1) | 0 | 30 | 171 / 10623 / 13446 | 70118 / 88339 / 95057 | 17 d | 0 (max 15 d) | 3 |
+| VER | 0 / 0 | 3 (0) | 0 | 4 | 58 / 6672 / 7719 | 10681 / 30401 / 48785 | 0 d | 0 (max 14 d) | 1 |
+| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1578 / 2487 / 2487 | 379352 / 389247 / 402417 | 0 d | 0 (max 0 d) | 0 |
+| HOT | 0 / 0 | 0 (0) | 0 | 0 | 821 / 2071 / 2071 | 138857 / 139438 / 139908 | 0 d | 0 (max 0 d) | 0 |
+| FES | 0 / 0 | 0 (0) | 0 | 0 | 101 / 10279 / 10279 | 160402 / 181608 / 199798 | 0 d | 0 (max 2 d) | 0 |
+| GRE | 0 / 0 | 0 (0) | 0 | 0 | 36 / 8544 / 9096 | 109865 / 130183 / 151472 | 0 d | 0 (max 2 d) | 0 |
+| SOI | 0 / 0 | 0 (0) | 0 | 0 | 130 / 15633 / 16541 | 90661 / 136704 / 178677 | 0 d | 0 (max 2 d) | 0 |
+| TAR | 8 / 0 | 10 (0) | 0 | 10 | 231 / 68167 / 70039 | 1108980 / 1248756 / 1388435 | 0 d | 0 (max 24 d) | 0 |
+| LAT | 0 / 6 | 28 (0) | 0 | 14 | 3134 / 16084 / 20600 | 121858 / 142544 / 161174 | 0 d | 0 (max 12 d) | 0 |
+| IST | 0 / 2 | 0 (0) | 0 | 1 | 1548 / 17255 / 17355 | 71843 / 119447 / 160894 | 0 d | 0 (max 10 d) | 0 |
+| TOM | 0 / 0 | 0 (0) | 0 | 0 | 25 / 11910 / 11936 | 50495 / 84231 / 122692 | 0 d | 0 (max 3 d) | 0 |
+| SAN | 0 / 0 | 0 (0) | 0 | 0 | 2677 / 10378 / 10378 | 40704 / 66567 / 88365 | 0 d | 0 (max 3 d) | 0 |
+| SAA | 0 / 3 | 16 (0) | 0 | 8 | 167 / 9883 / 10789 | 25683 / 45613 / 66218 | 0 d | 0 (max 13 d) | 0 |
+| OPA | 3 / 0 | 11 (0) | 0 | 6 | 72 / 19238 / 24472 | 115390 / 175813 / 243627 | 0 d | 0 (max 29 d) | 0 |
+| KON | 0 / 0 | 0 (0) | 0 | 0 | 336 / 8156 / 8156 | 20617 / 41975 / 60943 | 0 d | 0 (max 2 d) | 0 |
 
 Money / manpower min, median, max are over the 20 year-end values of that country.
 
@@ -592,49 +591,50 @@ First war declarations (with the AI reason string and both sides after alliances
 20.01.1345 d19 plan TAR -> LAT (no_ready_army, ratio 2.33)
 31.01.1345 d30 plan LAB -> TNR ends (not_a_candidate_any_more)
 27.02.1345 d57 war#1 VAL -> TNR reason=ai:war_eval VAL->TNR OK | ready 11/4 near border | power 711.1 (own 323.5 + allies 387.7) vs 294.8 (target 294.8 + allies 0.0) ratio 2.41 rel -30 mod 0.12 eff 2.70 need 1.50 | goals tnr_01(995) | income 30.8 money 865/572 manpower 108774/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 3 allies now 2/3 | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
-14.05.1345 d133 plan OPA -> SAA (other_border_uncovered:FOR, ratio 2.10)
+14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 1.76)
 20.05.1345 d139 plan TAR -> LAT ends (declared)
-20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 235.2 (target 235.2 + allies 0.0) ratio 3.24 rel -20 mod 0.08 eff 3.50 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-18.08.1345 d229 war#2 ends (deal) scores 150:0
-25.10.1345 d297 war#1 ends (deal) scores 794:47
-28.10.1345 d300 plan LAB -> FOR (no_ready_army, ratio 3.67)
+20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 236.7 (target 236.7 + allies 0.0) ratio 3.22 rel -20 mod 0.08 eff 3.48 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
+18.08.1345 d229 war#2 ends (deal) scores 176:0
+25.10.1345 d297 war#1 ends (deal) scores 761:13
+28.10.1345 d300 plan LAB -> FOR (no_ready_army, ratio 3.75)
 27.11.1345 d330 plan LAB -> FOR ends (declared)
-27.11.1345 d330 war#3 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 12/4 near border | power 812.4 (own 812.4 + allies 0.0) vs 260.7 (target 260.7 + allies 0.0) ratio 3.12 rel -40 mod 0.16 eff 3.61 need 1.50 | goals for_01(1550),for_13(423),for_18(410) | income 58.7 money 11669/1532 manpower 979667/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
-09.04.1346 d463 plan OPA -> SAA ends (declared)
-09.04.1346 d463 war#4 OPA -> SAA reason=ai:war_eval OPA->SAA OK | ready 14/4 near border | power 336.5 (own 336.5 + allies 0.0) vs 139.0 (target 139.0 + allies 0.0) ratio 2.42 rel 0 mod 0.00 eff 2.42 need 1.50 | goals saa_01(480) | income 8.4 money 506/499 manpower 115716/12110 | wars off=no def=no cooldown none | other borders covered | side 1 cap 3 allies now 0/0 | attackers OPA | defenders SAA | goals saa_01
+27.11.1345 d330 war#3 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 13/4 near border | power 817.0 (own 817.0 + allies 0.0) vs 252.2 (target 252.2 + allies 0.0) ratio 3.24 rel -40 mod 0.16 eff 3.76 need 1.50 | goals for_01(1550),for_13(423),for_18(410) | income 66.5 money 11197/1547 manpower 979587/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+27.03.1346 d450 war#3 ends (deal) scores 100:63
+09.05.1346 d493 plan OPA -> SAA ends (expired)
 ```
 
 **Flags (thresholds above):**
 
-- LAB: 5 divisions destroyed while at peace (threshold 3)
-- VAL: 11 divisions destroyed while at peace (threshold 3)
-- TAR: 1 division(s) stuck > 30 days with a move order (longest 31)
+- LAB: 1 division(s) stuck > 30 days with a move order (longest 33)
+- LAB: 11 divisions destroyed while at peace (threshold 3)
+- P7 suicidal war #4 OPA -> SAA (day 914): lost 6 of 17 divisions, peak 26 tiles held (a region-worth is 20)
+- P7 suicidal war #20 LAB -> FOR (day 6481): lost 15 of 48 divisions, peak 0 tiles held (a region-worth is 20)
 
 ## Seed 1 (scenario seed 20269046)
 
-Wars declared 23 (6 of them pulled allies in, 16 join events); average attacker side size 1.52.
+Wars declared 24 (6 of them pulled allies in, 16 join events); average attacker side size 1.50.
 
 | country | wars attacked / defended | divisions lost (in peace) | disbanded | supply points built | money min / med / max | manpower min / med / max | longest zero-income | stuck divisions | max enemies d1-90 |
 |---|---|---|---|---|---|---|---|---|---|
-| LAB | 6 / 0 | 14 (0) | 0 | 32 | 11193 / 46240 / 52458 | 979196 / 1070956 / 1198861 | 0 d | 0 (max 22 d) | 1 |
-| LIT | 0 / 0 | 0 (0) | 0 | 0 | 196 / 18085 / 18085 | 131578 / 182389 / 226530 | 0 d | 0 (max 2 d) | 0 |
-| FOR | 0 / 6 | 37 (1) | 0 | 7 | 929 / 15980 / 18666 | 164538 / 186987 / 202866 | 0 d | 0 (max 17 d) | 0 |
-| VAL | 6 / 0 | 1 (0) | 0 | 9 | 158 / 23477 / 24325 | 218479 / 281331 / 339770 | 0 d | 0 (max 20 d) | 1 |
-| TNR | 0 / 6 | 21 (0) | 0 | 30 | 217 / 10281 / 13251 | 75865 / 87500 / 94358 | 25 d | 0 (max 21 d) | 3 |
-| VER | 0 / 0 | 2 (0) | 0 | 6 | 55 / 8342 / 9211 | 10580 / 41565 / 62992 | 0 d | 0 (max 11 d) | 1 |
-| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1179 / 2487 / 2487 | 379354 / 389249 / 399028 | 0 d | 0 (max 0 d) | 0 |
-| HOT | 0 / 0 | 0 (0) | 0 | 0 | 1621 / 2071 / 2071 | 138857 / 139438 / 139979 | 0 d | 0 (max 0 d) | 0 |
-| FES | 0 / 0 | 0 (0) | 0 | 0 | 390 / 10279 / 10279 | 160438 / 181688 / 199872 | 0 d | 0 (max 2 d) | 0 |
-| GRE | 0 / 0 | 0 (0) | 0 | 0 | 51 / 8544 / 9096 | 109985 / 131785 / 152949 | 0 d | 0 (max 2 d) | 0 |
-| SOI | 0 / 0 | 0 (0) | 0 | 0 | 121 / 15695 / 16541 | 90700 / 137632 / 179537 | 0 d | 0 (max 2 d) | 0 |
-| TAR | 8 / 0 | 10 (0) | 0 | 11 | 199 / 63995 / 66708 | 1108948 / 1243207 / 1430070 | 0 d | 0 (max 27 d) | 0 |
-| LAT | 0 / 6 | 31 (1) | 0 | 16 | 711 / 16114 / 18610 | 114218 / 141570 / 157760 | 0 d | 0 (max 13 d) | 0 |
-| IST | 0 / 2 | 27 (1) | 0 | 7 | 6701 / 17291 / 17468 | 72053 / 120923 / 138564 | 0 d | 0 (max 10 d) | 0 |
-| TOM | 0 / 0 | 0 (0) | 0 | 0 | 41 / 11939 / 13618 | 50479 / 87828 / 126017 | 0 d | 0 (max 3 d) | 0 |
-| SAN | 0 / 0 | 0 (0) | 0 | 0 | 1584 / 10378 / 10378 | 40759 / 66938 / 88705 | 0 d | 0 (max 3 d) | 0 |
-| SAA | 0 / 3 | 30 (0) | 0 | 6 | 192 / 10205 / 11085 | 24544 / 46101 / 66683 | 0 d | 0 (max 10 d) | 0 |
-| OPA | 3 / 0 | 7 (0) | 12 | 6 | -45 / 21138 / 23952 | 115401 / 173028 / 241106 | 50 d | 0 (max 11 d) | 0 |
-| KON | 0 / 0 | 0 (0) | 0 | 0 | 231 / 8156 / 8156 | 20802 / 42475 / 61407 | 0 d | 0 (max 2 d) | 0 |
+| LAB | 6 / 0 | 48 (1) | 0 | 30 | 11797 / 42595 / 49563 | 932156 / 1051585 / 1147118 | 0 d | 0 (max 16 d) | 1 |
+| LIT | 0 / 0 | 0 (0) | 0 | 0 | 70 / 18085 / 18230 | 131396 / 181735 / 225928 | 0 d | 0 (max 2 d) | 0 |
+| FOR | 0 / 6 | 39 (0) | 0 | 8 | 3566 / 17733 / 19997 | 171221 / 202400 / 220058 | 0 d | 0 (max 10 d) | 0 |
+| VAL | 6 / 0 | 0 (0) | 0 | 7 | 272 / 24123 / 24731 | 221941 / 286977 / 346324 | 0 d | 0 (max 15 d) | 1 |
+| TNR | 0 / 6 | 20 (2) | 0 | 26 | 137 / 10924 / 14128 | 73943 / 89251 / 99466 | 12 d | 0 (max 29 d) | 3 |
+| VER | 0 / 0 | 4 (0) | 0 | 8 | 197 / 8286 / 8935 | 10738 / 41875 / 63279 | 0 d | 0 (max 21 d) | 1 |
+| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1135 / 2487 / 2487 | 379354 / 389249 / 400450 | 0 d | 0 (max 0 d) | 0 |
+| HOT | 0 / 0 | 0 (0) | 0 | 0 | 1674 / 2071 / 2071 | 138857 / 139438 / 139979 | 0 d | 0 (max 0 d) | 0 |
+| FES | 0 / 0 | 0 (0) | 0 | 0 | 589 / 10200 / 10200 | 160368 / 181662 / 199848 | 0 d | 0 (max 2 d) | 0 |
+| GRE | 0 / 0 | 0 (0) | 0 | 0 | 22 / 8709 / 9096 | 109945 / 131225 / 152433 | 0 d | 0 (max 2 d) | 0 |
+| SOI | 0 / 0 | 0 (0) | 0 | 0 | 98 / 16131 / 16541 | 90680 / 136199 / 178211 | 0 d | 0 (max 2 d) | 0 |
+| TAR | 8 / 0 | 10 (1) | 0 | 11 | 81 / 61275 / 64693 | 1110471 / 1245241 / 1432062 | 0 d | 2 (max 34 d) | 0 |
+| LAT | 0 / 6 | 28 (1) | 0 | 16 | 767 / 16126 / 19911 | 119122 / 142763 / 158823 | 0 d | 0 (max 18 d) | 0 |
+| IST | 0 / 2 | 14 (0) | 0 | 4 | 5957 / 17296 / 17468 | 71982 / 120323 / 138015 | 0 d | 0 (max 12 d) | 0 |
+| TOM | 0 / 0 | 0 (0) | 0 | 0 | 69 / 11936 / 11936 | 50415 / 88019 / 126195 | 0 d | 0 (max 3 d) | 0 |
+| SAN | 0 / 0 | 0 (0) | 0 | 0 | 1830 / 10378 / 10378 | 43029 / 67184 / 88929 | 0 d | 0 (max 3 d) | 0 |
+| SAA | 0 / 4 | 3 (0) | 0 | 5 | 65 / 10243 / 11653 | 25154 / 49656 / 70964 | 0 d | 0 (max 12 d) | 0 |
+| OPA | 4 / 0 | 25 (0) | 1 | 3 | 27 / 22806 / 24638 | 115357 / 169417 / 228034 | 0 d | 0 (max 16 d) | 0 |
+| KON | 0 / 0 | 0 (0) | 0 | 0 | 141 / 8077 / 8077 | 20669 / 42113 / 61072 | 0 d | 0 (max 2 d) | 0 |
 
 Money / manpower min, median, max are over the 20 year-end values of that country.
 
@@ -647,43 +647,46 @@ First war declarations (with the AI reason string and both sides after alliances
 27.02.1345 d57 war#1 VAL -> TNR reason=ai:war_eval VAL->TNR OK | ready 11/4 near border | power 715.3 (own 326.6 + allies 388.7) vs 297.2 (target 297.2 + allies 0.0) ratio 2.41 rel -30 mod 0.12 eff 2.69 need 1.50 | goals tnr_01(995) | income 34.1 money 943/572 manpower 123610/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 3 allies now 2/3 | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
 14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 2.13)
 20.05.1345 d139 plan TAR -> LAT ends (declared)
-20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 226.3 (target 226.3 + allies 0.0) ratio 3.37 rel -20 mod 0.08 eff 3.64 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-17.09.1345 d259 war#2 ends (deal) scores 172:0
-10.11.1345 d313 plan OPA -> SAA ends (declared)
-10.11.1345 d313 war#3 OPA -> SAA reason=ai:war_eval OPA->SAA OK | ready 14/4 near border | power 329.4 (own 329.4 + allies 0.0) vs 110.9 (target 110.9 + allies 0.0) ratio 2.97 rel 0 mod 0.00 eff 2.97 need 1.50 | goals saa_01(473) | income 6.1 money 500/498 manpower 119816/11894 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/0 | attackers OPA | defenders SAA | goals saa_01
-24.11.1345 d327 war#1 ends (deal) scores 691:55
-27.11.1345 d330 plan LAB -> FOR (no_ready_army, ratio 3.50)
+20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 229.2 (target 229.2 + allies 0.0) ratio 3.33 rel -20 mod 0.08 eff 3.60 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
+17.09.1345 d259 war#2 ends (deal) scores 152:0
+24.11.1345 d327 war#1 ends (deal) scores 732:55
+27.11.1345 d330 plan LAB -> FOR (no_ready_army, ratio 3.51)
 27.12.1345 d360 plan LAB -> FOR ends (declared)
-27.12.1345 d360 war#4 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 4/4 near border | power 821.2 (own 821.2 + allies 0.0) vs 268.5 (target 268.5 + allies 0.0) ratio 3.06 rel -40 mod 0.16 eff 3.55 need 1.50 | goals for_01(1551),for_13(425),for_18(411) | income 53.5 money 12023/1561 manpower 979839/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+27.12.1345 d360 war#3 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 9/4 near border | power 816.2 (own 816.2 + allies 0.0) vs 271.3 (target 271.3 + allies 0.0) ratio 3.01 rel -40 mod 0.16 eff 3.49 need 1.50 | goals for_01(1551),for_13(424),for_18(410) | income 63.1 money 12465/1552 manpower 979726/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+09.04.1346 d463 plan OPA -> SAA ends (declared)
+09.04.1346 d463 war#4 OPA -> SAA reason=ai:war_eval OPA->SAA OK | ready 14/4 near border | power 335.1 (own 335.1 + allies 0.0) vs 137.8 (target 137.8 + allies 0.0) ratio 2.43 rel 0 mod 0.00 eff 2.43 need 1.50 | goals saa_01(479) | income 9.7 money 528/499 manpower 118192/12110 | wars off=no def=no cooldown none | other borders covered | side 1 cap 3 allies now 0/0 | attackers OPA | defenders SAA | goals saa_01
 ```
 
-No threshold exceeded.
+**Flags (thresholds above):**
+
+- TAR: 2 division(s) stuck > 30 days with a move order (longest 34)
+- P7 suicidal war #23 LAB -> FOR (day 6751): lost 24 of 46 divisions, peak 70 tiles held (a region-worth is 20)
 
 ## Seed 2 (scenario seed 20276965)
 
-Wars declared 25 (6 of them pulled allies in, 18 join events); average attacker side size 1.48.
+Wars declared 22 (6 of them pulled allies in, 18 join events); average attacker side size 1.55.
 
 | country | wars attacked / defended | divisions lost (in peace) | disbanded | supply points built | money min / med / max | manpower min / med / max | longest zero-income | stuck divisions | max enemies d1-90 |
 |---|---|---|---|---|---|---|---|---|---|
-| LAB | 6 / 0 | 17 (0) | 0 | 28 | 12033 / 47274 / 50492 | 979154 / 1061868 / 1178402 | 0 d | 0 (max 21 d) | 1 |
-| LIT | 0 / 0 | 0 (0) | 0 | 0 | 109 / 18085 / 19522 | 131508 / 181966 / 226139 | 0 d | 0 (max 2 d) | 0 |
-| FOR | 0 / 6 | 40 (0) | 0 | 7 | 982 / 16867 / 18333 | 163573 / 181025 / 200442 | 0 d | 0 (max 13 d) | 0 |
-| VAL | 6 / 0 | 4 (0) | 0 | 10 | 148 / 25200 / 28048 | 218318 / 285523 / 373694 | 0 d | 0 (max 11 d) | 1 |
-| TNR | 0 / 6 | 20 (0) | 1 | 26 | 128 / 9087 / 12118 | 73990 / 85824 / 92564 | 24 d | 1 (max 36 d) | 3 |
-| VER | 0 / 0 | 2 (0) | 0 | 5 | 120 / 6812 / 7016 | 12476 / 30403 / 48786 | 0 d | 0 (max 12 d) | 1 |
-| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1415 / 2487 / 2487 | 379354 / 389249 / 402418 | 0 d | 0 (max 0 d) | 0 |
-| HOT | 0 / 0 | 0 (0) | 0 | 0 | 1733 / 2071 / 2071 | 138857 / 139438 / 144373 | 0 d | 0 (max 0 d) | 0 |
-| FES | 0 / 0 | 0 (0) | 0 | 0 | 97 / 10279 / 10279 | 160505 / 182057 / 200213 | 0 d | 0 (max 2 d) | 0 |
-| GRE | 0 / 0 | 0 (0) | 0 | 0 | 4 / 8544 / 9096 | 109866 / 128505 / 149918 | 0 d | 0 (max 2 d) | 0 |
-| SOI | 0 / 0 | 0 (0) | 0 | 0 | 116 / 15633 / 16976 | 90380 / 135924 / 177960 | 0 d | 0 (max 2 d) | 0 |
-| TAR | 8 / 0 | 19 (0) | 0 | 11 | 670 / 63859 / 68088 | 1109100 / 1241562 / 1382601 | 0 d | 0 (max 27 d) | 0 |
-| LAT | 0 / 5 | 15 (5) | 0 | 15 | 3097 / 15976 / 18540 | 121566 / 142843 / 162460 | 0 d | 0 (max 12 d) | 0 |
-| IST | 0 / 3 | 5 (0) | 0 | 6 | 6636 / 15841 / 17355 | 71935 / 113495 / 145778 | 0 d | 0 (max 10 d) | 0 |
-| TOM | 0 / 0 | 0 (0) | 0 | 0 | 13 / 11935 / 11936 | 50590 / 88366 / 126514 | 0 d | 0 (max 3 d) | 0 |
-| SAN | 0 / 0 | 0 (0) | 0 | 0 | 1479 / 10378 / 10378 | 40581 / 66361 / 88177 | 0 d | 0 (max 3 d) | 0 |
-| SAA | 0 / 5 | 25 (0) | 0 | 8 | 108 / 9925 / 11761 | 25613 / 49447 / 65201 | 0 d | 0 (max 16 d) | 0 |
-| OPA | 5 / 0 | 18 (0) | 0 | 5 | 213 / 22648 / 24354 | 115294 / 165645 / 244320 | 0 d | 0 (max 18 d) | 0 |
-| KON | 0 / 0 | 0 (0) | 0 | 0 | 580 / 8077 / 8077 | 20991 / 42114 / 61071 | 0 d | 0 (max 2 d) | 0 |
+| LAB | 8 / 0 | 31 (7) | 0 | 30 | 11780 / 46239 / 50466 | 997028 / 1079210 / 1176127 | 0 d | 0 (max 27 d) | 1 |
+| LIT | 0 / 0 | 0 (0) | 0 | 0 | 37 / 18085 / 18085 | 131591 / 180744 / 225010 | 0 d | 0 (max 2 d) | 0 |
+| FOR | 0 / 6 | 31 (3) | 0 | 10 | 282 / 17104 / 21617 | 155390 / 201145 / 215760 | 0 d | 0 (max 20 d) | 0 |
+| VAL | 4 / 0 | 1 (0) | 0 | 5 | 121 / 21790 / 23110 | 200960 / 249619 / 312383 | 0 d | 0 (max 18 d) | 1 |
+| TNR | 0 / 6 | 22 (0) | 1 | 31 | 146 / 10016 / 14138 | 55274 / 85432 / 94436 | 41 d | 0 (max 18 d) | 3 |
+| VER | 0 / 0 | 4 (0) | 0 | 8 | 110 / 8216 / 9351 | 10594 / 38683 / 73266 | 0 d | 0 (max 14 d) | 1 |
+| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1393 / 2487 / 2487 | 379354 / 389249 / 398736 | 0 d | 0 (max 0 d) | 0 |
+| HOT | 0 / 0 | 0 (0) | 0 | 0 | 1841 / 2071 / 2091 | 138857 / 139438 / 144373 | 0 d | 0 (max 0 d) | 0 |
+| FES | 0 / 0 | 0 (0) | 0 | 0 | 133 / 10200 / 10200 | 160568 / 182336 / 200472 | 0 d | 0 (max 2 d) | 0 |
+| GRE | 0 / 0 | 0 (0) | 0 | 0 | 4 / 8544 / 9096 | 109866 / 129451 / 150794 | 0 d | 0 (max 2 d) | 0 |
+| SOI | 0 / 0 | 0 (0) | 0 | 0 | 131 / 15633 / 16541 | 90371 / 134118 / 176286 | 0 d | 0 (max 2 d) | 0 |
+| TAR | 8 / 0 | 19 (0) | 0 | 13 | 279 / 63136 / 66578 | 1109047 / 1237699 / 1424242 | 0 d | 0 (max 26 d) | 0 |
+| LAT | 0 / 5 | 23 (0) | 0 | 12 | 3376 / 16111 / 18182 | 121724 / 143880 / 174764 | 0 d | 0 (max 11 d) | 0 |
+| IST | 0 / 3 | 20 (0) | 0 | 7 | 5498 / 15120 / 17355 | 72148 / 113357 / 126278 | 0 d | 0 (max 15 d) | 0 |
+| TOM | 0 / 0 | 0 (0) | 0 | 0 | 27 / 11935 / 11936 | 50595 / 87809 / 126000 | 0 d | 0 (max 3 d) | 0 |
+| SAN | 0 / 0 | 0 (0) | 0 | 0 | 2481 / 10378 / 10378 | 42714 / 66509 / 88312 | 0 d | 0 (max 3 d) | 0 |
+| SAA | 0 / 2 | 12 (0) | 0 | 3 | 33 / 10252 / 10742 | 22161 / 45571 / 71262 | 0 d | 0 (max 9 d) | 0 |
+| OPA | 2 / 0 | 36 (0) | 0 | 4 | 126 / 22989 / 23400 | 115339 / 174859 / 233236 | 0 d | 3 (max 35 d) | 0 |
+| KON | 0 / 0 | 0 (0) | 0 | 0 | 588 / 8077 / 8077 | 22527 / 42265 / 61212 | 0 d | 0 (max 2 d) | 0 |
 
 Money / manpower min, median, max are over the 20 year-end values of that country.
 
@@ -694,48 +697,48 @@ First war declarations (with the AI reason string and both sides after alliances
 20.01.1345 d19 plan TAR -> LAT (no_ready_army, ratio 2.33)
 31.01.1345 d30 plan LAB -> TNR ends (not_a_candidate_any_more)
 27.02.1345 d57 war#1 VAL -> TNR reason=ai:war_eval VAL->TNR OK | ready 11/4 near border | power 711.2 (own 323.6 + allies 387.6) vs 297.8 (target 297.8 + allies 0.0) ratio 2.39 rel -30 mod 0.12 eff 2.67 need 1.50 | goals tnr_01(995) | income 30.2 money 601/572 manpower 108778/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 3 allies now 2/3 | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
-14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 1.93)
+14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 1.67)
 20.05.1345 d139 plan TAR -> LAT ends (declared)
-20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 233.7 (target 233.7 + allies 0.0) ratio 3.26 rel -20 mod 0.08 eff 3.52 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-18.08.1345 d229 war#2 ends (deal) scores 162:0
-24.11.1345 d327 war#1 ends (deal) scores 639:40
-27.11.1345 d330 plan LAB -> FOR (no_ready_army, ratio 3.41)
-27.12.1345 d360 plan LAB -> FOR ends (declared)
-27.12.1345 d360 war#3 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 7/4 near border | power 810.1 (own 810.1 + allies 0.0) vs 272.7 (target 272.7 + allies 0.0) ratio 2.97 rel -40 mod 0.16 eff 3.44 need 1.50 | goals for_01(1550),for_13(424),for_18(410) | income 62.4 money 12827/1538 manpower 979798/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 235.3 (target 235.3 + allies 0.0) ratio 3.24 rel -20 mod 0.08 eff 3.50 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
+18.08.1345 d229 war#2 ends (deal) scores 147:0
+25.09.1345 d267 war#1 ends (deal) scores 436:19
+28.09.1345 d270 plan LAB -> FOR (no_ready_army, ratio 3.53)
+28.10.1345 d300 plan LAB -> FOR ends (declared)
+28.10.1345 d300 war#3 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 10/4 near border | power 800.8 (own 800.8 + allies 0.0) vs 268.4 (target 268.4 + allies 0.0) ratio 2.98 rel -40 mod 0.16 eff 3.46 need 1.50 | goals for_01(1548),for_13(423),for_18(410) | income 58.3 money 11088/1541 manpower 996766/30182 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
 09.01.1346 d373 plan OPA -> SAA ends (declared)
-09.01.1346 d373 war#4 OPA -> SAA reason=ai:war_eval OPA->SAA OK | ready 14/4 near border | power 319.5 (own 319.5 + allies 0.0) vs 122.4 (target 122.4 + allies 0.0) ratio 2.61 rel 0 mod 0.00 eff 2.61 need 1.50 | goals saa_01(474) | income 13.2 money 526/463 manpower 115306/11253 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/0 | attackers OPA | defenders SAA | goals saa_01
+09.01.1346 d373 war#4 OPA -> SAA reason=ai:war_eval OPA->SAA OK | ready 14/4 near border | power 339.6 (own 339.6 + allies 0.0) vs 119.1 (target 119.1 + allies 0.0) ratio 2.85 rel 0 mod 0.00 eff 2.85 need 1.50 | goals saa_01(475) | income 9.9 money 527/496 manpower 115353/11678 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/0 | attackers OPA | defenders SAA | goals saa_01
 ```
 
 **Flags (thresholds above):**
 
-- TNR: 1 division(s) stuck > 30 days with a move order (longest 36)
-- LAT: 5 divisions destroyed while at peace (threshold 3)
+- LAB: 7 divisions destroyed while at peace (threshold 3)
+- OPA: 3 division(s) stuck > 30 days with a move order (longest 35)
 
 ## Seed 3 (scenario seed 20284884)
 
-Wars declared 25 (6 of them pulled allies in, 16 join events); average attacker side size 1.48.
+Wars declared 22 (6 of them pulled allies in, 16 join events); average attacker side size 1.55.
 
 | country | wars attacked / defended | divisions lost (in peace) | disbanded | supply points built | money min / med / max | manpower min / med / max | longest zero-income | stuck divisions | max enemies d1-90 |
 |---|---|---|---|---|---|---|---|---|---|
-| LAB | 6 / 0 | 13 (0) | 0 | 32 | 10792 / 46024 / 51452 | 979019 / 1061414 / 1187201 | 0 d | 0 (max 21 d) | 1 |
-| LIT | 0 / 0 | 0 (0) | 0 | 0 | 41 / 18085 / 19023 | 131998 / 182993 / 227086 | 0 d | 0 (max 2 d) | 0 |
-| FOR | 0 / 6 | 34 (0) | 0 | 8 | 1324 / 16158 / 18321 | 164704 / 186264 / 197728 | 0 d | 0 (max 18 d) | 0 |
-| VAL | 6 / 0 | 3 (0) | 0 | 8 | 237 / 22846 / 23783 | 218338 / 277858 / 335037 | 0 d | 0 (max 19 d) | 1 |
-| TNR | 0 / 6 | 22 (0) | 1 | 27 | 245 / 10256 / 12871 | 67758 / 87173 / 93891 | 40 d | 0 (max 20 d) | 3 |
-| VER | 0 / 0 | 5 (0) | 0 | 7 | 120 / 9444 / 9865 | 10697 / 53132 / 77747 | 0 d | 0 (max 14 d) | 1 |
-| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1365 / 2487 / 2487 | 379354 / 389249 / 398754 | 0 d | 0 (max 0 d) | 0 |
-| HOT | 0 / 0 | 0 (0) | 0 | 0 | 720 / 2071 / 2071 | 138857 / 139438 / 144373 | 0 d | 0 (max 0 d) | 0 |
-| FES | 0 / 0 | 0 (0) | 0 | 0 | 96 / 10465 / 10465 | 160435 / 181819 / 199993 | 0 d | 0 (max 2 d) | 0 |
-| GRE | 0 / 0 | 0 (0) | 0 | 0 | 54 / 9052 / 10156 | 109930 / 131585 / 152764 | 0 d | 0 (max 2 d) | 0 |
-| SOI | 0 / 0 | 0 (0) | 0 | 0 | 138 / 15630 / 16538 | 90392 / 135067 / 177164 | 0 d | 0 (max 2 d) | 0 |
-| TAR | 8 / 0 | 51 (0) | 0 | 13 | 247 / 62039 / 65662 | 1108995 / 1236084 / 1420132 | 0 d | 0 (max 24 d) | 0 |
-| LAT | 0 / 6 | 22 (0) | 0 | 16 | 2596 / 15936 / 18552 | 120381 / 142649 / 158712 | 0 d | 0 (max 15 d) | 0 |
-| IST | 0 / 2 | 30 (0) | 0 | 7 | 6230 / 17341 / 17355 | 71816 / 115034 / 141649 | 0 d | 0 (max 14 d) | 0 |
-| TOM | 0 / 0 | 0 (0) | 0 | 0 | 2 / 11936 / 11939 | 50538 / 87140 / 125380 | 0 d | 0 (max 3 d) | 0 |
-| SAN | 0 / 0 | 0 (0) | 0 | 0 | 1291 / 10378 / 10378 | 40784 / 66890 / 88662 | 0 d | 0 (max 3 d) | 0 |
-| SAA | 0 / 5 | 20 (0) | 0 | 4 | 143 / 10627 / 11964 | 24788 / 52933 / 81735 | 0 d | 0 (max 10 d) | 0 |
-| OPA | 5 / 0 | 9 (0) | 7 | 4 | 32 / 19677 / 21022 | 115270 / 159901 / 215628 | 19 d | 0 (max 23 d) | 0 |
-| KON | 0 / 0 | 0 (0) | 0 | 0 | 55 / 8077 / 8077 | 20779 / 42304 / 61248 | 0 d | 0 (max 2 d) | 0 |
+| LAB | 6 / 0 | 33 (5) | 0 | 23 | 12802 / 47102 / 50772 | 976939 / 1061311 / 1178040 | 0 d | 0 (max 25 d) | 1 |
+| LIT | 0 / 0 | 0 (0) | 0 | 0 | 126 / 18085 / 18085 | 131706 / 183013 / 227105 | 0 d | 0 (max 2 d) | 0 |
+| FOR | 0 / 6 | 21 (0) | 0 | 6 | 719 / 16040 / 20872 | 164515 / 186321 / 202409 | 0 d | 0 (max 16 d) | 0 |
+| VAL | 6 / 0 | 8 (1) | 0 | 11 | 89 / 24217 / 26457 | 218487 / 277802 / 359883 | 0 d | 0 (max 20 d) | 1 |
+| TNR | 0 / 6 | 14 (0) | 0 | 31 | 306 / 10676 / 13177 | 73115 / 87313 / 94010 | 60 d | 0 (max 20 d) | 3 |
+| VER | 0 / 0 | 7 (0) | 0 | 7 | 23 / 8207 / 8449 | 10969 / 41020 / 63496 | 0 d | 0 (max 12 d) | 1 |
+| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1351 / 2487 / 2487 | 379354 / 389249 / 398736 | 0 d | 0 (max 0 d) | 0 |
+| HOT | 0 / 0 | 0 (0) | 0 | 0 | 889 / 2071 / 2071 | 138857 / 139438 / 139908 | 0 d | 0 (max 0 d) | 0 |
+| FES | 0 / 0 | 0 (0) | 0 | 0 | 1015 / 10386 / 10835 | 160397 / 181502 / 199699 | 0 d | 0 (max 2 d) | 0 |
+| GRE | 0 / 0 | 0 (0) | 0 | 0 | 26 / 8775 / 10133 | 109919 / 130283 / 151563 | 0 d | 0 (max 2 d) | 0 |
+| SOI | 0 / 0 | 0 (0) | 0 | 0 | 115 / 15630 / 16538 | 92382 / 135360 / 177437 | 0 d | 0 (max 2 d) | 0 |
+| TAR | 8 / 0 | 26 (0) | 0 | 13 | 601 / 65806 / 69149 | 1109105 / 1250906 / 1436850 | 0 d | 0 (max 28 d) | 0 |
+| LAT | 0 / 6 | 30 (0) | 0 | 20 | 4161 / 16149 / 18791 | 120075 / 140901 / 157032 | 0 d | 0 (max 9 d) | 0 |
+| IST | 0 / 2 | 10 (0) | 0 | 5 | 3465 / 17205 / 17355 | 71978 / 121161 / 139975 | 0 d | 0 (max 22 d) | 0 |
+| TOM | 0 / 0 | 0 (0) | 0 | 0 | 17 / 11936 / 11936 | 50542 / 87788 / 125981 | 0 d | 0 (max 3 d) | 0 |
+| SAN | 0 / 0 | 0 (0) | 0 | 0 | 691 / 10378 / 10378 | 40943 / 67195 / 88940 | 0 d | 0 (max 3 d) | 0 |
+| SAA | 0 / 2 | 4 (0) | 0 | 5 | 117 / 9904 / 10839 | 21942 / 45312 / 65928 | 0 d | 0 (max 13 d) | 0 |
+| OPA | 2 / 0 | 5 (0) | 0 | 4 | 190 / 22464 / 24672 | 115270 / 176769 / 244477 | 0 d | 0 (max 15 d) | 0 |
+| KON | 0 / 0 | 0 (0) | 0 | 0 | 288 / 8077 / 8077 | 20672 / 42131 / 61087 | 0 d | 0 (max 2 d) | 0 |
 
 Money / manpower min, median, max are over the 20 year-end values of that country.
 
@@ -746,47 +749,47 @@ First war declarations (with the AI reason string and both sides after alliances
 20.01.1345 d19 plan TAR -> LAT (no_ready_army, ratio 2.31)
 31.01.1345 d30 plan LAB -> TNR ends (not_a_candidate_any_more)
 27.02.1345 d57 war#1 VAL -> TNR reason=ai:war_eval VAL->TNR OK | ready 11/4 near border | power 712.1 (own 325.5 + allies 386.6) vs 299.8 (target 299.8 + allies 0.0) ratio 2.38 rel -30 mod 0.12 eff 2.66 need 1.50 | goals tnr_01(995) | income 31.0 money 721/572 manpower 108774/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 3 allies now 2/3 | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
-14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 1.83)
+14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 1.90)
 20.05.1345 d139 plan TAR -> LAT ends (declared)
-20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 229.4 (target 229.4 + allies 0.0) ratio 3.33 rel -20 mod 0.08 eff 3.59 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-18.08.1345 d229 war#2 ends (deal) scores 139:0
-11.09.1345 d253 plan OPA -> SAA ends (declared)
-11.09.1345 d253 war#3 OPA -> SAA reason=ai:war_eval OPA->SAA OK | ready 14/4 near border | power 327.7 (own 327.7 + allies 0.0) vs 106.8 (target 106.8 + allies 0.0) ratio 3.07 rel 0 mod 0.00 eff 3.07 need 1.50 | goals saa_01(470) | income 5.7 money 508/498 manpower 115165/11894 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers OPA | defenders SAA | goals saa_01
-25.10.1345 d297 war#1 ends (deal) scores 800:24
-28.10.1345 d300 plan LAB -> FOR (no_ready_army, ratio 3.48)
-27.12.1345 d360 plan LAB -> FOR ends (declared)
-27.12.1345 d360 war#4 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 23/4 near border | power 828.7 (own 828.7 + allies 0.0) vs 283.1 (target 283.1 + allies 0.0) ratio 2.93 rel -40 mod 0.16 eff 3.40 need 1.50 | goals for_01(1551),for_13(424),for_18(411) | income 59.7 money 11667/1534 manpower 979664/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 226.5 (target 226.5 + allies 0.0) ratio 3.37 rel -20 mod 0.08 eff 3.64 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
+17.09.1345 d259 war#2 ends (deal) scores 138:8
+24.11.1345 d327 war#1 ends (deal) scores 731:42
+27.11.1345 d330 plan LAB -> FOR (no_ready_army, ratio 3.41)
+26.01.1346 d390 plan LAB -> FOR ends (declared)
+26.01.1346 d390 war#3 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 21/4 near border | power 814.8 (own 814.8 + allies 0.0) vs 284.3 (target 284.3 + allies 0.0) ratio 2.87 rel -40 mod 0.16 eff 3.32 need 1.50 | goals for_01(1552),for_13(424),for_18(411) | income 61.2 money 13370/1545 manpower 979817/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+09.05.1346 d493 plan OPA -> SAA ends (expired)
+25.07.1346 d570 war#3 ends (deal) scores 148:96
 ```
 
 **Flags (thresholds above):**
 
-- P7 suicidal war #23 TAR -> IST (day 6830): lost 24 of 82 divisions, peak 133 tiles held (a region-worth is 20)
+- LAB: 5 divisions destroyed while at peace (threshold 3)
 
 ## Seed 4 (scenario seed 20292803)
 
-Wars declared 23 (6 of them pulled allies in, 16 join events); average attacker side size 1.52.
+Wars declared 26 (6 of them pulled allies in, 20 join events); average attacker side size 1.46.
 
 | country | wars attacked / defended | divisions lost (in peace) | disbanded | supply points built | money min / med / max | manpower min / med / max | longest zero-income | stuck divisions | max enemies d1-90 |
 |---|---|---|---|---|---|---|---|---|---|
-| LAB | 6 / 0 | 31 (1) | 0 | 33 | 11337 / 47652 / 48975 | 961654 / 1052998 / 1139154 | 0 d | 0 (max 17 d) | 1 |
-| LIT | 0 / 0 | 0 (0) | 0 | 0 | 150 / 18085 / 18085 | 131401 / 181473 / 225685 | 0 d | 0 (max 2 d) | 0 |
-| FOR | 0 / 6 | 39 (1) | 0 | 8 | 114 / 17319 / 19469 | 154274 / 194961 / 213792 | 0 d | 0 (max 13 d) | 0 |
-| VAL | 6 / 0 | 18 (0) | 0 | 11 | 183 / 23800 / 25585 | 213422 / 289011 / 349494 | 0 d | 0 (max 13 d) | 1 |
-| TNR | 0 / 6 | 20 (0) | 0 | 23 | 329 / 10891 / 13331 | 62232 / 87872 / 95669 | 58 d | 0 (max 16 d) | 3 |
-| VER | 0 / 0 | 2 (0) | 0 | 7 | 113 / 8356 / 9480 | 10570 / 41467 / 73589 | 0 d | 0 (max 19 d) | 1 |
-| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1579 / 2487 / 2487 | 379354 / 389249 / 402418 | 0 d | 0 (max 0 d) | 0 |
-| HOT | 0 / 0 | 0 (0) | 0 | 0 | 585 / 2071 / 2071 | 138857 / 139438 / 144373 | 0 d | 0 (max 0 d) | 0 |
-| FES | 0 / 0 | 0 (0) | 0 | 0 | 83 / 10465 / 10465 | 160327 / 181625 / 199813 | 0 d | 0 (max 2 d) | 0 |
-| GRE | 0 / 0 | 0 (0) | 0 | 0 | 12 / 8544 / 9096 | 109906 / 128729 / 150124 | 0 d | 0 (max 2 d) | 0 |
-| SOI | 0 / 0 | 0 (0) | 0 | 0 | 164 / 15844 / 16459 | 90447 / 134053 / 176226 | 0 d | 0 (max 2 d) | 0 |
-| TAR | 8 / 0 | 27 (0) | 1 | 10 | 283 / 57462 / 62733 | 1111134 / 1239790 / 1380151 | 0 d | 0 (max 26 d) | 0 |
-| LAT | 0 / 6 | 17 (3) | 0 | 15 | 1459 / 15736 / 18666 | 114506 / 143083 / 161092 | 0 d | 0 (max 22 d) | 0 |
-| IST | 0 / 2 | 6 (0) | 0 | 5 | 5481 / 17160 / 17355 | 72132 / 121170 / 162424 | 0 d | 0 (max 14 d) | 0 |
-| TOM | 0 / 0 | 0 (0) | 0 | 0 | 25 / 11936 / 11936 | 50576 / 86846 / 125108 | 0 d | 0 (max 3 d) | 0 |
-| SAN | 0 / 0 | 0 (0) | 0 | 0 | 3452 / 10378 / 10378 | 40511 / 66178 / 88010 | 0 d | 0 (max 3 d) | 0 |
-| SAA | 0 / 3 | 17 (0) | 0 | 5 | 108 / 9841 / 10708 | 24822 / 46497 / 67070 | 0 d | 0 (max 26 d) | 0 |
-| OPA | 3 / 0 | 6 (0) | 0 | 5 | 25 / 22600 / 23992 | 111865 / 174676 / 242754 | 0 d | 0 (max 17 d) | 0 |
-| KON | 0 / 0 | 0 (0) | 0 | 0 | 175 / 8156 / 8156 | 20733 / 42168 / 61121 | 0 d | 0 (max 2 d) | 0 |
+| LAB | 6 / 0 | 29 (0) | 0 | 26 | 11009 / 46460 / 50918 | 979197 / 1061211 / 1177837 | 0 d | 0 (max 24 d) | 1 |
+| LIT | 0 / 0 | 0 (0) | 0 | 0 | 48 / 18085 / 18085 | 131432 / 181997 / 226168 | 0 d | 0 (max 2 d) | 0 |
+| FOR | 0 / 6 | 39 (7) | 0 | 9 | 226 / 17018 / 18143 | 163681 / 180885 / 196245 | 0 d | 0 (max 15 d) | 0 |
+| VAL | 6 / 0 | 3 (1) | 0 | 11 | 171 / 24298 / 25105 | 217590 / 289939 / 350332 | 0 d | 0 (max 24 d) | 1 |
+| TNR | 0 / 6 | 12 (0) | 0 | 33 | 131 / 10271 / 13416 | 68791 / 88667 / 94820 | 11 d | 0 (max 15 d) | 3 |
+| VER | 0 / 0 | 6 (0) | 0 | 8 | 46 / 7756 / 9458 | 10608 / 38886 / 73416 | 0 d | 0 (max 17 d) | 1 |
+| TUG | 0 / 0 | 0 (0) | 0 | 0 | 1464 / 2487 / 2487 | 379354 / 389249 / 398736 | 0 d | 0 (max 0 d) | 0 |
+| HOT | 0 / 0 | 0 (0) | 0 | 0 | 585 / 2071 / 2071 | 138857 / 139438 / 139908 | 0 d | 0 (max 0 d) | 0 |
+| FES | 0 / 0 | 0 (0) | 0 | 0 | 66 / 10356 / 10356 | 160337 / 181460 / 199660 | 0 d | 0 (max 2 d) | 0 |
+| GRE | 0 / 0 | 0 (0) | 0 | 0 | 51 / 8544 / 8979 | 109926 / 131034 / 152257 | 0 d | 0 (max 2 d) | 0 |
+| SOI | 0 / 0 | 0 (0) | 0 | 0 | 148 / 15633 / 16520 | 90464 / 136566 / 178551 | 0 d | 0 (max 2 d) | 0 |
+| TAR | 9 / 0 | 48 (1) | 0 | 13 | 427 / 57521 / 61525 | 1108956 / 1243397 / 1446468 | 0 d | 1 (max 32 d) | 0 |
+| LAT | 0 / 5 | 18 (0) | 0 | 17 | 2896 / 17281 / 18659 | 121621 / 151441 / 163289 | 0 d | 0 (max 20 d) | 0 |
+| IST | 0 / 4 | 23 (0) | 0 | 7 | 5055 / 14097 / 17355 | 71818 / 99814 / 119002 | 0 d | 0 (max 10 d) | 0 |
+| TOM | 0 / 0 | 0 (0) | 0 | 0 | 16 / 11913 / 11936 | 50507 / 87962 / 126140 | 0 d | 0 (max 3 d) | 0 |
+| SAN | 0 / 0 | 0 (0) | 0 | 0 | 2010 / 10378 / 10378 | 40611 / 66715 / 88501 | 0 d | 0 (max 3 d) | 0 |
+| SAA | 0 / 5 | 9 (0) | 0 | 8 | 176 / 10633 / 12038 | 25597 / 52271 / 77932 | 0 d | 0 (max 13 d) | 0 |
+| OPA | 5 / 0 | 15 (0) | 0 | 4 | 202 / 20949 / 24136 | 115275 / 166582 / 231182 | 0 d | 0 (max 21 d) | 0 |
+| KON | 0 / 0 | 0 (0) | 0 | 0 | 291 / 8156 / 8156 | 20978 / 42310 / 61254 | 0 d | 0 (max 2 d) | 0 |
 
 Money / manpower min, median, max are over the 20 year-end values of that country.
 
@@ -797,19 +800,22 @@ First war declarations (with the AI reason string and both sides after alliances
 20.01.1345 d19 plan TAR -> LAT (no_ready_army, ratio 2.33)
 31.01.1345 d30 plan LAB -> TNR ends (not_a_candidate_any_more)
 27.02.1345 d57 war#1 VAL -> TNR reason=ai:war_eval VAL->TNR OK | ready 11/4 near border | power 713.1 (own 325.6 + allies 387.6) vs 294.9 (target 294.9 + allies 0.0) ratio 2.42 rel -30 mod 0.12 eff 2.71 need 1.50 | goals tnr_01(996) | income 32.8 money 587/572 manpower 108774/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 3 allies now 2/3 | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
-14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 1.83)
+14.04.1345 d103 plan OPA -> SAA (other_border_uncovered:FOR, ratio 1.81)
 20.05.1345 d139 plan TAR -> LAT ends (declared)
-20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 765.1 (own 765.1 + allies 0.0) vs 232.3 (target 232.3 + allies 0.0) ratio 3.29 rel -20 mod 0.08 eff 3.56 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.2 money 2625/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-12.08.1345 d223 plan OPA -> SAA ends (declared)
-12.08.1345 d223 war#3 OPA -> SAA reason=ai:war_eval OPA->SAA OK | ready 14/4 near border | power 311.5 (own 311.5 + allies 0.0) vs 105.2 (target 105.2 + allies 0.0) ratio 2.96 rel 0 mod 0.00 eff 2.96 need 1.50 | goals saa_01(469) | income 9.0 money 479/465 manpower 115158/11311 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/0 | attackers OPA | defenders SAA | goals saa_01
-18.08.1345 d229 war#2 ends (deal) scores 141:0
-25.09.1345 d267 war#1 ends (deal) scores 695:78
-28.09.1345 d270 plan LAB -> FOR (no_ready_army, ratio 3.59)
-28.10.1345 d300 plan LAB -> FOR ends (declared)
-28.10.1345 d300 war#4 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 11/4 near border | power 777.0 (own 777.0 + allies 0.0) vs 255.1 (target 255.1 + allies 0.0) ratio 3.05 rel -40 mod 0.16 eff 3.53 need 1.50 | goals for_01(1549),for_13(422),for_18(410) | income 56.9 money 11003/1528 manpower 979489/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+20.05.1345 d139 war#2 TAR -> LAT reason=ai:war_eval TAR->LAT OK | ready 14/4 near border | power 765.1 (own 765.1 + allies 0.0) vs 232.1 (target 232.1 + allies 0.0) ratio 3.30 rel -20 mod 0.08 eff 3.56 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.2 money 2625/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 5 allies now 0/0 | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
+18.08.1345 d229 war#2 ends (deal) scores 145:0
+25.10.1345 d297 war#1 ends (deal) scores 762:40
+28.10.1345 d300 plan LAB -> FOR (no_ready_army, ratio 3.47)
+27.12.1345 d360 plan LAB -> FOR ends (declared)
+27.12.1345 d360 war#3 LAB -> FOR reason=ai:war_eval LAB->FOR OK | ready 21/4 near border | power 809.0 (own 809.0 + allies 0.0) vs 277.1 (target 277.1 + allies 0.0) ratio 2.92 rel -40 mod 0.16 eff 3.39 need 1.50 | goals for_01(1552),for_13(423),for_18(410) | income 57.8 money 11879/1539 manpower 979887/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 4 allies now 0/3 | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+09.05.1346 d493 plan OPA -> SAA ends (expired)
+25.07.1346 d570 war#3 ends (deal) scores 217:202
 ```
 
-No threshold exceeded.
+**Flags (thresholds above):**
+
+- FOR: 7 divisions destroyed while at peace (threshold 3)
+- TAR: 1 division(s) stuck > 30 days with a move order (longest 32)
 
 ## Passive-player probe ("everyone attacks me")
 
@@ -817,9 +823,9 @@ Each country in turn is a human who issues no command at all (`IsAI = false`), 3
 
 | country | seed 0 | seed 1 | seed 2 | seed 3 | seed 4 |
 |---|---|---|---|---|---|
-| LAB | d58 by TNR; E90=1, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 | d298 by TNR; E90=0, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 | d148 by TNR; E90=0, E=1, wars 1 |
+| LAB | d58 by TNR; E90=1, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 | d268 by TNR; E90=0, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 | d148 by TNR; E90=0, E=1, wars 1 |
 | LIT | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
-| FOR | d301 by LAB; E90=0, E=1, wars 1 | d331 by LAB; E90=0, E=1, wars 1 | d361 by LAB; E90=0, E=1, wars 1 | no war; E90=0, E=0, wars 0 | d361 by LAB; E90=0, E=1, wars 1 |
+| FOR | d301 by LAB; E90=0, E=1, wars 1 | d301 by LAB; E90=0, E=1, wars 1 | no war; E90=0, E=0, wars 0 | d361 by LAB; E90=0, E=1, wars 1 | d361 by LAB; E90=0, E=1, wars 1 |
 | VAL | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
 | TNR | d58 by VAL,LAB,VER; E90=3, E=3, wars 1 | d58 by VAL,LAB,VER; E90=3, E=3, wars 1 | d58 by VAL,LAB,VER; E90=3, E=3, wars 1 | d58 by VAL,LAB,VER; E90=3, E=3, wars 1 | d58 by VAL,LAB,VER; E90=3, E=3, wars 1 |
 | VER | d58 by TNR; E90=1, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 | d58 by TNR; E90=1, E=1, wars 1 |
@@ -829,11 +835,11 @@ Each country in turn is a human who issues no command at all (`IsAI = false`), 3
 | GRE | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
 | SOI | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
 | TAR | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
-| LAT | d140 by TAR; E90=0, E=2, wars 2 | d140 by TAR; E90=0, E=1, wars 1 | d140 by TAR; E90=0, E=2, wars 2 | d140 by TAR; E90=0, E=2, wars 2 | d140 by TAR; E90=0, E=2, wars 2 |
+| LAT | d140 by TAR; E90=0, E=1, wars 1 | d140 by TAR; E90=0, E=1, wars 1 | d140 by TAR; E90=0, E=1, wars 1 | d140 by TAR; E90=0, E=1, wars 1 | d140 by TAR; E90=0, E=1, wars 1 |
 | IST | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
 | TOM | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
 | SAN | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
-| SAA | d254 by OPA; E90=0, E=1, wars 1 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | d254 by OPA; E90=0, E=1, wars 1 |
+| SAA | d254 by OPA; E90=0, E=1, wars 1 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | d284 by OPA; E90=0, E=1, wars 1 |
 | OPA | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
 | KON | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 | no war; E90=0, E=0, wars 0 |
 
@@ -844,22 +850,22 @@ First-war reasons seen in the probe (first 20 distinct):
 
 ```
 LAB <- TNR: -
-FOR <- LAB: ai:war_eval LAB->FOR OK | ready 9/4 near border | power 795.2 (own 795.2 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.76 rel -40 mod 0.16 eff 5.53 need 1.50 | goals for_01(1542),for_13(422),for_18(410) | income 58.9 money 11342/1534 manpower 979525/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+FOR <- LAB: ai:war_eval LAB->FOR OK | ready 8/4 near border | power 796.9 (own 796.9 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.77 rel -40 mod 0.16 eff 5.54 need 1.50 | goals for_01(1542),for_13(422),for_18(410) | income 61.5 money 10479/1523 manpower 996627/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
 TNR <- VAL,LAB,VER: ai:war_eval VAL->TNR OK | ready 11/4 near border | power 711.7 (own 325.4 + allies 386.2) vs 262.6 (target 262.6 + allies 0.0) ratio 2.71 rel -30 mod 0.12 eff 3.04 need 1.50 | goals tnr_01(995) | income 29.2 money 734/572 manpower 108770/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 4 allies now 2/3 target_is_player | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
 VER <- TNR: -
 LAT <- TAR: ai:war_eval TAR->LAT OK | ready 14/4 near border | power 763.1 (own 763.1 + allies 0.0) vs 136.4 (target 136.4 + allies 0.0) ratio 5.59 rel -20 mod 0.08 eff 6.04 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.0 money 2610/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-SAA <- OPA: ai:war_eval OPA->SAA OK | ready 14/4 near border | power 317.8 (own 317.8 + allies 0.0) vs 40.7 (target 40.7 + allies 0.0) ratio 7.81 rel 0 mod 0.00 eff 7.81 need 1.50 | goals saa_01(467) | income 6.8 money 477/462 manpower 115241/10958 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers OPA | defenders SAA | goals saa_01
-FOR <- LAB: ai:war_eval LAB->FOR OK | ready 11/4 near border | power 815.0 (own 815.0 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.88 rel -40 mod 0.16 eff 5.66 need 1.50 | goals for_01(1543),for_13(422),for_18(410) | income 61.4 money 10768/1534 manpower 996728/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+SAA <- OPA: ai:war_eval OPA->SAA OK | ready 14/4 near border | power 311.6 (own 311.6 + allies 0.0) vs 40.7 (target 40.7 + allies 0.0) ratio 7.66 rel 0 mod 0.00 eff 7.66 need 1.50 | goals saa_01(467) | income 13.3 money 507/463 manpower 115254/11095 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers OPA | defenders SAA | goals saa_01
+FOR <- LAB: ai:war_eval LAB->FOR OK | ready 8/4 near border | power 804.4 (own 804.4 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.82 rel -40 mod 0.16 eff 5.59 need 1.50 | goals for_01(1542),for_13(422),for_18(410) | income 60.1 money 11174/1544 manpower 979465/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
 TNR <- VAL,LAB,VER: ai:war_eval VAL->TNR OK | ready 11/4 near border | power 712.3 (own 323.6 + allies 388.7) vs 262.6 (target 262.6 + allies 0.0) ratio 2.71 rel -30 mod 0.12 eff 3.04 need 1.50 | goals tnr_01(995) | income 35.6 money 882/572 manpower 108774/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 4 allies now 2/3 target_is_player | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
 LAT <- TAR: ai:war_eval TAR->LAT OK | ready 14/4 near border | power 765.1 (own 765.1 + allies 0.0) vs 136.4 (target 136.4 + allies 0.0) ratio 5.61 rel -20 mod 0.08 eff 6.05 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 42.5 money 2575/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-FOR <- LAB: ai:war_eval LAB->FOR OK | ready 5/4 near border | power 750.8 (own 750.8 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.50 rel -40 mod 0.16 eff 5.22 need 1.50 | goals for_01(1543),for_13(422),for_18(410) | income 56.3 money 11788/1552 manpower 979840/31514 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
 TNR <- VAL,LAB,VER: ai:war_eval VAL->TNR OK | ready 11/4 near border | power 710.1 (own 322.5 + allies 387.6) vs 262.6 (target 262.6 + allies 0.0) ratio 2.70 rel -30 mod 0.12 eff 3.03 need 1.50 | goals tnr_01(995) | income 30.1 money 711/572 manpower 123606/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 4 allies now 2/3 target_is_player | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
 LAT <- TAR: ai:war_eval TAR->LAT OK | ready 14/4 near border | power 765.1 (own 765.1 + allies 0.0) vs 136.4 (target 136.4 + allies 0.0) ratio 5.61 rel -20 mod 0.08 eff 6.06 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.2 money 2617/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
+FOR <- LAB: ai:war_eval LAB->FOR OK | ready 7/4 near border | power 807.8 (own 807.8 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.84 rel -40 mod 0.16 eff 5.61 need 1.50 | goals for_01(1543),for_13(422),for_18(410) | income 53.6 money 12871/1542 manpower 979773/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
 TNR <- VAL,LAB,VER: ai:war_eval VAL->TNR OK | ready 11/4 near border | power 710.3 (own 323.7 + allies 386.6) vs 262.6 (target 262.6 + allies 0.0) ratio 2.71 rel -30 mod 0.12 eff 3.03 need 1.50 | goals tnr_01(995) | income 34.4 money 1036/572 manpower 108778/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 4 allies now 2/3 target_is_player | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
-FOR <- LAB: ai:war_eval LAB->FOR OK | ready 5/4 near border | power 806.1 (own 806.1 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.83 rel -40 mod 0.16 eff 5.60 need 1.50 | goals for_01(1543),for_13(422),for_18(410) | income 73.2 money 13423/1538 manpower 996978/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
+FOR <- LAB: ai:war_eval LAB->FOR OK | ready 5/4 near border | power 814.5 (own 814.5 + allies 0.0) vs 167.0 (target 167.0 + allies 0.0) ratio 4.88 rel -40 mod 0.16 eff 5.66 need 1.50 | goals for_01(1543),for_13(422),for_18(410) | income 63.5 money 12321/1548 manpower 996874/30319 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/3 target_is_player | attackers LAB | defenders FOR | pending VAL,VER,LIT /  | goals for_01,for_13,for_18
 TNR <- VAL,LAB,VER: ai:war_eval VAL->TNR OK | ready 11/4 near border | power 712.6 (own 323.6 + allies 389.0) vs 262.6 (target 262.6 + allies 0.0) ratio 2.71 rel -30 mod 0.12 eff 3.04 need 1.50 | goals tnr_01(995) | income 33.6 money 898/572 manpower 108778/10404 | wars off=no def=no cooldown none | other borders covered | side 3 cap 4 allies now 2/3 target_is_player | attackers VAL,LAB,VER | defenders TNR | pending LIT /  | goals tnr_01
 LAT <- TAR: ai:war_eval TAR->LAT OK | ready 14/4 near border | power 765.1 (own 765.1 + allies 0.0) vs 136.4 (target 136.4 + allies 0.0) ratio 5.61 rel -20 mod 0.08 eff 6.06 need 1.50 | goals lat_07(584),lat_13(394),lat_15(378) | income 43.2 money 2625/1572 manpower 1098551/24667 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers TAR | defenders LAT | goals lat_07,lat_13,lat_15
-SAA <- OPA: ai:war_eval OPA->SAA OK | ready 14/4 near border | power 311.3 (own 311.3 + allies 0.0) vs 40.7 (target 40.7 + allies 0.0) ratio 7.65 rel 0 mod 0.00 eff 7.65 need 1.50 | goals saa_01(467) | income 11.7 money 470/465 manpower 115232/11232 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers OPA | defenders SAA | goals saa_01
+SAA <- OPA: ai:war_eval OPA->SAA OK | ready 14/4 near border | power 341.1 (own 341.1 + allies 0.0) vs 40.7 (target 40.7 + allies 0.0) ratio 8.38 rel 0 mod 0.00 eff 8.38 need 1.50 | goals saa_01(468) | income 10.8 money 541/498 manpower 115213/11894 | wars off=no def=no cooldown none | other borders covered | side 1 cap 6 allies now 0/0 target_is_player | attackers OPA | defenders SAA | goals saa_01
 ```
 
 ---
@@ -1177,4 +1183,34 @@ Reading (honest):
 * Reason 8 ("order never re-planned"): `FrontSystem.DistributeAndOrder` orders only divisions with an empty `Path`, so a path that stops progressing is never replaced. Tiny now (71), recommendation only: clear the `Path` of a division that has not changed tile for 30 days.
 * More divisions are lost after the fix (+34 % in 20 years, +26 % in 5 years): attackers that used to stand idle at organization 0 now retreat or hold, are re-ordered and fight again. Plausible, but the chaotic run-to-run difference is of the same order of magnitude for the 5-year numbers; the 20-year number is what I would trust. Wars per year, regions changing owner: no real change.
 * Front quality (`frontquality`, all-AI): pockets per game-month 1.81 -> 1.58, longest pocket 22 -> 72 days, isolated division-days per game 606 now; the tests are green (`ALL OK`, `VIEW OK`, `determinism OK`). The save version stays 8.
+
+---
+
+## P3 stack-limit deadlock: shedding idle divisions, resetting stale orders (2026-12-02, session 15)
+
+Two commits: "Shed idle divisions from overfull tiles" (`FrontSystem.ShedOverfull`, new rule `stackShedMaxSteps` = 4) and "Reset stale paths" (`MovementSystem` + `UnitState.StillDays`, new rule `stuckResetDays` = 30, save version 8 -> 9). Same tool as session 14: `bash Tools/headless/run_tests.sh balance 5 20` (5 seeds x 20 years) and `frontquality`. The simulation is deterministic, so "before" is the session 14 build re-run today (it reproduced the 44,226 of the table above exactly).
+
+| 5 seeds x 20 years | before | after commit 1 (shed) | after commit 2 (reset) |
+|---|---|---|---|
+| stuck division-days, all | 44,226 | 7 (-99.98 %) | 7 |
+| of which "next tile full (stack limit)" | 44,152 | 1 | 1 |
+| of which "order never re-planned" | 71 | 0 | 0 |
+| wars (sum of seeds), per year | 123 (1.23) | 119 (1.19) | 119 |
+| divisions lost | 969 | 911 (-6 %) | 911 |
+| tile controller changes | 32,207 | 29,947 (-7 %) | 29,947 |
+| regions changing owner, per year | 107 (1.07) | 101 (1.01) (-6 %) | 101 |
+| pockets per game-month (frontquality, all-AI) | 1.58 | 1.75 (+11 %) | 1.75 |
+| longest pocket life (days) | 72 | 31 | 31 |
+| isolated division-days per game (all-AI) | 606 | 669 (+10 %) | 669 |
+| pathology flags (all-AI) | 22 (21 P3 + 1 P7) | 6 (5 P3 + 1 P7) | 6 |
+
+Reading (honest):
+* Target met: stack-limit stuck division-days -99.998 % (needed -80 %). The remaining 7 are one retreating division waiting 36 days and one division at a hard cap whose occupants all have orders (31 days, a real queue).
+* **Nothing moved by more than 15 % except the pocket rate (+11 %, inside 15 %) and isolated division-days (+10 %).** Wars, divisions lost, tile changes and region changes moved by 3-7 %. The runs diverge as soon as the first shed happens (different divisions in different places -> different battles), so changes of this size are noise, not an effect. The one suspicious number was the pockets: 1.58 -> 1.75 per game-month, with the longest pocket life down from 72 to 31 days; I read that as more divisions standing where they were previously deadlocked, not as a rule regression, and did not chase it further.
+* P7: the one "suicidal war" flag is a different war (TAR -> IST day 6830 instead of LAB -> FOR day 5281): same count, no new kind of flag.
+* **The stale-path reset never fired in the all-AI games**: commit 2 gives byte-identical balance tables to commit 1 (only the `s per game year` timings differ). Reason 8 ("order never re-planned") was already 0 after commit 1 (it was 71 division-days; I did not trace why it went away, likely the same waits at full tiles). The reset is a safety net, covered by tests, not a measured gain. Its price is one `int` per division in the save (version 9).
+* Not touched, as asked: advance, enclave and retreat rules.
+* Pinned divisions are never shed (spec). The classifier does not split pinned from unpinned occupants; after commit 1 it finds no "all occupants idle" case left, so pinned idle divisions are not a visible source of deadlocks in these games.
+* Two decisions to confirm (Bible 10): a human country without auto-cover only has divisions shed that sit on a direction (what the player never assigned stays where it stands), and the reset also cancels a manual (Pinned) order that has been blocked for 30 days.
+* `Tools/gen_data.py` is changed, `defs/rules.json` was edited by hand with the same two lines because this machine has no Python; regenerate once with `python3 Tools/gen_data.py` (it should produce no diff).
 

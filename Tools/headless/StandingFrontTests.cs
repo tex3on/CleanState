@@ -71,16 +71,24 @@ public static class StandingFrontTests
         Check(sim.ExecuteNow(new TrainDivisionsCommand { CountryIndex = a, UnitIds = new List<int> { training.Id }, Days = 90 }) == null && training.TrainingDays > 0, "one division is in training");
         var manual = mine[1];
         Check(sim.ExecuteNow(new SetAutoCoverCommand { CountryIndex = a, On = true }) == null && cA.AutoCover, "auto-cover switched on");
-        int foreignSteps = 0, attackModes = 0, trainTouched = 0;
+        int foreignSteps = 0, attackModes = 0, trainTouched = 0, idleUnsupplied = 0; long worstOrg = long.MaxValue;
         for (int i = 0; i < 90; i++)
         {
             sim.Tick();
+            foreach (var u in st.Units)   // peace-army probe: auto-cover must not park a division on a tile without supply (it bled organization to 0 in 35 days)
+                if (u.Owner == a && u.TrainingDays == 0 && u.Path.Count == 0 && u.BattleId == 0)
+                {
+                    if (sim.Cache.SupplyReady && !sim.Cache.IsSupplied(a, u.Tile) && u.Direction != 0) idleUnsupplied++;
+                    if (i >= 60) { long rel = u.Organization * 1000 / Divisions.StatsOf(sim, u).MaxOrganization; if (rel < worstOrg) worstOrg = rel; }   // the test itself piles 12 new divisions on the capital: they heal after spreading
+                }
             foreach (var u in st.Units) if (u.Owner == a && st.Tiles[u.Tile].Controller != a) foreignSteps++;
             foreach (var d in f.Directions) if (d.Mode != 0) attackModes++;
             if (training.TrainingDays > 0 && training.Direction != 0) trainTouched++;
         }
         Check(foreignSteps == 0, "no division of the country ever stood on a tile it does not control (peace): " + foreignSteps);
         Check(attackModes == 0, "auto-cover never sets Attack");
+        Check(idleUnsupplied == 0, "no idle division on a direction ever stands on a tile without supply (division-days: " + idleUnsupplied + ")");
+        Check(worstOrg >= 900, "after spreading out (days 60-90) no idle division of the country is below 90 % organization (worst " + (worstOrg / 10) + " %)");
         Check(trainTouched == 0, "a division in training is not touched while it trains");
         var assigned = st.Units.Where(u => u.Owner == a && u.Direction != 0).ToList();
         Check(assigned.Count >= n, "idle divisions got directions: " + assigned.Count + " of " + st.Units.Count(u => u.Owner == a));

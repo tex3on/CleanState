@@ -468,10 +468,15 @@ namespace GS.Core
                 if (way != null && way.Count > 0) { u.Path = way; u.MoveProgress = 0; }
                 return;
             }
-            if (dir.Tiles.Contains(u.Tile)) return;
+            // Peace-army probe (balance_notes.md, session 19): auto-cover sent divisions to ANY tile of the border line. At the start LAB has supply on 3 of 98 border tiles, so
+            // the army walked out of supply and bled organization (-3 per day: 0 % after 35 days) and strength. Hold only on supplied tiles (the same rule as for a stretch
+            // given to an army); a division that already stands on a supplied line tile stays, one on an unsupplied line tile moves to a supplied one when there is room.
+            bool supplyKnown = StretchSupply.Known(sim);   // at war too: three of nine LAB divisions walked onto the unsupplied line the day a war started and were at 0 % organization 20 days later
+            if (dir.Tiles.Contains(u.Tile) && (!supplyKnown || sim.Cache.IsSupplied(u.Owner, u.Tile))) return;
             int bestTile = -1; long bestScore = long.MaxValue;
             foreach (int t in dir.Tiles)
             {
+                if (supplyKnown && !sim.Cache.IsSupplied(u.Owner, t)) continue;
                 int friends = 0; foreach (var o in sim.Cache.UnitsAt(t)) if (o.Owner == u.Owner) friends++;
                 int coming; arriving.TryGetValue(t, out coming); friends += coming;
                 if (friends >= sim.StackSoft(t)) continue;
