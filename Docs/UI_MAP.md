@@ -88,6 +88,7 @@ A **stretch** is what you see as one unbroken line along which your land touches
 | What a food shortage does (people per day, no effect on stability) | hotbar > Food (hover) | 0 |
 | Event history | hover the log (click pins it open) | 0-1 |
 | Supply overlay: ranges, hatching, warning triangles, supply route | bottom-right "Supply" map mode or key V | 1 |
+| Warning that a move order goes to a tile without supply (toast "No supply there: organization drops 3 a day", log line, amber outline + triangle on the tile for 8 s; the order is not blocked) | right click on a tile with units selected | 1 |
 | Experience pips, trench bars, numbers | on every division counter; hover the divisions for the exact numbers | 0 |
 | Front lines: Hold = solid blue; Attack = solid red + one arrow to the enemy; standing (peace) front = dashed blue. Full lines for the selected army or while the Fronts panel is open, otherwise a thin faint line. Every full line has a tag on its own side (HOLD / ATTACK / PEACE, number of divisions, the army name when it is selected); hover a line or its tag for the tooltip that explains the stance | on the map | 0 |
 | Legend of the front lines (solid / solid with an arrow / dashed, the tag) | Fronts (top) | 1 |
