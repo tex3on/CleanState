@@ -413,3 +413,45 @@ Reading (honest):
 **Why LAB starts at about -200/day: unintentional.** Population comes from the author's figures (LAB 98.0M, TAR 110M, TUG 40M) and the generic tile yields (0.1-0.4 food per tile) cannot feed them: LAB eats 392 and grows 186 (47 %); TAR 440 / 162 (37 %), TUG 160 / 27 (17 %), HOT 56 / 14, GRE 44 / 11. Small countries with 2-20M people are in surplus (LIT +40, FOR +28, VAL +23, IST +54, LAT +53, KON +20). Nowhere does the Bible or the generator say that large countries should start starving; the "risk (3)" of section 9 (strange population density of TUG/HOT) is the same thing.
 * **Proposal, not applied** (data, `Tools/gen_data.py` rules): `foodPerMillionPeople` 4.0 -> 2.0. Then LAB -9.7/day (from -205.7), TAR -58 (-278), TUG -53 (-133), HOT -14, GRE -11, every other country stays in surplus (and grows faster: a +40 country goes to +66, +330 people per day on 13M = 0.9 %/year). With the 5-people factor none of this matters for the economy, so the other option is to leave the numbers and only stop the HUD from painting a harmless shortage red (a design decision).
 * **Tooltip** of the Food chip (`GameHud.TopBar.FoodTip`, keys `ui_tip_food`, `ui_tip_food_short`, `ui_tip_food_spare`, `ui_tip_food_ok` in `gen_data.py`, en + ru): the rule in plain words, then the current numbers per day (shortage, regions in shortage, population change per day and per year). Seen on screenshots at 1600x900 and 1280x720 (`food_tip` autotest): readable, nothing overlaps or is cut. The formula lives in `Economy.RegionPopGrowth` and is shared with `PopulationSystem` (refactor: the hash of the 5-year determinism run is unchanged); `EconomySinkTests` checks that the tooltip numbers equal what the population system does the next day.
+
+---
+
+## Start supply point experiment: one ready point per country (2026-12-05, session 21) - NOT KEPT
+
+Question (Daniil): at the start LAB has supply on 3 of its 79 border tiles, so a human army cannot spread along a border. Experiment: EVERY country (AI too, same rule) starts with ONE ready supply point (`DaysLeft` 0, no money) on its own tile facing its largest land neighbour (largest = land area at the start, lower country index on a tie; tile = the own tile touching the most tiles of that neighbour, lowest tile index on a tie; no land neighbour = no point, 7 of 19 countries are islands). Code, data rule `startSupplyPoint` and test `StartSupplyTests.cs` are kept on the local branch `exp-start-supply` (commit b30d5fa, not on main). The decision rule of the task: keep only if no balance metric gets worse than the baseline by more than its threshold.
+
+**Day-1 border supply** (own border tiles with supply / own border tiles; `StartSupplyTests`, first tick):
+
+| country | rule off | rule on | | country | rule off | rule on |
+|---|---|---|---|---|---|---|
+| LAB | 3/79 | 13/79 | | TAR | 0/25 | 9/25 |
+| LIT | 0/11 | 8/11 | | LAT | 10/61 | 19/61 |
+| FOR | 6/49 | 11/49 | | IST | 23/36 | 30/36 |
+| VAL | 6/34 | 12/34 | | SAN | 0/20 | 10/20 |
+| TNR | 11/65 | 19/65 | | SAA | 15/39 | 15/39 |
+| VER | 15/24 | 17/24 | | OPA | 6/32 | 11/32 |
+
+All together 95 -> 174 of 475 border tiles. LAB (peace probe, per neighbour): FOR 3 -> 13 of 38, LIT 0/12, VAL 0/9, TNR 0/21 unchanged: the point faces only the largest neighbour, so the other three borders stay unsupplied. Own tiles with supply 127 -> 150 of 820.
+
+**Balance report, 5 seeds x 5 years, all AI** (before = HEAD `b146bae`, after = same plus the rule; the 5-year determinism hash changed 8955366678045792144 -> 2800816661249608320, as expected):
+
+| metric | before | after |
+|---|---|---|
+| wars (per year) | 34 (1.36) | 30 (1.20) |
+| aggressors | LAB, OPA, TAR, VAL | LAB, TAR, VAL |
+| outcomes: attacker won / stalemate / defender won / ongoing | 27 / 3 / 0 / 4 | 26 / 2 / 0 / 2 |
+| futile / costly / suicidal (P7) wars | 0 / 0 / 0 | 0 / **2** / 0 |
+| regions that changed owner per year | 1.00 (25) | 1.08 (27) |
+| divisions destroyed | 162 | **188** (+16 %) |
+| supply points built (5 seeds) | 323 | 299 |
+| T1 treasury (year 5 median, months) | 7.2 PASS | 7.3 PASS |
+| T2 manpower pool <= 2 % | FAIL (VER s2, year 1, 2.01 %) | PASS (max 1.40 %) |
+| T3 income <= 0 in peace > 60 days (TNR longest streak) | PASS (0) | PASS (1) |
+| T4 / T5 | PASS / 2 broke (TOM, GRE) | PASS / 2 broke (TOM, GRE) |
+| P1 (> 3 enemies in 90 days, passive probe) | 0 of 95 | 0 of 95 |
+| **P3 flags (a division with an order on one tile > 30 days)** | **0 seeds flagged** | **1 seed flagged** (seed 4: one retreating division, 3 division-days, 33 days) |
+| P5 / P6 / P7 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Peace probe (LAB, 4 scenarios, 120 days): a, b, d unchanged (organization 100 %, 0 retreats), c unchanged (the manual order goes to an unsupplied tile: 0 % in 35 days).
+
+**Reading, honestly.** By the rule of the task the experiment is NOT kept: a pathology threshold is crossed (P3 flagged in one seed where the baseline had none), "costly" wars 0 -> 2 and divisions destroyed +16 %. Two cautions: (1) the runs diverge from day 80 (a different set of wars), so one extra flag or two costly wars cannot be attributed to a mechanism; T2 flipping FAIL -> PASS is the same chaos (notes of session 19: a knife-edge in year 1). (2) The benefit is small for the case that started this: LAB gains 10 supplied border tiles, all against FOR. Open alternatives (not done, not asked): a point for human countries only (the AI balance would stay byte-identical, as with the supplied-hold rule of session 19), or one point per neighbour for a human country; or a bigger `supplyRangeHexes` for the capital. Daniil decides.
