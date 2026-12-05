@@ -40,7 +40,7 @@ namespace GS.Game
     ///   open_panel{name, country?}           research|focus|diplomacy|laws|queue|divisions|fronts|none|main_menu|settings|help|pick_country|map_political|map_terrain|map_regions|map_supply|map_resources
     ///   box_select{from, to, shift?}         like dragging a rectangle between two tiles (the mouse drag calls the same GameRoot.BoxSelect)
     ///   ui{action, ...}                      HUD action by name = what the button does: form_army{name?} | select_army{name} | assign_general{commander? | index?} | general_list{open}
-    ///                                        | standing_front{country} | auto_cover{on} (toast + borders light up 2 s) | front_pick (Create front / F: border picking mode) | pick_hover{tile} (mouse on that tile: its stretch lights up; no tile = release) | pick_click{tile, end_tile?} (click, or drag to end_tile) | pick_cancel | flash_borders{seconds?} | army_mode{mode:hold|attack} | direction_mode{index,mode} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
+    ///                                        | standing_front{country} | auto_cover{on} (toast + borders light up 2 s) | front_pick (Create front / F: border picking mode) | pick_hover{tile} (mouse on that tile: its stretch lights up; no tile = release) | pick_click{tile, end_tile?, shift?} (click, or drag to end_tile) | pick_cancel | flash_borders{seconds?} | army_mode{mode:hold|attack} | direction_mode{index,mode} | train | reinforce | supply_overlay{on} | form_army_popup; "expect_fail":true accepts a refusal
     ///                                        | toast{text, seconds?} | language{lang:en|ru}
     ///                                        | deal_open{war?} (the peace deal screen of the player's war) | deal_pick{region, on?} | deal_accept | deal_white | deal_close
     ///   camera{tile?, size?}                 move / zoom the camera
@@ -402,7 +402,7 @@ namespace GS.Game
                 case "general_list": hud.SetGeneralList(s["open"] == null || (bool)s["open"]); break;
                 case "front_pick": ok = hud.StartFrontPick(); break;                                   // Create front / hotkey F: enters (or leaves) the border picking mode
                 case "pick_hover": hud.HoverBorder(s["tile"] == null ? -1 : Tile(s["tile"])); break;   // the mouse stands on this tile: its stretch lights up
-                case "pick_click": ok = hud.ClickBorder(Tile(s["tile"]), s["end_tile"] != null ? Tile(s["end_tile"]) : -1); break;   // click (or drag tile -> end_tile) on a stretch
+                case "pick_click": ok = hud.ClickBorder(Tile(s["tile"]), s["end_tile"] != null ? Tile(s["end_tile"]) : -1, s["shift"] == null || (bool)s["shift"]); break;   // click (or drag tile -> end_tile) on a stretch; a drag is Shift + drag unless "shift":false (then it is a plain drag = the whole stretch)
                 case "pick_cancel": hud.CancelBorderPick(); break;
                 case "pick_build_supply": ok = hud.PickBuildSupply(); break;                           // the banner button: supply point for the border pointed at last
                 case "army_build_supply": ok = hud.BuildSupplyForArmy(); break;                        // the army panel button: supply point for the front of the selected army
@@ -663,6 +663,15 @@ namespace GS.Game
                         int min = (int?)s["min"] ?? 1;
                         r.Detail = n + " supply points of the player";
                         if (n < min) r.Fail(r.Detail + ", expected at least " + min);
+                case "direction_tiles":   // the player's front direction that contains `tile` has min..max tiles (a whole stretch against a part of it)
+                    {
+                        int tile = Tile(s["tile"]), found = -1;
+                        foreach (var f in st.Fronts) if (f.Owner == root.Player.Index) foreach (var d in f.Directions) if (d.Tiles.Contains(tile)) found = d.Tiles.Count;
+                        int min = (int?)s["min"] ?? 1, max = (int?)s["max"] ?? int.MaxValue;
+                        r.Detail = "the direction of tile " + tile + " has " + found + " tiles";
+                        if (found < min || found > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "any" : max.ToString()));
+                        break;
+                    }
                         break;
                     }
                 case "front_given":

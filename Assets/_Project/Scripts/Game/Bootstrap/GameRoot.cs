@@ -244,7 +244,7 @@ namespace GS.Game
             else
             {
                 int tile = MapSpace.TileAt(Sim.Graph, Cam.Cam.ScreenToWorldPoint(mouse));
-                if (Hud.PickingBorder) Hud.BorderPickRelease(tile, (mouse - dragStart).sqrMagnitude > DragThresholdPx * DragThresholdPx);
+                if (Hud.PickingBorder) Hud.BorderPickRelease(tile, (mouse - dragStart).sqrMagnitude > DragThresholdPx * DragThresholdPx, shift);
                 else ClickTile(tile, shift);
             }
             dragArmed = false; Dragging = false;

@@ -6,7 +6,8 @@ using UnityEngine;
 namespace GS.Game
 {
     // HoI4-style "Create front": the player hovers any border of the own country with a neighbour, the whole stretch lights up (a cream band with a soft glow),
-    // a click gives it to the selected army; press, drag along the border and release picks only a part. Right click or Esc cancels.
+    // a plain click gives the WHOLE stretch to the selected army, and so does a plain drag (no accidental partial pick); only Shift + drag along the border picks a part.
+    // Right click or Esc cancels.
     // The rules (what a stretch is, what the click does, the error keys) live in Core (BorderStretch.cs); this file only points and draws.
     // Every step is a public method the autotest calls too: StartFrontPick, HoverBorder, ClickBorder, CancelBorderPick.
     public sealed partial class GameHud
@@ -97,9 +98,9 @@ namespace GS.Game
             Vector2 m = MouseV();
             Vector2 world = Root.Cam.Cam.ScreenToWorldPoint(MouseScreen());
             int tile = pickForcedTile != -2 ? pickForcedTile : (OverUi(m) ? -1 : MapSpace.TileAt(Root.Sim.Graph, world));
-            if (pickPressStretch != null && GInput.LeftHeld)
+            if (pickPressStretch != null && GInput.LeftHeld && GInput.Held(GKey.Shift))
             {
-                // dragging along the border: light the part between the press and the mouse
+                // Shift + dragging along the border: light the part between the press and the mouse (without Shift a drag is just a click: the whole stretch stays lit)
                 int a = NearestTile(pickPressStretch, pickPressTile), b = tile >= 0 ? NearestTile(pickPressStretch, tile) : a;
                 var part = BorderStretch.Between(Root.Sim, pickPressStretch, a, b);
                 pickHover = pickPressStretch; pickBand = part ?? new List<int> { a };
@@ -202,24 +203,24 @@ namespace GS.Game
             pickPressStretch = StretchAtTile(tile, world);
         }
 
-        public void BorderPickRelease(int tile, bool dragged)
+        public void BorderPickRelease(int tile, bool dragged, bool shift)
         {
             var st = pickPressStretch; int pt = pickPressTile;
             pickPressStretch = null; pickPressTile = -1;
             if (st == null) { Toast(Loc.T("ui_pick_border_err")); return; }   // clicked away from any border: the mode stays on
             int a = NearestTile(st, pt), end = -1;
-            if (dragged && tile >= 0) { int b = NearestTile(st, tile); if (b != a) end = b; }
+            if (dragged && shift && tile >= 0) { int b = NearestTile(st, tile); if (b != a) end = b; }   // only Shift + drag picks a part; a plain click or drag is the whole stretch
             CommitBorderPick(st, a, end);
         }
 
-        /// <summary>Same as clicking the border at `tile` (autotest). `endTile` >= 0 = a drag from `tile` to `endTile` along the border.</summary>
-        public bool ClickBorder(int tile, int endTile = -1)
+        /// <summary>Same as clicking the border at `tile` (autotest). `endTile` >= 0 = a drag from `tile` to `endTile` along the border: with `shift` (default) the part between them, without it the whole stretch (a plain drag is a click).</summary>
+        public bool ClickBorder(int tile, int endTile = -1, bool shift = true)
         {
             if (!picking) return false;
             if (pickTick != Root.Sim.State.Tick) RefreshPickStretches();
             var st = StretchAtTile(tile, MapSpace.Center(Root.Sim.Graph, tile));
             if (st == null) { Toast(Loc.T("ui_pick_border_err")); return false; }
-            return CommitBorderPick(st, NearestTile(st, tile), endTile >= 0 ? NearestTile(st, endTile) : -1);
+            return CommitBorderPick(st, NearestTile(st, tile), endTile >= 0 && shift ? NearestTile(st, endTile) : -1);
         }
 
         bool CommitBorderPick(Stretch st, int tile, int end)

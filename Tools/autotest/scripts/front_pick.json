@@ -2,108 +2,448 @@
   "name": "front_pick",
   "timeout": 600,
   "steps": [
-    { "op": "log", "text": "HoI4-style border picking. Run at -Resolution 1280x720 and 1920x1080 and READ every screenshot" },
-    { "op": "start_game", "country": "LAB" },
-    { "op": "set_speed", "n": 5 },
-    { "op": "open_panel", "name": "map_political" },
-    { "op": "click_tile", "tile": "LAB" },
-    { "op": "box_select", "from": "LAB", "to": "LAB" },
-    { "op": "ui", "action": "form_army", "name": "Border army" },
-    { "op": "wait_days", "n": 2 },
-    { "op": "camera", "tile": 90, "size": 14 },
-    { "op": "ui", "action": "select_army", "name": "Border army" },
-    { "op": "camera", "tile": 90, "size": 14 },
-    { "op": "screenshot", "name": "01_army_selected_no_front" },
-
-    { "op": "log", "text": "1. Create front: the banner explains what to do, nothing is lit until the mouse is on a border" },
-    { "op": "ui", "action": "front_pick" },
-    { "op": "screenshot", "name": "02_pick_mode_banner" },
-
-    { "op": "log", "text": "2. Hover a border of LAB with FOR: the whole stretch glows" },
-    { "op": "ui", "action": "pick_hover", "tile": 90 },
-    { "op": "screenshot", "name": "03_hover_stretch_glow" },
-    { "op": "hover", "x": 800, "y": 400 },
-    { "op": "screenshot", "name": "04_hover_text_at_mouse" },
-    { "op": "hover" },
-    { "op": "camera", "tile": 177, "size": 14 },
-    { "op": "ui", "action": "pick_hover", "tile": 177 },
-    { "op": "screenshot", "name": "05_hover_second_stretch_with_supply" },
-
-    { "op": "log", "text": "3. Click: the front is made for the army, the toast says what it holds" },
-    { "op": "ui", "action": "pick_click", "tile": 177 },
-    { "op": "assert", "what": "front_given" },
-    { "op": "assert", "what": "army_on_front", "min": 1 },
-    { "op": "screenshot", "name": "06_front_created_toast_and_army_line" },
-    { "op": "wait_days", "n": 40 },
-    { "op": "ui", "action": "select_army", "name": "Border army" },
-    { "op": "camera", "tile": 177, "size": 14 },
-    { "op": "screenshot", "name": "07_after_40_days_tag_and_divisions" },
-
-    { "op": "log", "text": "4. Esc / right click leave the mode; a second front by dragging along the first stretch (a part of it)" },
-    { "op": "ui", "action": "front_pick" },
-    { "op": "ui", "action": "pick_cancel" },
-    { "op": "ui", "action": "front_pick" },
-    { "op": "camera", "tile": 90, "size": 14 },
-    { "op": "ui", "action": "pick_click", "tile": 90, "end_tile": 113 },
-    { "op": "screenshot", "name": "08_second_front_part_of_a_stretch" },
-
-    { "op": "log", "text": "4b. A stretch with PARTIAL supply: dashed orange band on the tiles without supply, tag says N of M supplied, army panel and pick banner carry the one-click supply point" },
-    { "op": "ui", "action": "select_army", "name": "Border army" },
-    { "op": "camera", "tile": 90, "size": 14 },
-    { "op": "screenshot", "name": "08b_partial_supply_tag_and_army_panel_button" },
-    { "op": "hover", "x": 800, "y": 840 },
-    { "op": "screenshot", "name": "08b2_army_panel_button_tooltip" },
-    { "op": "hover" },
-    { "op": "ui", "action": "front_pick" },
-    { "op": "ui", "action": "pick_hover", "tile": 90 },
-    { "op": "screenshot", "name": "08c_pick_hover_dashed_band_and_banner_button" },
-    { "op": "hover", "x": 800, "y": 400 },
-    { "op": "screenshot", "name": "08d_pick_mouse_text_n_of_m_supplied" },
-    { "op": "hover" },
-    { "op": "ui", "action": "pick_build_supply" },
-    { "op": "assert", "what": "supply_points", "min": 1 },
-    { "op": "screenshot", "name": "08e_supply_point_ordered_toast" },
-    { "op": "ui", "action": "pick_cancel" },
-    { "op": "wait_days", "n": 25 },
-    { "op": "ui", "action": "select_army", "name": "Border army" },
-    { "op": "camera", "tile": 90, "size": 14 },
-    { "op": "screenshot", "name": "08f_after_25_days_more_tiles_supplied" },
-    { "op": "ui", "action": "front_pick" },
-    { "op": "ui", "action": "pick_hover", "tile": 90 },
-    { "op": "screenshot", "name": "08g_pick_hover_partial_supply_glow_plus_dashed" },
-    { "op": "ui", "action": "pick_cancel" },
-
-    { "op": "log", "text": "5. Auto-cover: toast and every border lights up for 2 seconds" },
-    { "op": "ui", "action": "auto_cover", "on": true },
-    { "op": "screenshot", "name": "09_auto_cover_on_borders_flash" },
-
-    { "op": "log", "text": "6. Fronts panel: legend (solid / solid with an arrow / dashed), tags on the lines" },
-    { "op": "open_panel", "name": "fronts" },
-    { "op": "screenshot", "name": "10_fronts_panel_legend" },
-    { "op": "open_panel", "name": "none" },
-
-    { "op": "log", "text": "7. War: Hold and Attack tags and lines" },
-    { "op": "command", "type": "DeclareWar", "args": { "Target": "FOR" } },
-    { "op": "wait_days", "n": 5 },
-    { "op": "ui", "action": "select_army", "name": "Border army" },
-    { "op": "ui", "action": "direction_mode", "index": 0, "mode": "attack" },
-    { "op": "camera", "tile": 177, "size": 14 },
-    { "op": "screenshot", "name": "11_war_attack_and_hold_tags" },
-    { "op": "hover", "x": 819, "y": 506 },
-    { "op": "screenshot", "name": "12_line_tooltip_on_the_line" },
-    { "op": "hover" },
-
-    { "op": "log", "text": "8. Russian: the longer strings of the supply row, the tags and the pick banner must still fit" },
-    { "op": "ui", "action": "language", "lang": "ru" },
-    { "op": "ui", "action": "select_army", "name": "Border army" },
-    { "op": "camera", "tile": 90, "size": 14 },
-    { "op": "screenshot", "name": "13_russian_army_panel_supply_row_and_tags" },
-    { "op": "ui", "action": "front_pick" },
-    { "op": "ui", "action": "pick_hover", "tile": 90 },
-    { "op": "screenshot", "name": "14_russian_pick_banner_with_supply_button" },
-    { "op": "ui", "action": "pick_cancel" },
-    { "op": "ui", "action": "language", "lang": "en" },
-    { "op": "assert", "what": "no_command_errors" },
-    { "op": "assert", "what": "no_exceptions" }
+    {
+      "op": "log",
+      "text": "HoI4-style border picking. Run at -Resolution 1280x720 and 1920x1080 and READ every screenshot"
+    },
+    {
+      "op": "start_game",
+      "country": "LAB"
+    },
+    {
+      "op": "set_speed",
+      "n": 5
+    },
+    {
+      "op": "open_panel",
+      "name": "map_political"
+    },
+    {
+      "op": "click_tile",
+      "tile": "LAB"
+    },
+    {
+      "op": "box_select",
+      "from": "LAB",
+      "to": "LAB"
+    },
+    {
+      "op": "ui",
+      "action": "form_army",
+      "name": "Border army"
+    },
+    {
+      "op": "wait_days",
+      "n": 2
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 14
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 14
+    },
+    {
+      "op": "screenshot",
+      "name": "01_army_selected_no_front"
+    },
+    {
+      "op": "log",
+      "text": "1. Create front: the banner explains what to do, nothing is lit until the mouse is on a border"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "screenshot",
+      "name": "02_pick_mode_banner"
+    },
+    {
+      "op": "log",
+      "text": "2. Hover a border of LAB with FOR: the whole stretch glows"
+    },
+    {
+      "op": "ui",
+      "action": "pick_hover",
+      "tile": 90
+    },
+    {
+      "op": "screenshot",
+      "name": "03_hover_stretch_glow"
+    },
+    {
+      "op": "hover",
+      "x": 800,
+      "y": 400
+    },
+    {
+      "op": "screenshot",
+      "name": "04_hover_text_at_mouse"
+    },
+    {
+      "op": "hover"
+    },
+    {
+      "op": "camera",
+      "tile": 177,
+      "size": 14
+    },
+    {
+      "op": "ui",
+      "action": "pick_hover",
+      "tile": 177
+    },
+    {
+      "op": "screenshot",
+      "name": "05_hover_second_stretch_with_supply"
+    },
+    {
+      "op": "log",
+      "text": "3. Click: the front is made for the army, the toast says what it holds"
+    },
+    {
+      "op": "ui",
+      "action": "pick_click",
+      "tile": 177
+    },
+    {
+      "op": "assert",
+      "what": "front_given"
+    },
+    {
+      "op": "assert",
+      "what": "army_on_front",
+      "min": 1
+    },
+    {
+      "op": "screenshot",
+      "name": "06_front_created_toast_and_army_line"
+    },
+    {
+      "op": "wait_days",
+      "n": 40
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "camera",
+      "tile": 177,
+      "size": 14
+    },
+    {
+      "op": "screenshot",
+      "name": "07_after_40_days_tag_and_divisions"
+    },
+    {
+      "op": "log",
+      "text": "4. Esc / right click leave the mode; a second front by SHIFT + dragging along the first stretch (a part of it)"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "ui",
+      "action": "pick_cancel"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 14
+    },
+    {
+      "op": "ui",
+      "action": "pick_click",
+      "tile": 90,
+      "end_tile": 113
+    },
+    {
+      "op": "assert",
+      "what": "direction_tiles",
+      "tile": 90,
+      "min": 2,
+      "max": 14
+    },
+    {
+      "op": "log",
+      "text": "4a. A PLAIN drag (no Shift) along the same border is just a click: the WHOLE stretch (batch item 4); only Shift+drag picked the part above"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "ui",
+      "action": "pick_click",
+      "tile": 90,
+      "end_tile": 113,
+      "shift": false
+    },
+    {
+      "op": "assert",
+      "what": "direction_tiles",
+      "tile": 90,
+      "min": 17
+    },
+    {
+      "op": "screenshot",
+      "name": "08a_plain_drag_is_the_whole_stretch"
+    },
+    {
+      "op": "screenshot",
+      "name": "08_second_front_part_of_a_stretch"
+    },
+    {
+      "op": "log",
+      "text": "4b. A stretch with PARTIAL supply: dashed orange band on the tiles without supply, tag says N of M supplied, army panel and pick banner carry the one-click supply point"
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 14
+    },
+    {
+      "op": "screenshot",
+      "name": "08b_partial_supply_tag_and_army_panel_button"
+    },
+    {
+      "op": "hover",
+      "x": 800,
+      "y": 840
+    },
+    {
+      "op": "screenshot",
+      "name": "08b2_army_panel_button_tooltip"
+    },
+    {
+      "op": "hover"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "ui",
+      "action": "pick_hover",
+      "tile": 90
+    },
+    {
+      "op": "screenshot",
+      "name": "08c_pick_hover_dashed_band_and_banner_button"
+    },
+    {
+      "op": "hover",
+      "x": 800,
+      "y": 400
+    },
+    {
+      "op": "screenshot",
+      "name": "08d_pick_mouse_text_n_of_m_supplied"
+    },
+    {
+      "op": "hover"
+    },
+    {
+      "op": "ui",
+      "action": "pick_build_supply"
+    },
+    {
+      "op": "assert",
+      "what": "supply_points",
+      "min": 1
+    },
+    {
+      "op": "screenshot",
+      "name": "08e_supply_point_ordered_toast"
+    },
+    {
+      "op": "ui",
+      "action": "pick_cancel"
+    },
+    {
+      "op": "wait_days",
+      "n": 25
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 14
+    },
+    {
+      "op": "screenshot",
+      "name": "08f_after_25_days_more_tiles_supplied"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "ui",
+      "action": "pick_hover",
+      "tile": 90
+    },
+    {
+      "op": "screenshot",
+      "name": "08g_pick_hover_partial_supply_glow_plus_dashed"
+    },
+    {
+      "op": "ui",
+      "action": "pick_cancel"
+    },
+    {
+      "op": "log",
+      "text": "5. Auto-cover: toast and every border lights up for 2 seconds"
+    },
+    {
+      "op": "ui",
+      "action": "auto_cover",
+      "on": true
+    },
+    {
+      "op": "screenshot",
+      "name": "09_auto_cover_on_borders_flash"
+    },
+    {
+      "op": "log",
+      "text": "6. Fronts panel: legend (solid / solid with an arrow / dashed), tags on the lines"
+    },
+    {
+      "op": "open_panel",
+      "name": "fronts"
+    },
+    {
+      "op": "screenshot",
+      "name": "10_fronts_panel_legend"
+    },
+    {
+      "op": "open_panel",
+      "name": "none"
+    },
+    {
+      "op": "log",
+      "text": "7. War: Hold and Attack tags and lines"
+    },
+    {
+      "op": "command",
+      "type": "DeclareWar",
+      "args": {
+        "Target": "FOR"
+      }
+    },
+    {
+      "op": "wait_days",
+      "n": 5
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "ui",
+      "action": "direction_mode",
+      "index": 0,
+      "mode": "attack"
+    },
+    {
+      "op": "camera",
+      "tile": 177,
+      "size": 14
+    },
+    {
+      "op": "screenshot",
+      "name": "11_war_attack_and_hold_tags"
+    },
+    {
+      "op": "hover",
+      "x": 819,
+      "y": 506
+    },
+    {
+      "op": "screenshot",
+      "name": "12_line_tooltip_on_the_line"
+    },
+    {
+      "op": "hover"
+    },
+    {
+      "op": "log",
+      "text": "8. Russian: the longer strings of the supply row, the tags and the pick banner must still fit"
+    },
+    {
+      "op": "ui",
+      "action": "language",
+      "lang": "ru"
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 14
+    },
+    {
+      "op": "screenshot",
+      "name": "13_russian_army_panel_supply_row_and_tags"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "ui",
+      "action": "pick_hover",
+      "tile": 90
+    },
+    {
+      "op": "screenshot",
+      "name": "14_russian_pick_banner_with_supply_button"
+    },
+    {
+      "op": "ui",
+      "action": "pick_cancel"
+    },
+    {
+      "op": "ui",
+      "action": "language",
+      "lang": "en"
+    },
+    {
+      "op": "assert",
+      "what": "no_command_errors"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
   ]
 }
