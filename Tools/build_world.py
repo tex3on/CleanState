@@ -5,6 +5,8 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(__file__))
 from lore import C, WORLD, SEAS, ALLIANCES, EVENTS, SEPARATISTS
+import lore as _lore
+import start_hubs
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "Assets", "StreamingAssets", "Data")
 SCAN = os.path.join(os.path.dirname(__file__), "map_source", "zemlya_map_scan.png")  # notebook map, rotated north-up
@@ -394,8 +396,24 @@ for i, rg in enumerate(regions):
         if i in big_city: rs["bigCity"] = True
         if dev > 0: rs["buildings"] = {"development": min(5, dev)}
     region_setups.append(rs)
+# ---------------------------------------------------------------- 5b. start supply hubs (batch item 1: a lived-in world; rule in Tools/start_hubs.py, format of the lore list in Docs/START_HUBS.md)
+LORE_PATH = os.path.join(DATA, "lore/zemlya_lore.json")
+supply_sites = list(getattr(_lore, "SUPPLY_SITES", []))                 # optional: Tools/lore.py may define SUPPLY_SITES
+if os.path.exists(LORE_PATH):                                            # optional: the author may also add "supply_sites" to zemlya_lore.json; read BEFORE it is rewritten below
+    try: supply_sites += [x for x in json.load(open(LORE_PATH, encoding="utf-8")).get("supply_sites", []) if x not in supply_sites]
+    except ValueError: pass
+_terr_defs = json.load(open(os.path.join(DATA, "defs/terrain.json"), encoding="utf-8"))
+_rules = json.load(open(os.path.join(DATA, "defs/rules.json"), encoding="utf-8"))
+_hub_model = start_hubs.Model(mapdata, [dict(id=rg["id"], owner=rg["owner"]) for rg in regions], region_setups, countries, _terr_defs, _rules, techs)
+start_hub_list = start_hubs.place(_hub_model, countries, supply_sites, budget=start_hubs.make_budget(_rules, start_hubs.load_income()))
+start_hubs.selftest(_hub_model, countries)
+print("start supply hubs", len(start_hub_list), "lore sites", len(supply_sites))
+for _row in start_hubs.coverage(_hub_model, countries, start_hub_list):
+    print("  hubs %-3s %2d  border %s  cities %s" % (_row["tag"], _row["hubs"], "-" if _row["border_pct"] is None else "%3.0f%%" % _row["border_pct"], "-" if _row["city_pct"] is None else "%3.0f%%" % _row["city_pct"]))
+
 scenario = dict(id="zemlya", startYear=1345, startMonth=1, startDay=1, seed=20261127, map="map.json",
-                countries=countries, regions=region_setups, wars=[], alliances=[a["members"] for a in ALLIANCES], relations=rel)
+                countries=countries, regions=region_setups, wars=[], alliances=[a["members"] for a in ALLIANCES], relations=rel,
+                supplyPoints=start_hub_list)
 sc_dir = os.path.join(DATA, "scenarios/zemlya")
 json.dump(scenario, open(os.path.join(sc_dir, "scenario.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump(mapdata, open(os.path.join(sc_dir, "map.json"), "w"), separators=(",", ":"))
@@ -404,6 +422,7 @@ json.dump(viewdata, open(os.path.join(sc_dir, "view.json"), "w"), separators=(",
 # ---------------------------------------------------------------- 6. lore + localization
 lore = dict(world=WORLD, countries=C, seas=SEAS, alliances=ALLIANCES, events=EVENTS, separatists=SEPARATISTS,
             note="Транскрипция тетради. Поля uncertain — места, которые плохо читаются на фото; поправь прямо в этом файле.")
+if supply_sites: lore["supply_sites"] = supply_sites                   # never lose the author's list when this file is rewritten
 json.dump(lore, open(os.path.join(DATA, "lore/zemlya_lore.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 for lang in ("ru", "en"):
     p = os.path.join(DATA, f"localization/{lang}.json"); loc = json.load(open(p, encoding="utf-8"))

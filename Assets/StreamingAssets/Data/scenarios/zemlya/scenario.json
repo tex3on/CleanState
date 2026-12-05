@@ -4009,5 +4009,312 @@
   "TOM|SAA": -25,
   "TOM|OPA": -25,
   "TOM|KON": -25
- }
+ },
+ "supplyPoints": [
+  {
+   "tile": 112,
+   "owner": "LAB",
+   "kind": "frontier"
+  },
+  {
+   "tile": 158,
+   "owner": "LAB",
+   "kind": "frontier"
+  },
+  {
+   "tile": 187,
+   "owner": "LAB",
+   "kind": "frontier"
+  },
+  {
+   "tile": 206,
+   "owner": "LAB",
+   "kind": "frontier"
+  },
+  {
+   "tile": 589,
+   "owner": "LAB",
+   "kind": "frontier"
+  },
+  {
+   "tile": 634,
+   "owner": "LAB",
+   "kind": "frontier"
+  },
+  {
+   "tile": 66,
+   "owner": "LAB",
+   "kind": "core"
+  },
+  {
+   "tile": 122,
+   "owner": "LAB",
+   "kind": "core"
+  },
+  {
+   "tile": 247,
+   "owner": "LAB",
+   "kind": "core"
+  },
+  {
+   "tile": 271,
+   "owner": "LAB",
+   "kind": "core"
+  },
+  {
+   "tile": 332,
+   "owner": "LAB",
+   "kind": "core"
+  },
+  {
+   "tile": 800,
+   "owner": "LAB",
+   "kind": "core"
+  },
+  {
+   "tile": 966,
+   "owner": "LIT",
+   "kind": "frontier"
+  },
+  {
+   "tile": 905,
+   "owner": "LIT",
+   "kind": "core"
+  },
+  {
+   "tile": 924,
+   "owner": "LIT",
+   "kind": "core"
+  },
+  {
+   "tile": 953,
+   "owner": "LIT",
+   "kind": "core"
+  },
+  {
+   "tile": 1213,
+   "owner": "FOR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 1322,
+   "owner": "FOR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 1334,
+   "owner": "FOR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 1429,
+   "owner": "FOR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 1713,
+   "owner": "VAL",
+   "kind": "frontier"
+  },
+  {
+   "tile": 1809,
+   "owner": "VAL",
+   "kind": "frontier"
+  },
+  {
+   "tile": 1940,
+   "owner": "VAL",
+   "kind": "frontier"
+  },
+  {
+   "tile": 1651,
+   "owner": "VAL",
+   "kind": "core"
+  },
+  {
+   "tile": 1693,
+   "owner": "VAL",
+   "kind": "core"
+  },
+  {
+   "tile": 2066,
+   "owner": "TNR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 2166,
+   "owner": "TNR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 2346,
+   "owner": "TNR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 2429,
+   "owner": "VER",
+   "kind": "frontier"
+  },
+  {
+   "tile": 2484,
+   "owner": "TUG",
+   "kind": "core"
+  },
+  {
+   "tile": 2635,
+   "owner": "HOT",
+   "kind": "core"
+  },
+  {
+   "tile": 2818,
+   "owner": "FES",
+   "kind": "core"
+  },
+  {
+   "tile": 2828,
+   "owner": "FES",
+   "kind": "core"
+  },
+  {
+   "tile": 3139,
+   "owner": "SOI",
+   "kind": "core"
+  },
+  {
+   "tile": 3271,
+   "owner": "SOI",
+   "kind": "core"
+  },
+  {
+   "tile": 3543,
+   "owner": "TAR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 4593,
+   "owner": "TAR",
+   "kind": "frontier"
+  },
+  {
+   "tile": 3500,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 3558,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 3632,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 3669,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 4212,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 4722,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 5031,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 5043,
+   "owner": "TAR",
+   "kind": "core"
+  },
+  {
+   "tile": 5117,
+   "owner": "LAT",
+   "kind": "frontier"
+  },
+  {
+   "tile": 5143,
+   "owner": "LAT",
+   "kind": "frontier"
+  },
+  {
+   "tile": 5248,
+   "owner": "LAT",
+   "kind": "frontier"
+  },
+  {
+   "tile": 5256,
+   "owner": "LAT",
+   "kind": "frontier"
+  },
+  {
+   "tile": 5394,
+   "owner": "LAT",
+   "kind": "frontier"
+  },
+  {
+   "tile": 5284,
+   "owner": "LAT",
+   "kind": "core"
+  },
+  {
+   "tile": 5680,
+   "owner": "IST",
+   "kind": "frontier"
+  },
+  {
+   "tile": 5537,
+   "owner": "IST",
+   "kind": "core"
+  },
+  {
+   "tile": 5551,
+   "owner": "IST",
+   "kind": "core"
+  },
+  {
+   "tile": 5565,
+   "owner": "IST",
+   "kind": "core"
+  },
+  {
+   "tile": 6115,
+   "owner": "SAN",
+   "kind": "frontier"
+  },
+  {
+   "tile": 6272,
+   "owner": "SAN",
+   "kind": "frontier"
+  },
+  {
+   "tile": 6423,
+   "owner": "SAA",
+   "kind": "frontier"
+  },
+  {
+   "tile": 6611,
+   "owner": "OPA",
+   "kind": "frontier"
+  },
+  {
+   "tile": 6808,
+   "owner": "OPA",
+   "kind": "frontier"
+  },
+  {
+   "tile": 7228,
+   "owner": "KON",
+   "kind": "core"
+  }
+ ]
 }

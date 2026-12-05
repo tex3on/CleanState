@@ -217,16 +217,14 @@ namespace GS.Core
     public static class OrderSupply
     {
         /// <summary>
-        /// True when a division standing on `tile` would be out of supply. Needs the supply map (false before the first day). Own or allied ground: simply "is not supplied".
-        /// Ground the country does not hold yet (enemy land the order walks onto and captures): supply reaches it only when a neighbouring tile is supplied, so a tile
-        /// next to supply is NOT reported (an ordinary advance over the border must not cry wolf), one with no supplied neighbour is.
+        /// True when a division standing on `tile` would be out of supply. Needs the supply map (false before the first day). SupplySystem counts a division as supplied
+        /// when its tile OR a neighbouring tile has supply (u.Supplied), so a tile next to supply is NOT reported: that covers an own tile on the edge of a supplied area
+        /// and ground the country does not hold yet (enemy land the order walks onto and captures: an ordinary advance over the border must not cry wolf).
         /// </summary>
         public static bool NoSupply(Simulation sim, int owner, int tile)
         {
             if (!StretchSupply.Known(sim) || tile < 0 || tile >= sim.State.Tiles.Length) return false;
             if (sim.Db.Terrains[sim.State.Tiles[tile].Terrain].IsWater || sim.Cache.IsSupplied(owner, tile)) return false;
-            int ctrl = sim.State.Tiles[tile].Controller;
-            if (ctrl == owner || (ctrl >= 0 && sim.Allied(owner, ctrl))) return true;
             for (int d = 0; d < TileGraph.MaxDegree; d++) { int nb = sim.Graph.Neighbor(tile, d); if (nb >= 0 && sim.Cache.IsSupplied(owner, nb)) return false; }
             return true;
         }

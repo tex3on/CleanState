@@ -495,3 +495,59 @@ Countries with a negative balance: 8 of 19 (LAB, TUG, HOT, FES, GRE, TAR, TOM, O
 **No. It is a real overshoot by a flat grant, caught 12 days after it landed.** Traced day by day (scratch probe, VER seed 2, data as of HEAD `b146bae`, food 4.0): the cap is 1.00 % of the population (10,661 people on day 365), the pool is 21,441 = **2.01 %**. On day 353 the pool jumps +20,004 (30,617 = 2.88 %): the national focus `f_army_3` (`gen_data.py` line 254, `{"type":"add_manpower","value":20000}`) completes and adds a flat 20,000 people to a country of 1.06 million (2 % of its population, twice the cap). `PopulationSystem` lets an over-cap pool melt by `manpowerOverCapDecay` (5 %) of the excess per day, so 12 days later it is cap + 20,000 x 0.95^12 = 10,661 + 10,800 = about 21,460 (observed 21,441). The 2.01 % is simply where that curve happens to be on the year-end day; there is nothing to round (the cap itself is exact: `PoolCap` = share x population, integer arithmetic). With the food change of this session the same focus lands on the same day 353 (VER seed 0: 21,350 = **2.02 %**), so T2 stays red; it is the grant, not the seed or the food.
 
 Proposal (one number, NOT applied: it is not a rounding bug and it changes the balance of the focus): `f_army_3` `add_manpower` 20000 -> 10000. For VER (1.0 M people) the worst year-end value is then cap + 10,000 x 0.95^n <= 1.00 % + 1.00 % = 2.00 %, which does not exceed the 2.0 % target; bigger countries are far below. Alternatives: a faster melt (`manpowerOverCapDecay` 0.05 -> 0.10 makes the same case 1.53 %, but a grant landing within 7 days before a year-end still fails), or a grant that scales with the population (a new effect type; the right fix if the focus is meant to mean "+x % of the pool", not "+20,000 people").
+
+---
+
+## Start hubs: a lived-in world (2026-12-05, batch item 1) - KEPT (7 % budget), one flag open
+
+Rule (`Tools/start_hubs.py`, called by `build_world.py`; format and lore list `Docs/START_HUBS.md`): the SAME rule for every country, AI included. Finished hubs (DaysLeft 0, no money): lore sites (none yet) -> capital region covered -> every border stretch up to a stable-hash share of 60-80 % (city / port / hill tiles preferred) -> city tiles that still have no supply, best first -> all inside a **budget** = 7 % of the country's day-1 gross income / 0.5 upkeep per hub (`Tools/start_hub_income.json`, checked by `StartHubTests`, at least 1 for a country with a land border). Range model = the game's. Save version unchanged (10). 5-year determinism hash: HEAD before the batch 8514887562001505491 (the Bible's 6871890345182763117 predates the T2 grant cap) -> **8890932285773144276**.
+
+**Why a budget.** Gross income on day 1 is tiny (GRE 5.5, TOM 6.3, VER 6.3, HOT 8.1 a day; LAB 87) and a hub costs 0.5 a day. The rule without a budget (every city tile supplied) needs **217 hubs** in 19 countries, island chains need one per island, and costs GRE 27 %, TOM 32 %, OPA 22 %, VER 16 % of their day-1 income. Variant 1 (budget 10 %, 91 hubs): 10 seeds x 5 years, TOM net income 15.8 -> 9.2 a day (-42 %), GRE 17.1 -> 11.5 (-33 %), several treasuries -30 to -85 % (SOI 7510 -> 1188, LIT 8804 -> 3516). Variant 2 (7 %, **61 hubs, kept**): TOM and GRE get no hub (the capital supplies the capital region anyway), TOM 15.8 -> 12.9, GRE 17.1 -> 19.2, VAL 48.8 -> 49.4, LAB 101.0 -> 101.2, TAR 59.2 -> 53.9, SOI 40.8 -> 37.8, LAT 48.1 -> 44.0, TNR 29.6 -> 24.0 (TNR is conquered in most seeds: noise), nobody else more than 8 % off. Hub upkeep is 4.7-7.9 % of day-1 income in every country that has hubs (soft test limit 12 %).
+
+**Coverage on day 1** (`Tools/headless/out/start_supply_report.md`, own tiles with supply after the first tick; before: LAB border 3 of 79 tiles):
+
+| country | regions | hubs | border tiles | border supplied | cities supplied | capital region | upkeep share of income |
+|---|---|---|---|---|---|---|---|
+| LAB | 38 | 12 | 79 | 87 % | 84 % | 100 % | 6.9 % |
+| LIT | 18 | 4 | 11 | 100 % | 61 % | 100 % | 6.4 % |
+| FOR | 21 | 4 | 49 | 88 % | 38 % | 100 % | 5.8 % |
+| VAL | 19 | 5 | 34 | 88 % | 79 % | 100 % | 6.0 % |
+| TNR | 17 | 3 | 65 | 62 % | 53 % | 100 % | 5.3 % |
+| VER | 6 | 1 | 24 | 92 % | 50 % | 100 % | 7.9 % |
+| TUG | 6 | 1 | 0 | - | 17 % | 100 % | 5.7 % |
+| HOT | 3 | 1 | 0 | - | 67 % | 100 % | 6.2 % |
+| FES | 11 | 2 | 0 | - | 36 % | 100 % | 6.9 % |
+| GRE | 13 | 0 | 0 | - | 8 % | 100 % | 0 % |
+| SOI | 20 | 2 | 0 | - | 15 % | 100 % | 5.8 % |
+| TAR | 74 | 10 | 25 | 88 % | 53 % | 100 % | 6.5 % |
+| LAT | 18 | 6 | 61 | 90 % | 72 % | 100 % | 6.4 % |
+| IST | 14 | 4 | 36 | 97 % | 57 % | 100 % | 6.2 % |
+| TOM | 18 | 0 | 0 | - | 6 % | 100 % | 0 % |
+| SAN | 9 | 2 | 20 | 100 % | 78 % | 100 % | 5.1 % |
+| SAA | 12 | 1 | 39 | 72 % | 42 % | 100 % | 4.7 % |
+| OPA | 29 | 2 | 32 | 63 % | 21 % | 100 % | 6.4 % |
+| KON | 7 | 1 | 0 | - | 57 % | 100 % | 5.7 % |
+
+The border share lands at 62-100 % (mean about 87 %): every stretch gets at least its 60-80 %, the hubs placed for cities and the capital's range add more where the border is short. Island chains keep low city coverage on purpose (that is what the budget costs).
+
+**10 seeds x 5 years, all AI** (baseline = HEAD `87ab8d3`; variant 1 = 10 % budget; **variant 2 = 7 %, kept**):
+
+| metric | baseline | variant 1 (91 hubs) | variant 2 (61 hubs) |
+|---|---|---|---|
+| wars (per year) | 71 (1.42) | 64 (1.28) | 70 (1.40) |
+| outcomes attacker won / defender won / stalemate (draw) / ongoing | 62 / 0 / 5 / 4 | 61 / 0 / 1 / 2 | 61 / 0 / 1 / 8 |
+| futile / costly / suicidal (P7) wars | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 1 / 0 |
+| aggressors | LAB, OPA, TAR, VAL | same | same |
+| regions that changed owner per year | 1.14 (57) | 1.22 (61) | 1.10 (55) |
+| divisions destroyed | 313 | 290 | 331 |
+| stuck division-days (P3) | 50 | 0 | 1 |
+| supply points built by the AI (10 seeds) | 617 | 372 | 446 |
+| pathology flags (seeds) | 2 (P3 OPA 4 divisions, P3 TNR 1) | 2 (**P6 LAB 6 and 4 divisions destroyed at peace**) | 4 (P3 LAB 1; **P6 LAB 6, 4, 4**) |
+| passive player attacked within 365 days / median first-war day | 53 of 190 / 58 | 56 / 61 | 54 / 61 |
+| P1 (more than 3 enemies in 90 days) | 0 of 190 | 0 | 0 |
+| T1 / T2 / T3 / T4 | PASS | PASS | PASS |
+| T5 countries broke (TOM) | 1 | 1 | 1 |
+
+Reading (honest). Aggregates are within the thresholds: wars per year 1.42 -> 1.40, draws 5 -> 1, no futile or suicidal wars, the same four aggressors, region changes 1.14 -> 1.10, stuck division-days 50 -> 1, passive-player first war day 58 -> 61. The AI builds 28 % fewer hubs itself (it starts with some). **One metric crosses its threshold: P6 (more than 3 divisions destroyed while at peace) fires for LAB in 3 of 10 seeds (baseline: 0).** Traced (`P6Probe`, scratch tool): LAB's divisions stand on tiles of the annexed TNR capital region (`tnr_01`, controller LAB) with `supplied = false`, organization and strength 0, and starve to death 100+ days after the peace deal; they were left there beyond the range of LAB's hubs, and (by the code, `TransferRegion`) the hubs of the old owner in an annexed region are destroyed, so nothing supplies the region. Total divisions destroyed at peace over all countries and 10 seeds: 27 (baseline) against 17 (variant 1); LAB 9 -> 15. The fix that belongs to this finding is item 2 of the batch (captured hubs belong to the captor, an annexed region keeps its hubs): measured there. I did NOT try the 50 % border variant: the flags exist in variants 1 and 2 alike and the cause is not the amount of border supply. If P6 survives item 2, the 50 % variant is the next step.
+
+**Peace probe, LAB human, 120 days** (`run_tests.sh peace`): border supply on day 1 70 of 80 tiles (before 3 of 79). Scenario a (nothing touched) 100 % / 100 % / 100 %, unchanged. b auto-cover and d front + auto-cover: before 100 % for 120 days (the divisions never left the capital's supply), now the armies really walk to the border: minimum organization 86 % on day 10, 73 % on day 20, **60 % on day 30-60**, back to 100 % on day 80; 0 unsupplied division-days; the loss is while walking (tiles over the soft stack limit in transit, 36 division-days = 3 %), not supply. On day 120 one division is at 0 %: lost in the battles of the war that starts on day 59 (VAL attacks TNR, LAB joins; 59 organization points to battle). c (manual order of all nine to one tile) unchanged in kind: mean 32 % (before 0 %) because that tile is now next to supply.

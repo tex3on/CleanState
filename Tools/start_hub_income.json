@@ -1,0 +1,22 @@
+{
+ "_note": "Gross money per day on day 1 (before any upkeep) per country, measured by StartHubTests; Tools/start_hubs.py sizes the start hubs with it. Refresh: copy Tools/headless/out/start_hub_income.json here, then python Tools/regen_all.py",
+ "LAB": 87.3,
+ "LIT": 31.5,
+ "FOR": 34.6,
+ "VAL": 41.7,
+ "TNR": 28.4,
+ "VER": 6.3,
+ "TUG": 8.8,
+ "HOT": 8.1,
+ "FES": 14.4,
+ "GRE": 5.5,
+ "SOI": 17.3,
+ "TAR": 76.7,
+ "LAT": 46.8,
+ "IST": 32.1,
+ "TOM": 6.3,
+ "SAN": 19.7,
+ "SAA": 10.7,
+ "OPA": 15.7,
+ "KON": 8.7
+}

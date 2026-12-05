@@ -161,11 +161,35 @@ namespace GS.Core
                 foreach (var tag in w.Defenders) if (tagToIndex.ContainsKey(tag)) war.Defenders.Add(tagToIndex[tag]);
                 if (war.Attackers.Count > 0 && war.Defenders.Count > 0) s.Wars.Add(war);
             }
+            PlaceStartSupplyPoints(db, scenario, s, tagToIndex);
             Commanders.Generate(db, s, scenario.Seed);
             return s;
         }
 
         /// <summary>Roads/rails between every pair of land-adjacent regions. Start level comes from the regions' development.</summary>
+        /// <summary>
+        /// The start hubs of scenario.supplyPoints become finished supply points (DaysLeft 0, no money). A bad entry is a data error and stops the start loudly:
+        /// a tile out of range, water, a tile the country does not own, two hubs on one tile, more than rules.supplyPointMaxPerRegion in a region.
+        /// The per-country limit is not checked here: it limits what a country BUILDS (BuildSupplyPointCommand), not what it starts with.
+        /// </summary>
+        static void PlaceStartSupplyPoints(Database db, ScenarioDef scenario, GameState s, Dictionary<string, int> tagToIndex)
+        {
+            var perRegion = new Dictionary<int, int>(); var used = new HashSet<int>();
+            foreach (var sp in scenario.SupplyPoints)
+            {
+                int owner;
+                if (sp.Tile < 0 || sp.Tile >= s.Tiles.Length) throw new InvalidOperationException("start supply point: tile " + sp.Tile + " does not exist");
+                if (sp.Owner == null || !tagToIndex.TryGetValue(sp.Owner, out owner)) throw new InvalidOperationException("start supply point: unknown country " + sp.Owner);
+                var t = s.Tiles[sp.Tile];
+                if (db.Terrains[t.Terrain].IsWater || t.Owner != owner || t.Controller != owner) throw new InvalidOperationException("start supply point: tile " + sp.Tile + " is not a land tile of " + sp.Owner);
+                if (!used.Add(sp.Tile)) throw new InvalidOperationException("start supply point: two points on tile " + sp.Tile);
+                int n; perRegion.TryGetValue(t.Region, out n);
+                if (t.Region >= 0 && n >= db.Rules.SupplyPointMaxPerRegion) throw new InvalidOperationException("start supply point: region of tile " + sp.Tile + " already has " + n);
+                perRegion[t.Region] = n + 1;
+                s.SupplyPoints.Add(new SupplyPointState { Id = s.NextSupplyPointId++, Tile = sp.Tile, Owner = owner, DaysLeft = 0 });
+            }
+        }
+
         static void BuildLinks(GameState s, TileGraph grid)
         {
             var seen = new HashSet<long>();

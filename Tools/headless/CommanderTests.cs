@@ -379,13 +379,14 @@ public static class CommanderTests
         if (defLead != null) Lead_(w, w.B, defLead, w.DefId);
         string err = w.Sim.ExecuteNow(new MoveUnitsCommand { CountryIndex = w.A, UnitIds = new List<int> { w.AtkId1, w.AtkId2 }, TargetTile = w.TileB });
         if (err != null) throw new Exception("test setup: attack order failed: " + err);
+        long xp0 = w.CA.Commanders.Count > 0 ? w.CA.Commanders[0].Xp : 0;   // a generated commander may start with XP (levels 2-5): count only what the duel earned
         int fought = 0;
         for (int i = 0; i < days; i++) { w.Sim.Tick(); if (w.St.Battles.Count > 0) fought++; }   // a battle that exists at the end of a tick resolved that day
         var o = new Outcome { Battle = w.St.Battles.Count > 0, Days = fought };
         UnitState d, a1, a2;
         o.DefStrength = w.Sim.Cache.UnitById.TryGetValue(w.DefId, out d) ? d.Strength : 0;
         o.AtkStrength = (w.Sim.Cache.UnitById.TryGetValue(w.AtkId1, out a1) ? a1.Strength : 0) + (w.Sim.Cache.UnitById.TryGetValue(w.AtkId2, out a2) ? a2.Strength : 0);
-        if (w.CA.Commanders.Count > 0) { o.CmdXp = w.CA.Commanders[0].Xp; o.CmdLevel = w.CA.Commanders[0].Level; }
+        if (w.CA.Commanders.Count > 0) { o.CmdXp = w.CA.Commanders[0].Xp - xp0; o.CmdLevel = w.CA.Commanders[0].Level; }
         return o;
     }
 

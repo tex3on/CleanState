@@ -30,9 +30,10 @@ public static class OrderSupplyTests
         for (int t = 0; t < st.Tiles.Length; t++)
         {
             if (st.Tiles[t].Controller != a || st.Tiles[t].Owner != a || !Land(sim, t) || !db.Terrains[st.Tiles[t].Terrain].Passable) continue;
-            bool sup = sim.Cache.IsSupplied(a, t);
+            bool sup = sim.Cache.IsSupplied(a, t), nbSup = false;
+            for (int d = 0; d < TileGraph.MaxDegree && !nbSup; d++) { int nb = sim.Graph.Neighbor(t, d); if (nb >= 0 && sim.Cache.IsSupplied(a, nb)) nbSup = true; }   // a division next to supply is supplied
             if (sup && good < 0 && t != u1.Tile && sim.Graph.Distance(u1.Tile, t) >= 2 && reach(t)) good = t;
-            if (!sup && sim.Graph.Distance(u1.Tile, t) >= 2 && reach(t)) { if (bad < 0) bad = t; else if (bad2 < 0 && t != bad) bad2 = t; }
+            if (!sup && !nbSup && sim.Graph.Distance(u1.Tile, t) >= 2 && reach(t)) { if (bad < 0) bad = t; else if (bad2 < 0 && t != bad) bad2 = t; }
         }
         Check(good >= 0 && bad >= 0 && bad2 >= 0, "found a supplied tile (" + good + ") and two unsupplied own tiles (" + bad + ", " + bad2 + ")");
         if (good < 0 || bad < 0 || bad2 < 0) return fails;
@@ -74,7 +75,7 @@ public static class OrderSupplyTests
         Check(OrderSupply.OrgLossPerDay(sim) == "3", "text number = rules.outOfSupplyOrgLossPerDay: " + OrderSupply.OrgLossPerDay(sim));
 
         // the sentence is true: a division standing on that tile loses that much organization a day
-        var st2 = ScenarioBuilder.Build(db, sc, map); var sim2 = ScenarioBuilder.StartGame(db, st2, sc); sim2.Tick();
+        var st2 = ScenarioBuilder.Build(db, sc, map); st2.Countries[a].IsAI = false; st2.Countries[a].AutoCover = false; var sim2 = ScenarioBuilder.StartGame(db, st2, sc); sim2.Tick();   // a human country: no AI order moves the division
         var d0 = sim2.SpawnUnit(a, st2.Countries[a].Templates[0].Id, bad);
         long org0 = d0.Organization; for (int i = 0; i < 10; i++) sim2.Tick();
         long perDay = (org0 - d0.Organization) / 10; long rule = Fx.FromDouble(db.Rules.OutOfSupplyOrgLossPerDay);

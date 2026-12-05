@@ -119,9 +119,12 @@ public static class FoundationTest {
     } else Console.WriteLine("  (besieger was destroyed by the defenders: acceptable)");
 
     Console.WriteLine("[supply points]");
-    var stS = ScenarioBuilder.Build(db, sc, map); var simS = ScenarioBuilder.StartGame(db, stS, sc);
+    var stS = ScenarioBuilder.Build(db, sc, map);
+    int startHubs = stS.SupplyPoints.Count;
     var rl = db.Rules; long spCost = Fx.FromDouble(rl.SupplyPointCostMoney);
-    Check(stS.SupplyPoints.Count == 0 && !db.BuildingById.ContainsKey("supply_hub"), "no starting points, no supply_hub building");
+    Check(stS.SupplyPoints.Count == sc.SupplyPoints.Count && stS.SupplyPoints.Count > 0 && !db.BuildingById.ContainsKey("supply_hub"), "the scenario's start hubs exist, no supply_hub building (" + stS.SupplyPoints.Count + ")");
+    stS.SupplyPoints.Clear(); stS.NextSupplyPointId = 1;   // the mechanics below are tested on a bare map (the start hubs are covered by StartHubTests)
+    var simS = ScenarioBuilder.StartGame(db, stS, sc);
     simS.Tick();
     // a country with own land that is out of supply and "deep" (all tiles within 5 steps are its own land): the point there changes the supply picture
     Func<int, int, int, bool> deep = (cnt, t0, radius) => {
@@ -215,7 +218,7 @@ public static class FoundationTest {
     Check(Enumerable.Range(0, stS.Tiles.Length).All(t => simS.Cache.IsSupplied(X, t) == simL.Cache.IsSupplied(X, t)), "supply picture identical after load");
 
     Console.WriteLine("[AI supply points]");
-    var stI = ScenarioBuilder.Build(db, sc, map); var simI = ScenarioBuilder.StartGame(db, stI, sc);
+    var stI = ScenarioBuilder.Build(db, sc, map); stI.SupplyPoints.Clear(); stI.NextSupplyPointId = 1; var simI = ScenarioBuilder.StartGame(db, stI, sc);   // bare map: what the AI buys itself
     stI.Countries[a].Money = 100000 * Fx.One; stI.Countries[a].PoliticalPower = 500 * Fx.One;
     stI.Countries[a].IsAI = true;
     err = simI.ExecuteNow(new DeclareWarCommand { CountryIndex = a, Target = b });
@@ -270,6 +273,7 @@ public static class FoundationTest {
     fails += StackShedTests.Run(db, sc, map);
     fails += BorderPickTests.Run(db, sc, map);
     fails += OrderSupplyTests.Run(db, sc, map);
+    fails += StartHubTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

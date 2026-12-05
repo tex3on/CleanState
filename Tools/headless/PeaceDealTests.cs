@@ -194,7 +194,7 @@ public static class PeaceDealTests
             string e1 = s2.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = xb, Tile = city3 });
             string e2 = s2.ExecuteNow(new BuildCommand { CountryIndex = xb, Region = X.R3, Building = "development" });
             string e3 = s2.ExecuteNow(new RecruitCommand { CountryIndex = xb, Region = X.R3, Template = cb.Templates[0].Id });
-            Check(e1 == null && s2.Cache.SupplyPointAt(city3) != null, "setup: B has a supply point in R3 (" + e1 + ")");
+            Check((e1 == null || e1 == "already_has_point") && s2.Cache.SupplyPointAt(city3) != null, "setup: B has a supply point in R3 (" + (e1 ?? "built") + ")");
             Check(e2 == null && cb.Construction.Any(z => z.Region == X.R3), "setup: B queued a building in R3 (" + e2 + ")");
             Check(e3 == null && cb.Recruitment.Any(z => z.Region == X.R3), "setup: B queued a recruit in R3 (" + e3 + ")");
             Occupy(X, X.R, xa, 1000);                                                          // R occupied (and demanded)
