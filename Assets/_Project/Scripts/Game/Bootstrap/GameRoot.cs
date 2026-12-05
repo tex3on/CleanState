@@ -167,9 +167,7 @@ namespace GS.Game
             foreach (var st in BorderStretch.All(Sim, pc)) foreach (int t in st.Tiles) border.Add(t);
             if (border.Count == 0) return;
             if (StretchSupply.SuppliedCount(Sim, pc, new List<int>(border)) * 100 >= border.Count * 30) return;
-            string text = Loc.T("ui_start_hint_supply");
-            Hud.Toast(text, 8f, "warning");
-            AddLog(text, "warning");
+            Hud.Toast(Loc.T("ui_start_hint_supply"), 8f, "warning");   // no log line: the log cuts at about 40 characters, the toast has the full sentence
         }
 
         void Update()
