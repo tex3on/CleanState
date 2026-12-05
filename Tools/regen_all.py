@@ -13,6 +13,15 @@ Afterwards it checks that every country tag and sea has a name in en.json and ru
 """
 import json, os, re, subprocess, sys
 
+# Windows consoles default to cp1251/cp866: force UTF-8 and never crash on an unencodable character.
+os.environ["PYTHONUTF8"] = "1"
+os.environ["PYTHONIOENCODING"] = "utf-8:replace"
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "Assets", "StreamingAssets", "Data")
 

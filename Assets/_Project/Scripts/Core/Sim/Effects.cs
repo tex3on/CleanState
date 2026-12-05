@@ -10,7 +10,13 @@ namespace GS.Core
                 case "add_money": c.Money += e.ValueFx; break;
                 case "add_political_power": c.PoliticalPower += e.ValueFx; break;
                 case "add_science": c.Science += e.ValueFx; break;
-                case "add_manpower": c.Manpower += (long)e.Value; break;
+                case "add_manpower":
+                {   // never push the pool past its cap: grant only the room left under it (cap 0 = no cap)
+                    long grant = (long)e.Value, cap = Economy.PoolCap(sim, c.Index);
+                    if (cap > 0) grant = System.Math.Min(grant, System.Math.Max(0, cap - c.Manpower));
+                    c.Manpower += grant;
+                    break;
+                }
                 case "add_stability": c.Stability = Fx.Clamp(c.Stability + e.ValueFx, 0, Fx.One); break;
                 case "add_modifier": c.AddMod(e.Key, e.ValueFx); break;
                 case "unlock_unit": c.UnlockedUnits.Add(e.Key); break;
