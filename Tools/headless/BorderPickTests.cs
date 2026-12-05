@@ -158,7 +158,172 @@ public static class BorderPickTests
 
         // ---- 7. determinism of the whole thing
         Check(Script(db, sc, map) == Script(db, sc, map), "same click + 150 days -> same checksum");
+
+        SupplyTests(db, sc, map);
         return fails;
+    }
+
+    // ================================================================== supply of a stretch: even spacing, coverage numbers, the one-click supply point, no supply at all
+    static string Join(IEnumerable<int> l) { return string.Join(",", l.Select(x => x.ToString()).ToArray()); }
+
+    /// <summary>The stretch of A with B that has the most tiles and at least one tile without supply (null when there is none).</summary>
+    static Stretch HalfSupplied(W w)
+    {
+        return BorderStretch.Of(w.Sim, w.A, w.B).Where(x => StretchSupply.UnsuppliedTiles(w.Sim, w.A, x.Tiles).Count > 0).OrderByDescending(x => x.Tiles.Count).FirstOrDefault();
+    }
+
+    static void SupplyTests(Database db, ScenarioDef sc, MapData map)
+    {
+        Console.WriteLine("[supply of a stretch: coverage, one-click supply point, even spacing]");
+
+        // ---- A. the pure spacing rule
+        Check(Join(StretchSupply.SpreadSlots(new[] { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }, 3)) == "1,5,8", "10 tiles, 3 divisions: tiles 1,5,8 (middles of three equal parts): " + Join(StretchSupply.SpreadSlots(new[] { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }, 3)));
+        Check(Join(StretchSupply.SpreadSlots(new[] { 3, 3, 3, 3, 3, 3, 3, 3, 3 }, 3)) == "1,4,7", "9 tiles, 3 divisions: tiles 1,4,7 (spacing 3)");
+        Check(Join(StretchSupply.SpreadSlots(new[] { 3, 3, 3, 3 }, 4)) == "0,1,2,3", "as many divisions as tiles: one on each");
+        Check(Join(StretchSupply.SpreadSlots(new[] { 3 }, 1)) == "0", "one tile, one division");
+        Check(Join(StretchSupply.SpreadSlots(new[] { 3, 3, 3 }, 5)) == "0,1,1,2,2", "3 tiles, 5 divisions: 1,2,2 (remainder spread, never all on one tile): " + Join(StretchSupply.SpreadSlots(new[] { 3, 3, 3 }, 5)));
+        Check(Join(StretchSupply.SpreadSlots(new[] { 1, 1, 1 }, 5)) == "0,1,2", "soft limit of 1 per tile: only 3 of 5 fit");
+        Check(Join(StretchSupply.SpreadSlots(new[] { 1, 5, 1 }, 6)) == "0,1,1,1,1,2", "a full tile hands its share to the one with room: " + Join(StretchSupply.SpreadSlots(new[] { 1, 5, 1 }, 6)));
+        Check(StretchSupply.SpreadSlots(new int[0], 4).Count == 0 && StretchSupply.SpreadSlots(new[] { 3 }, 0).Count == 0, "no tile or no division: nothing");
+        bool gapsOk = true;
+        for (int m = 1; m <= 12; m++)
+            for (int n = 1; n <= m; n++)
+            {
+                var sl = StretchSupply.SpreadSlots(Enumerable.Repeat(3, m).ToArray(), n);
+                bool ok = sl.Count == n && sl.Distinct().Count() == n && sl.Zip(sl.Skip(1), (x, y) => y - x).All(g => g >= m / n && g <= (m + n - 1) / n);
+                if (!ok) { gapsOk = false; Console.WriteLine("  spacing of " + n + " on " + m + " tiles: " + Join(sl)); }
+            }
+        Check(gapsOk, "for every 1 <= n <= m <= 12 the gaps between divisions are floor(m/n) or ceil(m/n) and no tile is used twice");
+
+        // ---- B. a fresh game knows no supply yet
+        var fresh = ScenarioBuilder.Build(db, sc, map); var freshSim = ScenarioBuilder.StartGame(db, fresh, sc);
+        Check(!StretchSupply.Known(freshSim) && StretchSupply.BestPoint(freshSim, 0, new List<int> { 0 }).Error == "supply_unknown", "before the first day there is no supply map: supply_unknown (no false warning)");
+        freshSim.Tick();
+        Check(StretchSupply.Known(freshSim), "after the first day the supply map is known");
+        var reloaded = new Simulation(db, SaveSystem.FromJson(SaveSystem.ToJson(fresh)));
+        Check(!StretchSupply.Known(reloaded), "after a load it is unknown again until the next day (derived data, not saved)");
+
+        // ---- C. coverage numbers and the one-click supply point on a stretch with a gap in its supply
+        var w = Build(db, sc, map, 3);
+        if (w == null) return;
+        var st = w.St; var sim = w.Sim; int a = w.A, b = w.B;
+        var half = HalfSupplied(w);
+        if (half == null)
+        {
+            Console.WriteLine("  (every stretch of " + st.Countries[a].Tag + " is fully supplied: the one-click checks are skipped)");
+        }
+        else
+        {
+            int total = half.Tiles.Count, sup = StretchSupply.SuppliedCount(sim, a, half.Tiles), uns = StretchSupply.UnsuppliedTiles(sim, a, half.Tiles).Count;
+            Console.WriteLine("  stretch with " + st.Countries[b].Tag + ": " + sup + " of " + total + " tiles supplied");
+            Check(sup + uns == total && sup == half.Tiles.Count(t => sim.Cache.IsSupplied(a, t)) && uns > 0, "coverage numbers: " + sup + " supplied + " + uns + " not = " + total + " tiles");
+            Check(StretchSupply.SuppliedCount(sim, a, new List<int>()) == 0, "an empty set has nothing supplied");
+
+            st.Countries[a].Money = 100000 * Fx.One;
+            var fix = StretchSupply.BestPoint(sim, a, half.Tiles);
+            Check(fix.Error == null && fix.Tile >= 0 && fix.Covers > 0 && fix.Unsupplied == uns, "one-click: best tile " + fix.Tile + " would supply " + fix.Covers + " of the " + fix.Unsupplied + " tiles without supply, cost " + Fx.Format(fix.Cost, 0));
+            Check(st.Tiles[fix.Tile].Owner == a && st.Tiles[fix.Tile].Controller == a && !db.Terrains[st.Tiles[fix.Tile].Terrain].IsWater && sim.Cache.SupplyPointAt(fix.Tile) == null, "the tile is mine, land, and has no point yet");
+            Check(StretchSupply.BestPoint(sim, a, half.Tiles).Tile == fix.Tile, "same answer twice");
+            Check(fix.Cost == SupplyPointSystem.CostMoney(sim), "the cost shown is the price of the command");
+
+            // the errors, one by one (each changes only a number in the rules or the purse, restored right after)
+            var rl = db.Rules; long money = st.Countries[a].Money;
+            st.Countries[a].Money = 0;
+            var e1 = StretchSupply.BestPoint(sim, a, half.Tiles);
+            Check(e1.Error == "no_money" && e1.Tile == fix.Tile, "no money: no_money, and it still says where it would build");
+            st.Countries[a].Money = money;
+            int rg = rl.SupplyPointMaxPerRegion; rl.SupplyPointMaxPerRegion = 0;
+            var e2 = StretchSupply.BestPoint(sim, a, half.Tiles); rl.SupplyPointMaxPerRegion = rg;
+            Check(e2.Error == "region_limit" && e2.Tile < 0, "every region that could help is full: region_limit");
+            int cg = rl.SupplyPointMaxPerCountry; rl.SupplyPointMaxPerCountry = 0;
+            var e3 = StretchSupply.BestPoint(sim, a, half.Tiles); rl.SupplyPointMaxPerCountry = cg;
+            Check(e3.Error == "country_limit" && e3.Tile == fix.Tile, "limit of the country: country_limit");
+            var faraway = Enumerable.Range(0, st.Tiles.Length).Where(t => st.Tiles[t].Controller == w.Far && !db.Terrains[st.Tiles[t].Terrain].IsWater).Take(6).ToList();
+            var e4 = StretchSupply.BestPoint(sim, a, faraway);
+            Check(e4.Error == "no_supply_tile" && e4.Tile < 0, "land of another country, nothing of mine whose range reaches it: no_supply_tile");
+            var supplied = half.Tiles.Where(t => sim.Cache.IsSupplied(a, t)).ToList();
+            Check(supplied.Count == 0 || StretchSupply.BestPoint(sim, a, supplied).Error == "nothing_to_fix", "a fully supplied set: nothing_to_fix (the button is not shown)");
+            Check(sim.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = a, Tile = fix.Tile }) == null, "BuildSupplyPointCommand on that tile is accepted");
+
+            var next = StretchSupply.BestPoint(sim, a, half.Tiles);
+            Check(next.Pending >= fix.Covers && (next.Error == "supply_under_construction" || next.Tile != fix.Tile), "the point on its way counts: " + next.Pending + " tiles already covered, error " + (next.Error ?? "none") + " (no second point for the same tiles)");
+            for (int i = 0; i < rl.SupplyPointBuildDays + 2; i++) sim.Tick();
+            int now = StretchSupply.SuppliedCount(sim, a, half.Tiles);
+            Check(now >= sup + fix.Covers, "built: " + sup + " -> " + now + " supplied tiles (predicted at least " + (sup + fix.Covers) + ")");
+            Check(StretchSupply.BestPoint(sim, a, half.Tiles).Tile != fix.Tile, "the next advice never names a tile that has a point");
+        }
+
+        // ---- D. even spacing in the game: divisions end up on equally spaced supplied tiles of the stretch
+        foreach (int n in new[] { 3, 7 })
+        {
+            var w2 = Build(db, sc, map, n);
+            var big2 = BorderStretch.Of(w2.Sim, w2.A, w2.B).OrderByDescending(x => StretchSupply.SuppliedCount(w2.Sim, w2.A, x.Tiles)).ThenByDescending(x => x.Tiles.Count).First();
+            w2.St.Countries[w2.A].Money = 100000 * Fx.One;
+            var f2 = StretchSupply.BestPoint(w2.Sim, w2.A, big2.Tiles);
+            if (f2.Error == null) { w2.Sim.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = w2.A, Tile = f2.Tile }); for (int i = 0; i < w2.Sim.Db.Rules.SupplyPointBuildDays + 2; i++) w2.Sim.Tick(); }
+            Check(w2.Sim.ExecuteNow(Pick(w2, w2.B, big2.Tiles[0])) == null, n + " divisions: the stretch (" + big2.Tiles.Count + " tiles) is given to the army");
+            for (int i = 0; i < 160; i++) w2.Sim.Tick();
+            var d2 = FrontSystem.FindFront(w2.Sim, w2.A, w2.B).Directions.First(d => d.Group == w2.Group);
+            var line = StretchSupply.LineOrder(w2.Sim, d2.Tiles);
+            var places = line.Where(t => w2.Sim.Cache.IsSupplied(w2.A, t)).ToList();
+            var cap = places.Select(t => w2.Sim.StackSoft(t)).ToArray();
+            var want = StretchSupply.SpreadSlots(cap, n).Select(i => places[i]).ToList();   // the rule says where they must stand
+            var at = w2.Army.Select(u => u.Tile).OrderBy(t => line.IndexOf(t)).ToList();
+            Console.WriteLine("  " + n + " divisions on " + places.Count + " supplied tiles of " + line.Count + ": stand on line positions " + Join(at.Select(t => line.IndexOf(t))) + ", rule says " + Join(want.Select(t => line.IndexOf(t))));
+            Check(Join(at.OrderBy(t => t)) == Join(want.OrderBy(t => t)), n + " divisions stand exactly where the spacing rule puts them");
+            if (places.Count >= n)
+            {
+                Check(at.Distinct().Count() == n, "never two divisions on one tile while a free supplied tile exists");
+                var pos = at.Select(t => places.IndexOf(t)).ToList(); var gaps = pos.Zip(pos.Skip(1), (x, y) => y - x).ToList();
+                Check(gaps.Count == 0 || gaps.Max() - gaps.Min() <= 1, "gaps between neighbours differ by at most one tile: " + Join(gaps));
+            }
+            else
+            {
+                var counts = places.Select(t => w2.Army.Count(u => u.Tile == t)).ToList();
+                Check(counts.Max() - counts.Min() <= 1 && counts.Min() >= 1, "more divisions than supplied tiles: counts per tile " + Join(counts) + " (even, every tile used)");
+            }
+            Check(w2.Army.All(u => w2.Sim.Cache.IsSupplied(w2.A, u.Tile)), "every division stands on a supplied tile");
+            Check(w2.Army.GroupBy(u => u.Tile).All(g => g.Count() <= w2.Sim.StackSoft(g.Key)), "soft stack limits respected");
+            int before = w2.Army.Sum(u => u.Tile);
+            for (int i = 0; i < 40; i++) w2.Sim.Tick();
+            Check(w2.Army.Sum(u => u.Tile) == before && w2.Army.All(u => u.Path.Count == 0), "settled: nobody keeps walking back and forth");
+        }
+
+        // ---- E. a stretch with no supply at all: the front is made, the divisions stay, nobody walks to the unsupplied border
+        var w3 = Build(db, sc, map, 3);
+        var rules = db.Rules; int range = rules.SupplyRangeHexes;
+        try
+        {
+            rules.SupplyRangeHexes = 0;   // the capital supplies only its own tile
+            w3.Sim.Tick();
+            var cap3 = w3.St.Regions[w3.St.Countries[w3.A].CapitalRegion].CityTile;
+            var dead = BorderStretch.Of(w3.Sim, w3.A, w3.B).FirstOrDefault(x => StretchSupply.SuppliedCount(w3.Sim, w3.A, x.Tiles) == 0);
+            if (dead == null) Console.WriteLine("  (no stretch without supply here: the zero-supply check is skipped)");
+            else
+            {
+                var start = w3.Army.Select(u => u.Tile).ToList();
+                string e = w3.Sim.ExecuteNow(Pick(w3, w3.B, dead.Tiles[0]));
+                Check(e == null, "a stretch with 0 of " + dead.Tiles.Count + " tiles supplied: the click is accepted (the front is made)");
+                var f3 = FrontSystem.FindFront(w3.Sim, w3.A, w3.B);
+                var d3 = f3 == null ? null : f3.Directions.FirstOrDefault(d => d.Group == w3.Group);
+                Check(d3 != null && d3.Tiles.Count == dead.Tiles.Count, "the direction exists with all " + dead.Tiles.Count + " tiles");
+                int stepsOnBorder = 0;
+                for (int i = 0; i < 120; i++) { w3.Sim.Tick(); foreach (var u in w3.Army) if (d3 != null && d3.Tiles.Contains(u.Tile)) stepsOnBorder++; }
+                Check(stepsOnBorder == 0, "no division ever walked onto the unsupplied border: " + stepsOnBorder + " division-days there");
+                Check(StretchSupply.BestPoint(w3.Sim, w3.A, d3.Tiles).Unsupplied == dead.Tiles.Count, "the advice sees all " + dead.Tiles.Count + " tiles without supply");
+            }
+        }
+        finally { rules.SupplyRangeHexes = range; }
+
+        // ---- F. localization: the names of the countries and seas survive regenerating the data (gen_data.py used to erase them)
+        string dir = Environment.GetEnvironmentVariable("GS_DATA") ?? "Assets/StreamingAssets/Data";
+        foreach (string lang in new[] { "en", "ru" })
+        {
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "localization/" + lang + ".json")));
+            var missing = w3.St.Countries.Where(c => string.IsNullOrEmpty((string)j[c.Tag])).Select(c => c.Tag).ToList();
+            Check(missing.Count == 0, lang + ".json names every country" + (missing.Count > 0 ? " (missing: " + string.Join(",", missing.ToArray()) + ": run python Tools/regen_all.py)" : ""));
+            Check(w3.St.SeaZones.Count == 0 || !string.IsNullOrEmpty((string)j["sea_1"]), lang + ".json names the seas");
+        }
     }
 
     static ulong Script(Database db, ScenarioDef sc, MapData map)

@@ -11,7 +11,10 @@ namespace GS.Game
     // Every button calls a public method below; the autotest drives the same methods.
     public sealed partial class GameHud
     {
-        const float ArmyBarH = 246f;
+        const float ArmyBarH = 246f, SupplyRowH = 34f;
+
+        /// <summary>Height of the army panel: one more row (supply of the front + the one-click button) while a front of the army has tiles without supply.</summary>
+        float ArmyBarHeight(int group) { return ArmyBarH + (WorstSupplyDirection(group) != null ? SupplyRowH : 0f); }
         bool naming, generalList;
         string armyName = "";
         Vector2 scrollGeneral;
@@ -212,9 +215,10 @@ namespace GS.Game
             bool showPanel = group != 0 && DeleteGroupCommand.FindGroup(me, group) != null;
             float x0 = SideX + 430 + 12, x1 = W - 560 - 12;
             float w = Mathf.Clamp(x1 - x0, 560f, 660f), x = x0 + Mathf.Max(0f, (x1 - x0 - w) / 2f);
-            float y = H - ArmyBarH - 8;
+            float barH = showPanel ? ArmyBarHeight(group) : ArmyBarH;
+            float y = H - barH - 8;
 
-            if (showPanel) DrawArmyPanel(new Rect(x, y, w, ArmyBarH), group);
+            if (showPanel) DrawArmyPanel(new Rect(x, y, w, barH), group);
             else { generalList = false; }
             if (CanFormArmy(group) && !generalList)
             {
@@ -333,6 +337,19 @@ namespace GS.Game
             string frontLine = ArmyFrontLine(group);
             GUI.Label(frontRect, UiStyle.Ellipsize(frontLine, small, frontRect.width), small);
             TipRoot(frontRect, frontLine);
+            var worst = WorstSupplyDirection(group);   // a direction of this army with tiles that have no supply: its coverage and the one-click fix get a row of their own
+            if (worst != null)
+            {
+                var fix = FixFor(worst.Tiles);
+                int sup = StretchSupply.SuppliedCount(sim, me.Index, worst.Tiles);
+                var supRect = new Rect(r.x + 12, frontRect.yMax + 6, r.width - 24 - 244, 24);
+                string supLine = SupplyCoverText(sup, worst.Tiles.Count) + (sup == 0 ? ": " + Loc.T("ui_pick_no_supply") : "");
+                GUI.Label(supRect, UiStyle.Ellipsize(supLine, small, supRect.width), small);
+                TipRoot(supRect, supLine + "\n\n" + string.Format(Loc.T("ui_tip_line_supply"), sup, worst.Tiles.Count));
+                var fixBtn = new Rect(r.xMax - 12 - 236, frontRect.yMax + 4, 236, 28);
+                if (Btn(fixBtn, FixButtonText(fix), buttonC)) BuildSupplyForArmy();   // a click that cannot work says why in a toast
+                TipRoot(fixBtn, Loc.T("ui_fix_supply") + "\n\n" + FixTip(fix));
+            }
 
             // progress and cost lines
             long avgXp = 0; foreach (var u in units) avgXp += u.Experience; if (units.Count > 0) avgXp /= units.Count;

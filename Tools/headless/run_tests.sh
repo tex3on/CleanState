@@ -12,6 +12,15 @@ if [ "$1" = "frontquality" ]; then   # bash Tools/headless/run_tests.sh frontqua
   dotnet run -c Release --project Tools/headless/FrontQuality.csproj -- "${2:-5}" "${3:-5}" "${4:-365}" "${5:-3}"; exit $?
 fi
 export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
+# Localization check: every country tag and sea must have a name in en.json and ru.json. gen_data.py used to erase them (build_world.py appends them),
+# which showed raw keys on the map. The one correct way to regenerate the data is: python Tools/regen_all.py [uniform]
+LORE="$GS_DATA/lore/zemlya_lore.json"; MISSING=""
+KEYS="LAB VAL TNR $(grep -o '"tag": *"[A-Z]*"' "$LORE" | grep -o '[A-Z][A-Z]*"$' | tr -d '"' | sort -u | tr '\n' ' ') sea_1"
+for lang in en ru; do
+  for k in $KEYS; do grep -q "\"$k\" *:" "$GS_DATA/localization/$lang.json" || MISSING="$MISSING ${lang}.json:${k}"; done
+done
+if [ -n "$MISSING" ]; then echo "LOCALIZATION FAILED: country/sea names missing from:$MISSING" >&2; echo "  Regenerate with ONE command: python Tools/regen_all.py   (never gen_data.py alone)" >&2; exit 1; fi
+echo "[localization] country and sea names present in en.json and ru.json"
 if command -v dotnet >/dev/null 2>&1 && [ -n "$(dotnet --list-sdks 2>/dev/null)" ]; then
   echo "[dotnet] FoundationTest"; dotnet run -c Release --project Tools/headless/Foundation.csproj
   echo "[dotnet] ViewTest (tile polygons / picking)"; dotnet run -c Release --project Tools/headless/View.csproj

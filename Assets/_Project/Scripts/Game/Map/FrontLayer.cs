@@ -17,6 +17,8 @@ namespace GS.Game
     {
         public static readonly Color Hold = new Color(0.20f, 0.48f, 1f, 1f), Attack = new Color(0.95f, 0.18f, 0.14f, 1f);
         static readonly Color Casing = new Color(0f, 0f, 0f, 0.55f);
+        /// <summary>The dashed band on tiles that have no supply. Never colour alone: it is dashed, wider than a front line, and the tags / tooltips say "N of M supplied".</summary>
+        public static readonly Color NoSupply = new Color(1f, 0.45f, 0.16f, 1f);
         const float FullPx = 3.5f, MainPx = 5f, FaintPx = 1.6f, CasingPx = 2f, DashPx = 16f, GapPx = 10f, ArrowLenPx = 46f, ArrowHeadPx = 20f;
 
         Simulation sim; MapViewData view; GameRoot root;
@@ -271,11 +273,21 @@ namespace GS.Game
             glowMesh.RecalculateBounds();
         }
 
-        /// <summary>A thick band along the real tile boundary: soft outer glow in three steps, a dark casing, a bright cream core. Never colour alone: the band is also far wider than any other line.</summary>
+        /// <summary>
+        /// A thick band along the real tile boundary: soft outer glow in three steps, a dark casing, a bright cream core. Never colour alone: the band is also far wider than any other line.
+        /// The part of the stretch that has supply gets the normal band; the tiles without supply get a dashed orange band instead (and only the faint outer glow, so the whole stretch stays visible).
+        /// </summary>
         void AddBand(Band b, float px, float strength)
         {
+            List<int> bad = null, good = b.Tiles;
+            if (sim.State.PlayerCountry >= 0 && StretchSupply.Known(sim))
+            {
+                bad = StretchSupply.UnsuppliedTiles(sim, sim.State.PlayerCountry, b.Tiles);
+                if (bad.Count > 0) { good = new List<int>(); foreach (int t in b.Tiles) if (!bad.Contains(t)) good.Add(t); }
+                else bad = null;
+            }
             Vector2 side;
-            foreach (var raw in Stitch(b.Tiles, b.Enemy, out side))
+            foreach (var raw in Stitch(good, b.Enemy, out side))
             {
                 if (raw.Count < 2) continue;
                 var line = Thin(Smooth(raw, 2), px * 3f);
@@ -283,6 +295,32 @@ namespace GS.Game
                 for (int i = 0; i < widths.Length; i++) Strip(line, widths[i] * px, new Color(Cream.r, Cream.g, Cream.b, alphas[i] * strength), -0.2f);
                 Strip(line, 13f * px, new Color(0f, 0f, 0f, 0.55f * strength), -0.21f);
                 Strip(line, 8f * px, new Color(Cream.r, Cream.g, Cream.b, strength), -0.22f);
+            }
+            if (bad == null) return;
+            foreach (var raw in Stitch(bad, b.Enemy, out side))
+            {
+                if (raw.Count < 2) continue;
+                var line = Thin(Smooth(raw, 2), px * 3f);
+                float[] widths = { 40f, 30f }; float[] alphas = { 0.05f, 0.08f };
+                for (int i = 0; i < widths.Length; i++) Strip(line, widths[i] * px, new Color(NoSupply.r, NoSupply.g, NoSupply.b, alphas[i] * strength), -0.2f);
+            }
+            AddNoSupply(bad, b.Enemy, px, strength, 9f);
+        }
+
+        /// <summary>Dashed band (dark casing + orange) along the border of these tiles: "no supply here".</summary>
+        void AddNoSupply(IList<int> tiles, int enemy, float px, float strength, float widthPx)
+        {
+            if (tiles.Count == 0) return;
+            Vector2 side;
+            foreach (var raw in Stitch(tiles, enemy, out side))
+            {
+                if (raw.Count < 2) continue;
+                var line = Thin(Smooth(raw, 2), px * 3f);
+                foreach (var piece in Dash(line, 15f * px, 9f * px))
+                {
+                    Strip(piece, (widthPx + 5f) * px, new Color(0f, 0f, 0f, 0.7f * strength), -0.215f);
+                    Strip(piece, widthPx * px, new Color(NoSupply.r, NoSupply.g, NoSupply.b, strength), -0.225f);
+                }
             }
         }
         // ------------------------------------------------------------------ selection
@@ -342,6 +380,7 @@ namespace GS.Game
             if (s.PlayerCountry >= 0)
             {
                 bool all = root != null && root.Hud != null && root.Hud.FrontsPanelOpen;
+                bool supplyKnown = StretchSupply.Known(sim);
                 var sel = SelectedDirections();
                 foreach (var f in s.Fronts)
                 {
@@ -393,6 +432,11 @@ namespace GS.Game
                                     acc += sl;
                                 }
                             }
+                        }
+                        if (supplyKnown)   // the tiles of this direction without supply: a dashed band over the line (thin on faint lines)
+                        {
+                            var bad = StretchSupply.UnsuppliedTiles(sim, f.Owner, d.Tiles);
+                            if (bad.Count > 0) AddNoSupply(bad, f.Enemy, px, full ? 1f : 0.7f, full ? 8f : 5f);
                         }
                         if (best > 0f) Arrow(arrowFrom, arrowDir, px, c);   // exactly one arrow per direction
                         if (tag.Lines.Count > 0) Tags.Add(tag);

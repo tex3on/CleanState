@@ -83,11 +83,20 @@ namespace GS.Game
                 var sb = new StringBuilder();
                 sb.Append(tint != null ? "<color=" + tint + "><b>" + stance + "</b></color>" : "<b>" + stance + "</b>");
                 sb.Append(" · ").Append(string.Format(Loc.T("ui_tag_div"), n));
+                var tagDir = f != null ? f.Directions.Find(d => d.Id == tg.Direction) : null;
+                if (tagDir != null && StretchSupply.Known(sim))   // "3 of 21 supplied" (words, not only colour); none at all: NO SUPPLY
+                {
+                    int sup = StretchSupply.SuppliedCount(sim, me, tagDir.Tiles), tot = tagDir.Tiles.Count;
+                    sb.Append(" · ");
+                    if (sup == 0) sb.Append("<color=" + UiStyle.HexBad + "><b>" + Loc.T("ui_tag_nosupply") + "</b></color>");
+                    else if (sup < tot) sb.Append("<color=" + UiStyle.HexWarn + ">" + string.Format(Loc.T("ui_tag_supply"), sup, tot) + "</color>");
+                    else sb.Append(string.Format(Loc.T("ui_tag_supply"), sup, tot));
+                }
                 bool selected = selArmy != 0 && EffectiveGroup(tg) == selArmy;
                 var g = selected ? DeleteGroupCommand.FindGroup(Root.Player, selArmy) : null;
                 if (g != null) sb.Append(" · ").Append(g.Name);
                 var content = new GUIContent(sb.ToString());
-                float w = Mathf.Min(300f, tagStyle.CalcSize(content).x + 16f);
+                float w = Mathf.Min(420f, tagStyle.CalcSize(content).x + 16f);
                 var r = new Rect(p.x - w / 2f, p.y - 11f, w, 22f);
                 bool clash = false; foreach (var o in tagRects) if (o.x < r.xMax + 4 && r.x - 4 < o.xMax && o.y < r.yMax + 2 && r.y - 2 < o.yMax) { clash = true; break; }
                 if (clash && i != hovered) continue;
@@ -107,6 +116,11 @@ namespace GS.Game
                 var sb = new StringBuilder();
                 sb.Append(Loc.T(tg.Peace ? "ui_tip_line_peace" : (tg.Attack ? "ui_tip_line_attack" : "ui_tip_line_hold")));
                 sb.Append("\n\n").Append(string.Format(Loc.T("ui_tip_line_info"), Loc.T(s.Countries[f.Enemy].Tag), dir != null ? dir.Tiles.Count : 0, n));
+                if (dir != null && StretchSupply.Known(sim))
+                {
+                    int sup = StretchSupply.SuppliedCount(sim, me, dir.Tiles);
+                    sb.Append("\n").Append(sup < dir.Tiles.Count ? "<color=" + UiStyle.HexWarn + ">" : "").Append(string.Format(Loc.T("ui_tip_line_supply"), sup, dir.Tiles.Count)).Append(sup < dir.Tiles.Count ? "</color>" : "");
+                }
                 int grp = EffectiveGroup(tg); var army = grp != 0 ? DeleteGroupCommand.FindGroup(Root.Player, grp) : null;
                 sb.Append("\n").Append(army != null ? string.Format(Loc.T("ui_tip_line_army"), army.Name) : Loc.T("ui_tip_line_noarmy"));
                 tips.Add(new TipEntry { R = new Rect(m.x - 1, m.y - 1, 2, 2), Text = sb.ToString(), Bounds = new Rect(0, 0, 100000, 100000) });

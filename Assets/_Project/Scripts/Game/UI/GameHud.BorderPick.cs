@@ -18,6 +18,7 @@ namespace GS.Game
         Stretch pickHover;                             // the stretch under the mouse (null = none)
         List<int> pickBand = new List<int>();          // what is lit: the stretch, or the part between press and mouse while dragging
         int pickPressTile = -1; Stretch pickPressStretch;
+        List<int> pickLastTiles; int pickLastEnemy = -1; float pickLastT;   // the border pointed at last: the banner button builds supply for it while the mouse travels up to the button
 
         public bool PickingBorder { get { return picking; } }
 
@@ -29,7 +30,7 @@ namespace GS.Game
             int group = CurrentArmyGroup();
             if (group == 0 || DeleteGroupCommand.FindGroup(Root.Player, group) == null) { Toast(Loc.T("ui_pick_need_army")); return false; }
             naming = false; generalList = false; panel = Panel.None;   // the map is what we point at: nothing may stand in the way
-            pickGroup = group; pickTick = -1; pickHover = null; pickBand.Clear(); pickPressStretch = null; pickPressTile = -1; pickHoverTile = -3; pickForcedTile = -2;
+            pickGroup = group; pickTick = -1; pickHover = null; pickBand.Clear(); pickLastTiles = null; pickPressStretch = null; pickPressTile = -1; pickHoverTile = -3; pickForcedTile = -2;
             RefreshPickStretches();
             if (pickStretches.Count == 0) { Toast(Loc.T("ui_no_war_front")); return false; }
             picking = true;
@@ -38,7 +39,7 @@ namespace GS.Game
 
         public void CancelBorderPick()
         {
-            picking = false; pickHover = null; pickBand.Clear(); pickPressStretch = null; pickPressTile = -1; pickForcedTile = -2;
+            picking = false; pickHover = null; pickBand.Clear(); pickLastTiles = null; pickPressStretch = null; pickPressTile = -1; pickForcedTile = -2;
             if (Root != null && Root.FrontView != null) Root.FrontView.SetPreview(0, null);
         }
 
@@ -109,6 +110,88 @@ namespace GS.Game
                 pickBand = pickHover != null ? pickHover.Tiles : new List<int>();
             }
             Root.FrontView.SetPreview(pickHover != null ? pickHover.Enemy : 0, pickBand);
+            if (pickHover != null && pickBand.Count > 0) { pickLastTiles = new List<int>(pickBand); pickLastEnemy = pickHover.Enemy; pickLastT = Time.unscaledTime; }
+            else if (!(OverUi(m) && pickForcedTile == -2) && Time.unscaledTime - pickLastT > 2.5f) pickLastTiles = null;   // over the banner it stays; elsewhere it fades after a moment
+        }
+
+        // ------------------------------------------------------------------ supply of a front: "N of M tiles supplied" and the one-click supply point
+        readonly Dictionary<string, SupplyFix> fixCache = new Dictionary<string, SupplyFix>(); string fixStamp;
+
+        /// <summary>Advice for a set of tiles of the player's border: where one supply point would help. Cached for the day (the search is not free).</summary>
+        SupplyFix FixFor(IList<int> tiles)
+        {
+            var s = Root.Sim.State; int me = Root.Player.Index;
+            string stamp = s.Tick + ":" + s.SupplyPoints.Count + ":" + s.Countries[me].Money;
+            if (stamp != fixStamp) { fixCache.Clear(); fixStamp = stamp; }
+            var key = new StringBuilder(); foreach (int t in tiles) key.Append(t).Append(',');
+            SupplyFix f; string k = key.ToString();
+            if (!fixCache.TryGetValue(k, out f)) fixCache[k] = f = StretchSupply.BestPoint(Root.Sim, me, tiles);
+            return f;
+        }
+
+        /// <summary>"3 of 21 tiles supplied", warn colour when some are missing, bad when none has supply (text carries the meaning, the colour only helps).</summary>
+        string SupplyCoverText(int supplied, int total)
+        {
+            string t = string.Format(Loc.T("ui_supply_cover"), supplied, total);
+            return supplied == 0 && total > 0 ? "<color=" + UiStyle.HexBad + "><b>" + t + "</b></color>" : (supplied < total ? "<color=" + UiStyle.HexWarn + ">" + t + "</color>" : t);
+        }
+
+        /// <summary>The text of the error of a fix, for a button tooltip or a toast.</summary>
+        string FixErrorText(SupplyFix fix)
+        {
+            string text = Loc.T("err_" + fix.Error);
+            if (fix.Error == "no_money") text += " ($" + Fx.Format(fix.Cost, 0) + ")";
+            return text;
+        }
+
+        /// <summary>The tooltip of the build button: where the point goes, what it gives, what it costs; or why it cannot be built.</summary>
+        string FixTip(SupplyFix fix)
+        {
+            if (fix.Error != null && fix.Tile < 0) return FixErrorText(fix);
+            var sim = Root.Sim; int ri = sim.State.Tiles[fix.Tile].Region;
+            string tip = string.Format(Loc.T("ui_tip_fix_supply"), ri >= 0 ? sim.State.Regions[ri].Id : "#" + fix.Tile, fix.Covers, fix.Unsupplied - fix.Pending, Fx.Format(fix.Cost, 0), sim.Db.Rules.SupplyPointBuildDays);
+            return fix.Error != null ? "<color=" + UiStyle.HexBad + ">" + FixErrorText(fix) + "</color>\n\n" + tip : tip;
+        }
+
+        string FixButtonText(SupplyFix fix)
+        {
+            return Loc.T("ui_fix_supply_short") + "  <color=" + UiStyle.HexMuted + ">$" + Fx.Format(fix.Cost, 0) + "</color>";
+        }
+
+        /// <summary>The one-click fix: builds the supply point BestPoint chose for these tiles (the existing BuildSupplyPointCommand). Never called by itself: only a click.</summary>
+        bool BuildSupplyFor(IList<int> tiles)
+        {
+            if (Root.Player == null || tiles == null || tiles.Count == 0) return false;
+            var fix = FixFor(tiles);
+            if (fix.Tile < 0 || fix.Error != null) { Toast(FixErrorText(fix), 5f); return false; }   // the reason as a toast: no money, region limit, no tile ...
+            if (!Root.Issue(new BuildSupplyPointCommand { CountryIndex = Root.Player.Index, Tile = fix.Tile })) return false;
+            var s = Root.Sim.State; int ri = s.Tiles[fix.Tile].Region;
+            Toast(string.Format(Loc.T("ui_fix_supply_done"), ri >= 0 ? s.Regions[ri].Id : "#" + fix.Tile, fix.Covers, Root.Sim.Db.Rules.SupplyPointBuildDays, Fx.Format(fix.Cost, 0)), 5f);
+            fixCache.Clear();
+            return true;
+        }
+
+        /// <summary>Pick mode: the banner button (autotest too). Builds supply for the border pointed at last.</summary>
+        public bool PickBuildSupply() { return picking && BuildSupplyFor(pickLastTiles); }
+
+        /// <summary>Army panel: the button of the front line. Builds supply for the direction of the selected army that has the most tiles without supply.</summary>
+        public bool BuildSupplyForArmy()
+        {
+            var dir = WorstSupplyDirection(CurrentArmyGroup());
+            return dir != null && BuildSupplyFor(dir.Tiles);
+        }
+
+        /// <summary>The direction of an army with the most tiles without supply (the lowest id on a tie); null = none, or the supply map is not known yet.</summary>
+        DirectionState WorstSupplyDirection(int group)
+        {
+            if (group == 0 || Root.Player == null || !StretchSupply.Known(Root.Sim)) return null;
+            DirectionState worst = null; int most = 0;
+            foreach (var d in ArmyDirections(group))
+            {
+                int bad = d.Tiles.Count - StretchSupply.SuppliedCount(Root.Sim, Root.Player.Index, d.Tiles);
+                if (bad > most) { most = bad; worst = d; }
+            }
+            return worst;
         }
 
         // ------------------------------------------------------------------ mouse (GameRoot forwards press / release; the autotest calls ClickBorder)
@@ -150,7 +233,7 @@ namespace GS.Game
             if (dir != null) foreach (int t in dir.Tiles) if (sim.Cache.IsSupplied(me.Index, t)) supplied++;
             var g = DeleteGroupCommand.FindGroup(me, pickGroup);
             string msg = string.Format(Loc.T("ui_front_created_stretch"), g != null ? g.Name : "", Loc.T(s.Countries[st.Enemy].Tag), tiles);
-            bool warn = supplied == 0 && s.Tick > 0;   // the supply map exists only after the first day
+            bool warn = supplied == 0 && StretchSupply.Known(sim);   // the supply map exists only after the first day
             if (warn) msg += " " + Loc.T("ui_pick_no_supply");
             Toast(msg, warn ? 6f : 3f);
             CancelBorderPick();
@@ -171,13 +254,31 @@ namespace GS.Game
         void DrawBorderPickBanner(float W)
         {
             if (!picking) return;
-            var r = Area(new Rect(W / 2 - 300, TopH + 10, 600, 62));
-            GUI.Label(new Rect(r.x + 14, r.y + 6, r.width - 28, 24), Loc.T("ui_pick_border_banner"), label);
+            // the border pointed at last, when it has tiles without supply: a line about it and the one-click button (the mouse can travel up here: the last border stays for a moment)
+            SupplyFix fix = null; int lastSupplied = 0;
+            bool known = StretchSupply.Known(Root.Sim);
+            if (known && pickLastTiles != null && pickLastTiles.Count > 0)
+            {
+                lastSupplied = StretchSupply.SuppliedCount(Root.Sim, Root.Player.Index, pickLastTiles);
+                if (lastSupplied < pickLastTiles.Count) fix = FixFor(pickLastTiles);
+            }
+            float h = 62 + (fix != null ? 62 + (fix.Error != null ? 22 : 0) : 0);
+            var r = Area(new Rect(W / 2 - 370, TopH + 10, 740, h));   // wide enough for the Russian banner text
+            GUI.Label(new Rect(r.x + 14, r.y + 6, r.width - 28, 24), UiStyle.Ellipsize(Loc.T("ui_pick_border_banner"), label, r.width - 28), label);
             var g = DeleteGroupCommand.FindGroup(Root.Player, pickGroup);
             string sub = pickHover != null
                 ? string.Format(Loc.T("ui_pick_hover"), Loc.T(Root.Sim.State.Countries[pickHover.Enemy].Tag), pickBand.Count)
                 : "<color=" + UiStyle.HexMuted + ">" + (g != null ? g.Name : "") + " · F / Esc</color>";
             GUI.Label(new Rect(r.x + 14, r.y + 32, r.width - 28, 24), sub, small);
+            if (fix != null)
+            {
+                string cover = string.Format(Loc.T("ui_supply_cover_front"), Loc.T(Root.Sim.State.Countries[pickLastEnemy].Tag), lastSupplied, pickLastTiles.Count);
+                GUI.Label(new Rect(r.x + 14, r.y + 58, r.width - 28, 22), (lastSupplied == 0 ? "<color=" + UiStyle.HexBad + ">" : "<color=" + UiStyle.HexWarn + ">") + cover + "</color>", small);
+                var btn = new Rect(r.x + 14, r.y + 82, r.width - 28, 28);
+                if (Btn(btn, Loc.T("ui_fix_supply") + "  <color=" + UiStyle.HexMuted + ">$" + Fx.Format(fix.Cost, 0) + " · " + Root.Sim.Db.Rules.SupplyPointBuildDays + " " + Loc.T("ui_days") + "</color>", buttonC)) PickBuildSupply();   // a click that cannot work says why in a toast
+                TipRoot(btn, FixTip(fix));
+                if (fix.Error != null) GUI.Label(new Rect(r.x + 14, r.y + 112, r.width - 28, 22), "<color=" + UiStyle.HexBad + ">" + FixErrorText(fix) + "</color>", small);
+            }
 
             // the text that follows the mouse: what a click will do, and whether the divisions can be supplied there
             if (Event.current.type != EventType.Repaint || pickHover == null) return;
@@ -188,10 +289,12 @@ namespace GS.Game
             int units = ArmyUnits(pickGroup).Count;
             bool part = pickBand.Count < pickHover.Tiles.Count && pickPressStretch != null;
             sb.Append("\n").Append(part ? string.Format(Loc.T("ui_pick_hover_part"), g != null ? g.Name : "", pickBand.Count) : string.Format(Loc.T("ui_pick_hover_click"), g != null ? g.Name : "", units));
-            int supplied = 0; foreach (int t in pickBand) if (Root.Sim.Cache.IsSupplied(Root.Player.Index, t)) supplied++;
-            if (Root.Sim.State.Tick == 0) { }   // nothing is known about supply before the first day
+            int supplied = StretchSupply.SuppliedCount(Root.Sim, Root.Player.Index, pickBand);
+            if (!known) { }   // nothing is known about supply before the first day
             else if (supplied == 0) sb.Append("\n<color=" + UiStyle.HexWarn + ">").Append(Loc.T("ui_pick_no_supply")).Append("</color>");
             else if (supplied < pickBand.Count) sb.Append("\n").Append(string.Format(Loc.T("ui_pick_some_supply"), supplied, pickBand.Count));
+            else sb.Append("\n").Append(SupplyCoverText(supplied, pickBand.Count));
+            if (known && supplied < pickBand.Count) sb.Append("\n<color=" + UiStyle.HexMuted + ">").Append(Loc.T("ui_pick_fix_hint")).Append("</color>");
             tips.Add(new TipEntry { R = new Rect(m.x - 1, m.y - 1, 2, 2), Text = sb.ToString(), Bounds = new Rect(0, 0, 100000, 100000) });
         }
 

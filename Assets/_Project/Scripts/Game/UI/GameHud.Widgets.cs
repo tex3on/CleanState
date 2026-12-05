@@ -97,7 +97,7 @@ namespace GS.Game
         {
             int g = CurrentArmyGroup();
             bool bar = g != 0 && DeleteGroupCommand.FindGroup(Root.Player, g) != null;
-            reservedBottom = Mathf.Max(LogH + 16f, bar ? ArmyBarH + 16f : (CanFormArmy(g) ? 64f : 0f));
+            reservedBottom = Mathf.Max(LogH + 16f, bar ? ArmyBarHeight(g) + 16f : (CanFormArmy(g) ? 64f : 0f));
         }
 
         Rect BeginPanel(string heading, float wantW)

@@ -49,7 +49,7 @@ namespace GS.Game
     ///                                        | spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
     ///                                        = a division of `country` standing `depth` tiles inside the land of `enemy`, selected, camera on it (its tile is remembered for the assert debug_tile_held_by)
     ///   screenshot{name}                     PNG of the screen (paused, camera settled)
-    ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | army_on_front{min} | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | army_on_front{min} | supply_points{min} | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
     ///   log{text}                            a line in the report and the log
     /// </summary>
     public sealed class AutoTestRunner : MonoBehaviour
@@ -401,6 +401,8 @@ namespace GS.Game
                 case "pick_hover": hud.HoverBorder(s["tile"] == null ? -1 : Tile(s["tile"])); break;   // the mouse stands on this tile: its stretch lights up
                 case "pick_click": ok = hud.ClickBorder(Tile(s["tile"]), s["end_tile"] != null ? Tile(s["end_tile"]) : -1); break;   // click (or drag tile -> end_tile) on a stretch
                 case "pick_cancel": hud.CancelBorderPick(); break;
+                case "pick_build_supply": ok = hud.PickBuildSupply(); break;                           // the banner button: supply point for the border pointed at last
+                case "army_build_supply": ok = hud.BuildSupplyForArmy(); break;                        // the army panel button: supply point for the front of the selected army
                 case "flash_borders": hud.FlashBorders(s["seconds"] != null ? (float)s["seconds"] : 2f); break;
                 case "standing_front": ok = hud.CreateStandingFront(Country(s["country"])); break;
                 case "auto_cover": { bool want = s["on"] == null || (bool)s["on"]; ok = me.AutoCover == want || hud.ToggleAutoCover(); break; }
@@ -613,6 +615,14 @@ namespace GS.Game
                         int n = 0; foreach (var u in st.Units) if (u.Owner == root.Player.Index && u.Direction != 0) n++;
                         int min = (int?)s["min"] ?? 1;
                         r.Detail = n + " divisions are on a front direction";
+                        if (n < min) r.Fail(r.Detail + ", expected at least " + min);
+                        break;
+                    }
+                case "supply_points":   // supply points of the player (also those under construction)
+                    {
+                        int n = 0; foreach (var sp in st.SupplyPoints) if (sp.Owner == root.Player.Index) n++;
+                        int min = (int?)s["min"] ?? 1;
+                        r.Detail = n + " supply points of the player";
                         if (n < min) r.Fail(r.Detail + ", expected at least " + min);
                         break;
                     }

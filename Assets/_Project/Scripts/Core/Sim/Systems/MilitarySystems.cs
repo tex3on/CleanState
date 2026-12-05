@@ -148,6 +148,7 @@ namespace GS.Core
                     }
                 }
             }
+            sim.Cache.SupplyReady = true;
         }
     }
 

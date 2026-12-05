@@ -4,6 +4,25 @@ ROOT = _os.path.join(_os.path.dirname(__file__), "..", "Assets", "StreamingAsset
 def w(rel, obj):
     p = os.path.join(ROOT, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, indent=2)
+
+import re as _re_names
+def keep_world_names(lang, d):
+    """Tools/build_world.py APPENDS the names of the countries (tag), seas (sea_N) and alliances to localization/<lang>.json, but this script writes that file from
+    scratch: without this the names were erased every time (the map showed raw keys). Read them back from the existing file and keep them.
+    The one correct way to regenerate everything is Tools/regen_all.py (it runs both scripts in order)."""
+    p = os.path.join(ROOT, "localization", lang + ".json")
+    d = dict(d)   # a copy: the caller still compares en and ru key sets
+    if not os.path.exists(p): return d
+    old = json.load(open(p, encoding="utf-8"))
+    alliances = set()
+    lp = os.path.join(ROOT, "lore", "zemlya_lore.json")
+    if os.path.exists(lp): alliances = set(a["id"] for a in json.load(open(lp, encoding="utf-8")).get("alliances", []))
+    kept = 0
+    for k, v in old.items():
+        if k in d: continue
+        if _re_names.fullmatch(r"[A-Z]{2,4}", k) or _re_names.fullmatch(r"sea_\d+", k) or k in alliances: d[k] = v; kept += 1
+    print("localization/%s.json: kept %d country/sea/alliance names written by build_world.py" % (lang, kept))
+    return d
 def Y(food=0, production=0, money=0, science=0, pp=0):
     d = {}
     if food: d["food"]=food
@@ -484,8 +503,16 @@ ARMY_EN = {
  "ui_pick_need_army":"Select an army first, then press Create front.",
  "ui_pick_hover":"<b>{0}</b> border · {1} tiles","ui_pick_hover_click":"Click: army \"{0}\" ({1} divisions) covers this stretch. Drag along the border to pick only a part.",
  "ui_pick_hover_part":"Release: army \"{0}\" covers these {1} tiles.",
- "ui_pick_no_supply":"No supply on this stretch: divisions cannot hold it. Build a supply point nearby.","ui_pick_some_supply":"Supply on {0} of {1} tiles; divisions hold only those.",
+ "ui_pick_no_supply":"No supply on this border: build a supply point","ui_pick_some_supply":"{0} of {1} tiles supplied: divisions stand only on those.",
  "ui_front_created_stretch":"Front created: army \"{0}\" holds the {1} border, {2} tiles. It starts on Hold.",
+ "ui_supply_cover":"{0} of {1} tiles supplied","ui_tag_supply":"{0} of {1} supplied","ui_tag_nosupply":"NO SUPPLY","ui_supply_cover_front":"<b>{0}</b> border: {1} of {2} tiles supplied",
+ "ui_fix_supply":"Build supply point for this front","ui_fix_supply_short":"Build supply point",
+ "ui_tip_fix_supply":"Builds ONE supply point on your tile in region {0}. It will supply {1} of the {2} tiles of this front that have none. Cost ${3}, ready in {4} days. Nothing is built until you press this.",
+ "ui_fix_supply_done":"Supply point ordered in region {0}: {1} more tiles of this front get supply in {2} days. Cost ${3}.",
+ "ui_tip_line_supply":"{0} of {1} tiles of this line have supply. The dashed orange band marks the tiles without supply: divisions stand only on tiles that have it.",
+ "ui_pick_fix_hint":"The button at the top builds a supply point for the border you last pointed at.",
+ "err_no_supply_tile":"No tile of yours is near enough to bring supply to this front","err_supply_under_construction":"A supply point for this front is already under construction",
+ "err_nothing_to_fix":"Every tile of this front already has supply","err_supply_unknown":"Supply is calculated after the first day",
  "ui_army_front_line":"Front: {0} border, {1} tiles, {2} divisions","ui_army_no_front":"No front yet. Press Create front and pick a border.",
  "ui_auto_cover_on":"Auto-cover on: idle divisions will hold your borders","ui_auto_cover_off":"Auto-cover off: divisions stay where they are",
  "ui_tag_hold":"HOLD","ui_tag_attack":"ATTACK","ui_tag_peace":"PEACE","ui_tag_div":"{0} div.",
@@ -538,8 +565,16 @@ ARMY_RU = {
  "ui_pick_need_army":"Сначала выберите армию, потом нажмите «Создать фронт».",
  "ui_pick_hover":"Граница с <b>{0}</b> · {1} тайлов","ui_pick_hover_click":"Щелчок: армия «{0}» ({1} дивизий) прикроет этот участок. Протяните вдоль границы, чтобы взять только часть.",
  "ui_pick_hover_part":"Отпустите: армия «{0}» прикроет эти {1} тайлов.",
- "ui_pick_no_supply":"На этом участке нет снабжения: дивизии не смогут его держать. Постройте рядом пункт снабжения.","ui_pick_some_supply":"Снабжение есть на {0} из {1} тайлов; дивизии держат только их.",
+ "ui_pick_no_supply":"На этой границе нет снабжения: постройте пункт снабжения","ui_pick_some_supply":"Снабжение на {0} из {1} тайлов: дивизии стоят только на них.",
  "ui_front_created_stretch":"Фронт создан: армия «{0}» держит границу с {1}, {2} тайлов. Начинает с обороны.",
+ "ui_supply_cover":"Снабжение на {0} из {1} тайлов","ui_tag_supply":"снабжено {0} из {1}","ui_tag_nosupply":"НЕТ СНАБЖЕНИЯ","ui_supply_cover_front":"Граница с <b>{0}</b>: снабжение на {1} из {2} тайлов",
+ "ui_fix_supply":"Построить пункт снабжения для этого фронта","ui_fix_supply_short":"Построить пункт снабжения",
+ "ui_tip_fix_supply":"Строит ОДИН пункт снабжения на вашем тайле в регионе {0}. Он даст снабжение {1} из {2} тайлов этого фронта, у которых его нет. Цена ${3}, готовность через {4} дн. Пока вы не нажмёте, ничего не строится.",
+ "ui_fix_supply_done":"Пункт снабжения заказан в регионе {0}: ещё {1} тайлов фронта получат снабжение через {2} дн. Цена ${3}.",
+ "ui_tip_line_supply":"На {0} из {1} тайлов этой линии есть снабжение. Пунктирная оранжевая полоса — тайлы без снабжения: дивизии стоят только там, где оно есть.",
+ "ui_pick_fix_hint":"Кнопка сверху строит пункт снабжения для границы, на которую вы показывали последней.",
+ "err_no_supply_tile":"Нет вашего тайла достаточно близко, чтобы дать снабжение этому фронту","err_supply_under_construction":"Пункт снабжения для этого фронта уже строится",
+ "err_nothing_to_fix":"На всех тайлах этого фронта уже есть снабжение","err_supply_unknown":"Снабжение считается после первого дня",
  "ui_army_front_line":"Фронт: граница с {0}, {1} тайлов, {2} дивизий","ui_army_no_front":"Фронта ещё нет. Нажмите «Создать фронт» и выберите границу.",
  "ui_auto_cover_on":"Авто-прикрытие включено: свободные дивизии будут держать ваши границы","ui_auto_cover_off":"Авто-прикрытие выключено: дивизии остаются на местах",
  "ui_tag_hold":"ОБОРОНА","ui_tag_attack":"АТАКА","ui_tag_peace":"МИР","ui_tag_div":"{0} див.",
@@ -642,7 +677,7 @@ PEACE_RU = {
 }
 assert set(PEACE_EN) == set(PEACE_RU), "PEACE strings: en/ru keys differ: " + str(sorted(set(PEACE_EN) ^ set(PEACE_RU)))
 ru.update(PEACE_RU)
-w("localization/ru.json", ru)
+w("localization/ru.json", keep_world_names("ru", ru))
 en = {
  # terrain, resources
  "ocean":"Ocean","plains":"Plains","grassland":"Grassland","forest":"Forest","hills":"Hills","mountains":"Mountains","desert":"Desert","marsh":"Marsh","tundra":"Tundra / ice",
@@ -720,5 +755,5 @@ en.update(PEACE_EN)
 import re as _re
 assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
 assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"
-w("localization/en.json", en)
+w("localization/en.json", keep_world_names("en", en))
 print("ok")

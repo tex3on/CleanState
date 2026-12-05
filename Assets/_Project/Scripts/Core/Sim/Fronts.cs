@@ -383,13 +383,14 @@ namespace GS.Core
         {
             var s = sim.State;
             // orders for idle divisions on a direction
+            var plans = new Dictionary<int, Dictionary<int, int>>();   // direction id -> spread plan, made once per pass (derived from the state, never stored)
             foreach (var u in s.Units.ToArray())
             {
                 if (onlyOwner >= 0 && u.Owner != onlyOwner) continue;
                 if (u.Direction == 0 || u.Path.Count > 0 || u.BattleId != 0 || u.TrainingDays > 0 || u.Retreating) continue;
                 FrontState f; var dir = DirectionById(sim, u.Direction, out f);
                 if (dir == null) { u.Direction = 0; continue; }
-                Order(sim, u, f, dir);
+                Order(sim, u, f, dir, plans);
             }
         }
 
@@ -415,7 +416,7 @@ namespace GS.Core
             return w < 100 ? 100 : w;
         }
 
-        static void Order(Simulation sim, UnitState u, FrontState f, DirectionState dir)
+        static void Order(Simulation sim, UnitState u, FrontState f, DirectionState dir, Dictionary<int, Dictionary<int, int>> plans)
         {
             var s = sim.State;
             var st = Divisions.StatsOf(sim, u);
@@ -455,14 +456,25 @@ namespace GS.Core
             // "free" hex and the surplus waits at its full door for hundreds of days (balance report P3).
             // a direction made for an army (the player picked a stretch) holds only tiles that have supply: a division on an unsupplied border tile loses organization and walks home (ping-pong)
             bool onlySupplied = dir.Group != 0;
-            if (dir.Tiles.Contains(u.Tile) && !(onlySupplied && !sim.Cache.IsSupplied(u.Owner, u.Tile))) return;
+            if (onlySupplied)
+            {
+                // a stretch the player gave to an army: the divisions are spread at equal intervals over its supplied tiles (StretchSupply.SpreadPlan); with no supplied tile nobody walks anywhere
+                Dictionary<int, int> plan;
+                if (!plans.TryGetValue(dir.Id, out plan)) plans[dir.Id] = plan = StretchSupply.SpreadPlan(sim, dir, u.Owner);
+                int target;
+                if (!plan.TryGetValue(u.Id, out target) || target == u.Tile) return;
+                var way = sim.Paths.FindPath(u.Owner, u.Tile, target, 8000);
+                if (way != null) { string legalErr; way = Advance.LegalPrefix(sim, u.Owner, way, out legalErr); }
+                if (way != null && way.Count > 0) { u.Path = way; u.MoveProgress = 0; }
+                return;
+            }
+            if (dir.Tiles.Contains(u.Tile)) return;
             int bestTile = -1; long bestScore = long.MaxValue;
             foreach (int t in dir.Tiles)
             {
                 int friends = 0; foreach (var o in sim.Cache.UnitsAt(t)) if (o.Owner == u.Owner) friends++;
                 int coming; arriving.TryGetValue(t, out coming); friends += coming;
                 if (friends >= sim.StackSoft(t)) continue;
-                if (onlySupplied && !sim.Cache.IsSupplied(u.Owner, t)) continue;
                 long score = friends * 10000L + sim.Graph.Distance(u.Tile, t) * 100L - sim.Db.Terrains[s.Tiles[t].Terrain].DefenseBonusFx / 20;
                 if (score < bestScore) { bestScore = score; bestTile = t; }
             }

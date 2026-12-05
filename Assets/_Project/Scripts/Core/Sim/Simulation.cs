@@ -263,6 +263,7 @@ namespace GS.Core
         public readonly Dictionary<int, UnitState> UnitById = new Dictionary<int, UnitState>();
         public readonly Dictionary<string, int> CountryByTag = new Dictionary<string, int>();
         public bool[] SuppliedFor; // [country * tiles + tile], filled by SupplySystem
+        public bool SupplyReady;   // false after a start or load until the first SupplySystem tick has filled SuppliedFor (derived data, never saved): before that "not supplied" means "not known"
         readonly Dictionary<int, SupplyPointState> supplyPointByTile = new Dictionary<int, SupplyPointState>();
         static readonly List<UnitState> Empty = new List<UnitState>();
 
@@ -328,7 +329,7 @@ namespace GS.Core
             foreach (var c in s.Countries) CountryByTag[c.Tag] = c.Index;
             foreach (var u in s.Units) AddUnit(u);
             foreach (var r in s.Regions) r.Controller = r.CityTile >= 0 ? s.Tiles[r.CityTile].Controller : r.Owner;
-            SuppliedFor = new bool[s.Countries.Count * s.Tiles.Length];
+            SuppliedFor = new bool[s.Countries.Count * s.Tiles.Length]; SupplyReady = false;
             RebuildLinks();
             supplyPointByTile.Clear();
             foreach (var sp in s.SupplyPoints) supplyPointByTile[sp.Tile] = sp;

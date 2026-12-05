@@ -68,7 +68,7 @@ namespace GS.Core
             return part;
         }
 
-        static Dictionary<int, int> Distances(Simulation sim, HashSet<int> set, int start)
+        internal static Dictionary<int, int> Distances(Simulation sim, HashSet<int> set, int start)
         {
             var dist = new Dictionary<int, int> { { start, 0 } };
             var queue = new List<int> { start };
