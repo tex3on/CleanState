@@ -1,0 +1,80 @@
+{
+  "name": "map_borders",
+  "timeout": 300,
+  "steps": [
+    {
+      "op": "log",
+      "text": "Map borders (batch item 8): Political = black country border at every zoom, light grey region borders only when zoomed in; Regions = region borders always. Three zoom levels each"
+    },
+    {
+      "op": "start_game",
+      "country": "LAB"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_political"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 12
+    },
+    {
+      "op": "screenshot",
+      "name": "01_political_zoom_close_12"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 36
+    },
+    {
+      "op": "screenshot",
+      "name": "02_political_zoom_mid_36"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 120
+    },
+    {
+      "op": "screenshot",
+      "name": "03_political_zoom_far_120"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_regions"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 12
+    },
+    {
+      "op": "screenshot",
+      "name": "04_regions_zoom_close_12"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 36
+    },
+    {
+      "op": "screenshot",
+      "name": "05_regions_zoom_mid_36"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 120
+    },
+    {
+      "op": "screenshot",
+      "name": "06_regions_zoom_far_120"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
+  ]
+}

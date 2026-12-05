@@ -20,7 +20,9 @@ namespace GS.Game
         Simulation sim;
         MapViewData view;
         public MapViewData View { get { return view; } }
-        Mesh fillMesh, edgeMesh, borderMesh, cityMesh, selectMesh, supplyMesh;
+        Mesh fillMesh, edgeMesh, borderMesh, regionBorderMesh, countryBorderMesh, cityMesh, selectMesh, supplyMesh;
+        Material regionMat;                  // its own material: the region borders fade with the zoom through the material colour
+        public Camera ViewCamera;            // set by GameRoot: the zoom decides the width of the country border and the fade of the region borders
         Color32[] fillColors;
         Material mat;
         List<int>[] chainsOfTile;
@@ -29,8 +31,8 @@ namespace GS.Game
 
         static readonly Color Sea = new Color32(170, 205, 232, 255);
         static readonly Color SeaDeep = new Color32(150, 190, 222, 255);
-        static readonly Color32 CountryBorder = new Color32(60, 60, 72, 255);
-        static readonly Color32 RegionBorder = new Color32(255, 255, 255, 200);
+        static readonly Color32 CountryBorder = new Color32(0, 0, 0, 255);          // a strict black line at every zoom (batch item 8)
+        static readonly Color32 RegionBorder = new Color32(205, 205, 205, 255);     // light grey; its alpha comes from the zoom (RegionBorderAlpha)
         static readonly Color32 TileEdge = new Color32(255, 255, 255, 70);
         static readonly Color32 Coast = new Color32(105, 150, 190, 255);
 
@@ -42,10 +44,15 @@ namespace GS.Game
             if (mat == null) mat = new Material(Shader.Find("Sprites/Default"));
             fillMesh = MakeLayer("Fill", 0);
             edgeMesh = MakeLayer("TileEdges", 1);
-            borderMesh = MakeLayer("Borders", 2);
-            cityMesh = MakeLayer("Cities", 3);
-            selectMesh = MakeLayer("Selection", 4);
-            supplyMesh = MakeLayer("SupplyOverlay", 5);
+            borderMesh = MakeLayer("Borders", 2);                    // coast
+            regionBorderMesh = MakeLayer("RegionBorders", 2);        // light grey, fades in when zoomed in (Mode Regions: always)
+            if (regionMat == null) regionMat = new Material(mat);
+            regionBorderMesh.name = "RegionBorders";
+            transform.Find("RegionBorders").GetComponent<MeshRenderer>().sharedMaterial = regionMat;
+            countryBorderMesh = MakeLayer("CountryBorders", 3);      // black, constant on-screen width
+            cityMesh = MakeLayer("Cities", 4);
+            selectMesh = MakeLayer("Selection", 5);
+            supplyMesh = MakeLayer("SupplyOverlay", 6);
             supplyOn = false; supplyTick = -1;
             chainsOfTile = new List<int>[sim.Graph.Count];
             for (int c = 0; c < view.chainMeta.Length; c++)
@@ -190,21 +197,49 @@ namespace GS.Game
             Fill(edgeMesh, q);
         }
 
+        /// <summary>World units per screen pixel at the current zoom (the camera is orthographic); a fixed guess without a camera.</summary>
+        float WorldPerPixel() { return ViewCamera != null && Screen.height > 0 ? 2f * ViewCamera.orthographicSize / Screen.height : 0.06f; }
+
+        float countryWpp = -1f;   // the pixel size the country border mesh was built for
+
         public void RebuildBorders()
         {
-            var s = sim.State; var q = NewQuads();
+            var s = sim.State; var qCoast = NewQuads(); var qRegion = NewQuads(); var qCountry = NewQuads();
+            countryWpp = WorldPerPixel();
+            float countryW = CountryBorderPixels * countryWpp, regionW = Mathf.Max(0.075f, RegionBorderPixels * countryWpp);   // wide enough on the screen at every zoom
             for (int c = 0; c < view.chainMeta.Length; c++)
             {
                 int a = view.chainMeta[c][0], b = view.chainMeta[c][1];
-                if (a < 0 || b < 0) { AddChain(q, c, 0.12f, Coast); continue; }
+                if (a < 0 || b < 0) { AddChain(qCoast, c, 0.12f, Coast); continue; }
                 var ta = s.Tiles[a]; var tb = s.Tiles[b];
                 bool wa = sim.Db.Terrains[ta.Terrain].IsWater, wb = sim.Db.Terrains[tb.Terrain].IsWater;
                 if (wa && wb) continue;
-                if (wa != wb) { AddChain(q, c, 0.12f, Coast); continue; }
-                if (ta.Controller != tb.Controller) AddChain(q, c, 0.17f, CountryBorder);
-                else if (ta.Region != tb.Region) AddChain(q, c, 0.075f, RegionBorder);
+                if (wa != wb) { AddChain(qCoast, c, 0.12f, Coast); continue; }
+                if (ta.Controller != tb.Controller) AddChain(qCountry, c, countryW, CountryBorder);
+                else if (ta.Region != tb.Region) AddChain(qRegion, c, regionW, RegionBorder);
             }
-            Fill(borderMesh, q);
+            Fill(borderMesh, qCoast); Fill(regionBorderMesh, qRegion); Fill(countryBorderMesh, qCountry);
+            UpdateBorderZoom();
+        }
+
+        const float CountryBorderPixels = 2.6f;          // the country border is this wide on the screen at every zoom
+        const float RegionBorderPixels = 1.5f;           // region borders: at least this wide on the screen (thinner lines vanish when zoomed out)
+        const float RegionFadeFar = 48f, RegionFadeNear = 26f;   // camera size: region borders are invisible beyond Far and fully there inside Near (Regions mode: always)
+
+        /// <summary>Alpha of the region borders: always 1 in the Regions mode, else fading in between the two zoom thresholds.</summary>
+        public static float RegionBorderAlpha(MapMode mode, float cameraSize)
+        {
+            if (mode == MapMode.Regions) return 1f;
+            return Mathf.Clamp01((RegionFadeFar - cameraSize) / (RegionFadeFar - RegionFadeNear));
+        }
+
+        /// <summary>Called every frame: the region borders fade with the zoom (a material colour, no rebuild); the borders are rebuilt when the zoom changed enough to make their on-screen width visibly different.</summary>
+        public void UpdateBorderZoom()
+        {
+            if (regionMat == null || ViewCamera == null) return;
+            regionMat.color = new Color(1f, 1f, 1f, RegionBorderAlpha(Mode, ViewCamera.orthographicSize));
+            float wpp = WorldPerPixel();
+            if (countryWpp > 0f && (wpp > countryWpp * 1.18f || wpp < countryWpp / 1.18f) && view != null) { countryWpp = wpp; RebuildBorders(); }
         }
 
         // ------------------------------------------------------------------------------------------ cities / selection

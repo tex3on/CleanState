@@ -132,6 +132,7 @@ namespace GS.Game
             eventsDone = 0;
             Sim = sim;
             Map.PlayerCountry = sim.State.PlayerCountry;
+            Map.ViewCamera = Cam.Cam;
             Map.Build(sim, ViewData);
             Units.Init(sim);
             FrontView.Init(sim, Map.View, this);
@@ -233,6 +234,7 @@ namespace GS.Game
             if (Current == Phase.Playing) RunClock();
             UpdateStartHint();
             if (Current == Phase.Playing) Map.RefreshSupplyOverlay(Sim.State.Tick, FirstSelectedUnit());
+            Map.UpdateBorderZoom();
         }
 
         void HandleInput(bool overUi)
@@ -509,6 +511,6 @@ namespace GS.Game
             Loc.Set(DataLoader.LoadLocalization(DataRoot, lang), lang);
         }
 
-        public void SetMapMode(MapMode m) { Map.Mode = m; Map.Recolor(); }
+        public void SetMapMode(MapMode m) { Map.Mode = m; Map.Recolor(); Map.UpdateBorderZoom(); }
     }
 }
