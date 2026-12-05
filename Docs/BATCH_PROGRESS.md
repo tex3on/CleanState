@@ -1,0 +1,34 @@
+# Batch progress (three phases, items 1-15)
+
+Read this first after a context loss. One commit per numbered item. After every PHASE: full gate (`bash Tools/headless/run_tests.sh` = ALL OK, VIEW OK, determinism OK) and `git push origin main` (never force).
+
+Start: HEAD 87ab8d3 (main), save version 10, determinism hash 6871890345182763117 (5-year run).
+Regenerating data: only `python Tools/regen_all.py` (it also rewrites Docs/zemlya_*.png: `git checkout` them, do not commit). The generator output is byte-identical to the committed data (checked).
+
+| item | what | status | commit |
+|---|---|---|---|
+| 1 | Start hubs (build_world.py + Tools/start_hubs.py, scenario data `supplyPoints`, Docs/START_HUBS.md) | done (kept, 7 % budget; P6 flag for LAB open, see balance_notes) | 89ff251 |
+| 2 | Captured hubs belong to the captor | done (kept; P6 flag worse, cause = stranded armies in an annexed capital region, see balance_notes) | 1cf4240 (+ c9858bd marker/tooling) |
+| 7 | Map-data inventory in Docs/ROADMAP.md | done | 44f73ba |
+| 3 | Grey plates on HUD buttons | todo | |
+| 4 | Border pick input | todo | |
+| 5 | Start hint | todo | |
+| 6 | Division spread | todo | |
+| 8 | Map borders | todo | |
+| 9 | Log dedupe | todo | |
+| 10 | Army counters on the map | todo | |
+| 11 | Army window | todo | |
+| 12 | Army strip | todo | |
+| 13 | General command limit | todo | |
+| 14 | Tests + army_window autotest | todo | |
+| 15 | ROADMAP + Bible + UI docs | todo | |
+
+Phase gates: phase 1 = GATE GREEN (ALL OK, VIEW OK, determinism OK 1137229015304869464), autotests smoke/front_pick/army/war_peace/hubs_view passed at 1280x720 + 1920x1080 (EN) and 1280x720 (RU); phase 2 = not done, phase 3 = not done.
+
+Work in progress for phase 2 (items 3 and 4, Game layer + gen_data strings) is in `git stash` ("phase2-wip-items-3-4") while phase 1 is verified: `git stash pop` to continue.
+
+## Notes for continuing
+- Baseline (before item 1): gate green, 5-year determinism hash 8514887562001505491; balance 10x5 saved in the session scratchpad (balance_base10.md), peace probe too.
+- Item 1 state: hash after = 8447107661029928384; 91 hubs; budget = 10 % of day-1 gross income / 0.5 upkeep (Tools/start_hub_income.json, test-checked).
+- Legacy tests that assumed an empty supply map were adapted (FoundationTest supply section and AI-supply section start on a bare map; OrderSupply.NoSupply now follows the division rule: adjacent supply counts).
+- Tools/headless/out/*.md are tracked: `git checkout` them after probes unless a report is meant to be committed.
