@@ -22,6 +22,7 @@
     <Compile Include="EconomySinkTests.cs" />
     <Compile Include="StackShedTests.cs" />
     <Compile Include="BorderPickTests.cs" />
+    <Compile Include="OrderSupplyTests.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

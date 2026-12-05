@@ -49,7 +49,7 @@ namespace GS.Game
     ///                                        | spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
     ///                                        = a division of `country` standing `depth` tiles inside the land of `enemy`, selected, camera on it (its tile is remembered for the assert debug_tile_held_by)
     ///   screenshot{name}                     PNG of the screen (paused, camera settled)
-    ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | army_on_front{min} | supply_points{min} | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | army_on_front{min} | supply_points{min} | order_warning{min?,max?} (tiles marked by the no-supply order warning) | toast_text{contains} | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
     ///   log{text}                            a line in the report and the log
     /// </summary>
     public sealed class AutoTestRunner : MonoBehaviour
@@ -620,6 +620,20 @@ namespace GS.Game
                         int min = (int?)s["min"] ?? 1;
                         r.Detail = n + " divisions are on a front direction";
                         if (n < min) r.Fail(r.Detail + ", expected at least " + min);
+                        break;
+                    }
+                case "order_warning":   // tiles marked by the "no supply there" order warning: min (default 1) / max
+                    {
+                        int n = root.Map.OrderWarnTiles.Count, min = (int?)s["min"] ?? (s["max"] != null ? 0 : 1), max = (int?)s["max"] ?? int.MaxValue;
+                        r.Detail = n + " tiles marked: " + string.Join(",", root.Map.OrderWarnTiles);
+                        if (n < min || n > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "any" : max.ToString()));
+                        break;
+                    }
+                case "toast_text":      // the toast that is on screen now contains `contains` (empty string = no toast must be showing)
+                    {
+                        string want = (string)s["contains"] ?? "", have = root.Hud.ToastText;
+                        r.Detail = "toast: \"" + have + "\"";
+                        if (want.Length == 0 ? have.Length != 0 : !have.Contains(want)) r.Fail(r.Detail + ", expected \"" + want + "\"");
                         break;
                     }
                 case "supply_points":   // supply points of the player (also those under construction)

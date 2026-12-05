@@ -269,6 +269,7 @@ public static class FoundationTest {
     fails += EconomySinkTests.Run(db, sc, map);
     fails += StackShedTests.Run(db, sc, map);
     fails += BorderPickTests.Run(db, sc, map);
+    fails += OrderSupplyTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

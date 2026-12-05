@@ -515,6 +515,8 @@
   "ui_pick_hover": "<b>{0}</b> border · {1} tiles",
   "ui_pick_hover_click": "Click: army \"{0}\" ({1} divisions) covers this stretch. Drag along the border to pick only a part.",
   "ui_pick_hover_part": "Release: army \"{0}\" covers these {1} tiles.",
+  "ui_order_no_supply": "No supply there: organization drops {0} a day",
+  "ui_order_no_supply_log": "Order: no supply at {0}",
   "ui_pick_no_supply": "No supply on this border: build a supply point",
   "ui_pick_some_supply": "{0} of {1} tiles supplied: divisions stand only on those.",
   "ui_front_created_stretch": "Front created: army \"{0}\" holds the {1} border, {2} tiles. It starts on Hold.",

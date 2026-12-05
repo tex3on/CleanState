@@ -1,0 +1,39 @@
+{
+  "name": "order_warning",
+  "timeout": 300,
+  "steps": [
+    { "op": "log", "text": "Order warning: a manual move to a tile without supply is accepted, a toast says what it costs, the tile is marked. Tiles 0 (supplied) and 38 / 39 (own, unsupplied) of LAB at the start." },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "click_tile", "tile": "LAB" },
+    { "op": "camera", "tile": "LAB", "size": 9 },
+    { "op": "wait_days", "n": 2 },
+    { "op": "select_units", "tile": "LAB" },
+    { "op": "assert", "what": "selected_units", "min": 1 },
+
+    { "op": "log", "text": "1. order to a supplied tile: no warning" },
+    { "op": "command", "type": "MoveUnits", "args": { "UnitIds": "selected", "TargetTile": 0 } },
+    { "op": "assert", "what": "order_warning", "max": 0 },
+    { "op": "assert", "what": "toast_text", "contains": "" },
+
+    { "op": "log", "text": "2. order to an unsupplied own tile (EN): accepted, toast + marked tile" },
+    { "op": "command", "type": "MoveUnits", "args": { "UnitIds": "selected", "TargetTile": 38 } },
+    { "op": "assert", "what": "order_warning", "min": 1, "max": 1 },
+    { "op": "assert", "what": "toast_text", "contains": "No supply there: organization drops 3 a day" },
+    { "op": "screenshot", "name": "01_toast_en" },
+    { "op": "camera", "tile": 38, "size": 6 },
+    { "op": "screenshot", "name": "02_marked_tile" },
+
+    { "op": "log", "text": "3. the same in Russian, other tile" },
+    { "op": "ui", "action": "language", "lang": "ru" },
+    { "op": "camera", "tile": "LAB", "size": 9 },
+    { "op": "command", "type": "MoveUnits", "args": { "UnitIds": "selected", "TargetTile": 39 } },
+    { "op": "assert", "what": "toast_text", "contains": "Там нет снабжения: организация падает на 3 в день" },
+    { "op": "screenshot", "name": "03_toast_ru" },
+    { "op": "ui", "action": "language", "lang": "en" },
+
+    { "op": "log", "text": "4. nothing in the run was an error" },
+    { "op": "assert", "what": "no_command_errors" },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

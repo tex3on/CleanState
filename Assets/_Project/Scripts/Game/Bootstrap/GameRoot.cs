@@ -386,7 +386,21 @@ namespace GS.Game
             if (cmd is FormAllianceCommand) Hud.Toast(Loc.T("ui_alliance_formed"), 3f, "alliance");
             if (cmd is PeaceDealCommand || cmd is ProposePeaceCommand) { Map.Recolor(); Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; }   // land changed hands while the clock may be paused: redraw now
             if (cmd is BuildSupplyPointCommand || cmd is RemoveSupplyPointCommand) Map.RebuildCities();   // markers update at once, also while paused
+            var mv = cmd as MoveUnitsCommand;
+            if (mv != null) WarnUnsuppliedOrder(mv);
             return true;
+        }
+
+        /// <summary>A manual move order whose destination has no supply is not blocked, but the player is told what it costs and the tile is marked (OrderSupply).</summary>
+        void WarnUnsuppliedOrder(MoveUnitsCommand mv)
+        {
+            if (mv.CountryIndex != Sim.State.PlayerCountry) return;
+            var ends = OrderSupply.UnsuppliedEnds(Sim, mv.CountryIndex, mv.UnitIds);
+            if (ends.Count == 0) return;
+            string text = string.Format(Loc.T("ui_order_no_supply"), OrderSupply.OrgLossPerDay(Sim));
+            Hud.Toast(text, 5f, "warning");
+            AddLog(string.Format(Loc.T("ui_order_no_supply_log"), RegionIdOfTile(ends[0]) + (ends.Count > 1 ? " +" + (ends.Count - 1) : "")), "warning");   // short: the log line is cut at about 40 characters, the toast has the full sentence
+            Map.ShowOrderWarning(ends);
         }
 
         public void SaveGame()

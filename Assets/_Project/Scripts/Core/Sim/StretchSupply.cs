@@ -208,4 +208,53 @@ namespace GS.Core
             return fix;
         }
     }
+
+    /// <summary>
+    /// The warning for a manual order to a tile without supply (the order is NOT blocked: the player may want it). A division out of supply loses
+    /// rules.outOfSupplyOrgLossPerDay organization a day (0 % after about 33 days at 3 a day), so the UI says so and marks the tile.
+    /// Pure functions of the state, like StretchSupply: the view, the commands and the tests all get the same answer.
+    /// </summary>
+    public static class OrderSupply
+    {
+        /// <summary>
+        /// True when a division standing on `tile` would be out of supply. Needs the supply map (false before the first day). Own or allied ground: simply "is not supplied".
+        /// Ground the country does not hold yet (enemy land the order walks onto and captures): supply reaches it only when a neighbouring tile is supplied, so a tile
+        /// next to supply is NOT reported (an ordinary advance over the border must not cry wolf), one with no supplied neighbour is.
+        /// </summary>
+        public static bool NoSupply(Simulation sim, int owner, int tile)
+        {
+            if (!StretchSupply.Known(sim) || tile < 0 || tile >= sim.State.Tiles.Length) return false;
+            if (sim.Db.Terrains[sim.State.Tiles[tile].Terrain].IsWater || sim.Cache.IsSupplied(owner, tile)) return false;
+            int ctrl = sim.State.Tiles[tile].Controller;
+            if (ctrl == owner || (ctrl >= 0 && sim.Allied(owner, ctrl))) return true;
+            for (int d = 0; d < TileGraph.MaxDegree; d++) { int nb = sim.Graph.Neighbor(tile, d); if (nb >= 0 && sim.Cache.IsSupplied(owner, nb)) return false; }
+            return true;
+        }
+
+        /// <summary>
+        /// Call AFTER a MoveUnitsCommand of a human country succeeded: the distinct tiles (ascending) where the ordered divisions will stand (the end of their path, which
+        /// can be shorter than the order when the advance rule cut it; a division that was already there stays there) and that have no supply. Empty for an AI country,
+        /// before the supply map exists, and when every destination has supply.
+        /// </summary>
+        public static List<int> UnsuppliedEnds(Simulation sim, int owner, IList<int> unitIds)
+        {
+            var ends = new SortedSet<int>(); var s = sim.State;
+            if (owner < 0 || owner >= s.Countries.Count || s.Countries[owner].IsAI || !StretchSupply.Known(sim)) return new List<int>();
+            foreach (int id in unitIds)
+            {
+                UnitState u;
+                if (!sim.Cache.UnitById.TryGetValue(id, out u) || u.Owner != owner || !u.Pinned || u.Retreating || u.TrainingDays > 0) continue;   // Pinned = it took this order
+                int end = u.Path.Count > 0 ? u.Path[u.Path.Count - 1] : u.Tile;
+                if (NoSupply(sim, owner, end)) ends.Add(end);
+            }
+            return new List<int>(ends);
+        }
+
+        /// <summary>Organization lost per day out of supply as the text shows it ("3", or "2.5" for a fractional rule).</summary>
+        public static string OrgLossPerDay(Simulation sim)
+        {
+            long v = Fx.FromDouble(sim.Db.Rules.OutOfSupplyOrgLossPerDay);
+            return v % Fx.One == 0 ? (v / Fx.One).ToString() : Fx.Format(v, 1);
+        }
+    }
 }

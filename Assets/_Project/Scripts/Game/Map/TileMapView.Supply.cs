@@ -170,6 +170,36 @@ namespace GS.Game
             }
         }
 
+        // ------------------------------------------------------------------ order warning: "no supply there"
+        Mesh orderWarnMesh; float orderWarnUntil;
+        public IReadOnlyList<int> OrderWarnTiles = new List<int>();   // tiles marked now (the autotest asserts on them)
+
+        /// <summary>
+        /// Marks the destination tiles of a manual order that have no supply: an amber outline around each tile plus the warning triangle, for `seconds` of real time.
+        /// Works in every map mode (not only the Supply mode) and while the clock is paused. Pure view, nothing is written to the game state.
+        /// </summary>
+        public void ShowOrderWarning(IList<int> tiles, float seconds = 8f)
+        {
+            if (sim == null || tiles == null || tiles.Count == 0) return;
+            if (orderWarnMesh == null) orderWarnMesh = MakeLayer("OrderWarning", 6);
+            var q = NewQuads(); var g = sim.Graph;
+            foreach (int t in tiles)
+            {
+                var list = chainsOfTile[t];
+                if (list != null) foreach (int c in list) { AddChain(q, c, 0.20f, new Color32(30, 20, 10, 255), 0f); AddChain(q, c, 0.12f, new Color32(255, 190, 40, 255), 0f); }
+                AddWarning(q, MapSpace.Center(g, t));
+            }
+            Fill(orderWarnMesh, q);
+            OrderWarnTiles = new List<int>(tiles);
+            orderWarnUntil = Time.unscaledTime + seconds;
+        }
+
+        void Update()
+        {
+            if (orderWarnMesh == null || orderWarnUntil <= 0f || Time.unscaledTime <= orderWarnUntil) return;
+            Fill(orderWarnMesh, NewQuads()); orderWarnUntil = 0f; OrderWarnTiles = new List<int>();
+        }
+
         static void AddBar(Quads q, Vector2 a, Vector2 b, float width, Color32 col)
         {
             Vector2 d = b - a; float l = d.magnitude; if (l < 1e-5f) return;

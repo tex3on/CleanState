@@ -61,6 +61,8 @@ namespace GS.Game
         }
 
         public void Toast(string msg, float seconds = 3f, string icon = null) { toast = msg; toastIcon = icon; toastUntil = Time.unscaledTime + seconds; }
+        /// <summary>The toast text on screen right now ("" = none); read by the autotest.</summary>
+        public string ToastText { get { return !string.IsNullOrEmpty(toast) && Time.unscaledTime < toastUntil ? toast : ""; } }
 
         /// <summary>Esc: closes the open panel. Returns true when there was one (GameRoot then ignores that Esc).</summary>
         public bool ClosePanel()
