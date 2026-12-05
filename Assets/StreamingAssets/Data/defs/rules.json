@@ -5,7 +5,7 @@
   "baseMilitaryProductionPerDay": 3.0,
   "researchSlots": 3,
   "maxConstructionItemsInProgress": 5,
-  "foodPerMillionPeople": 4.0,
+  "foodPerMillionPeople": 2.0,
   "peoplePerFoodSurplus": 5.0,
   "populationPerWorkedTile": 20000,
   "productionToIndustry": 0.1,

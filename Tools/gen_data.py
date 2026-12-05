@@ -35,7 +35,7 @@ def mod(k, v): return {"type":"add_modifier","key":k,"value":v}
 
 rules = {
  "basePoliticalPowerPerDay":2.0,"baseSciencePerDay":1.0,"baseConstructionPerDay":5.0,"baseMilitaryProductionPerDay":3.0,
- "researchSlots":3,"maxConstructionItemsInProgress":5,"foodPerMillionPeople":4.0,"peoplePerFoodSurplus":5.0,
+ "researchSlots":3,"maxConstructionItemsInProgress":5,"foodPerMillionPeople":2.0,"peoplePerFoodSurplus":5.0,
  "populationPerWorkedTile":20000,"productionToIndustry":0.1,"recruitableFraction":0.02,"targetGameYears":20,"supplyRangeHexes":8,
  "outOfSupplyOrgLossPerDay":3.0,"outOfSupplyStrengthLossPerDay":0.5,"orgRecoveryPerDay":4.0,
  "strengthRecoveryPerDay":1.0,"stackSoftLimit":3,"stackHardLimit":6,"stackOrgLossPerDay":2.0,"declareWarPoliticalPower":50,"battleDamageScale":0.08,

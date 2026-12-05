@@ -455,3 +455,37 @@ All together 95 -> 174 of 475 border tiles. LAB (peace probe, per neighbour): FO
 Peace probe (LAB, 4 scenarios, 120 days): a, b, d unchanged (organization 100 %, 0 retreats), c unchanged (the manual order goes to an unsupplied tile: 0 % in 35 days).
 
 **Reading, honestly.** By the rule of the task the experiment is NOT kept: a pathology threshold is crossed (P3 flagged in one seed where the baseline had none), "costly" wars 0 -> 2 and divisions destroyed +16 %. Two cautions: (1) the runs diverge from day 80 (a different set of wars), so one extra flag or two costly wars cannot be attributed to a mechanism; T2 flipping FAIL -> PASS is the same chaos (notes of session 19: a knife-edge in year 1). (2) The benefit is small for the case that started this: LAB gains 10 supplied border tiles, all against FOR. Open alternatives (not done, not asked): a point for human countries only (the AI balance would stay byte-identical, as with the supplied-hold rule of session 19), or one point per neighbour for a human country; or a bigger `supplyRangeHexes` for the capital. Daniil decides.
+
+---
+
+## Food: foodPerMillionPeople 4.0 -> 2.0 (2026-12-05, session 21)
+
+Change (the proposal of session 19, done at Daniil's request): `Tools/gen_data.py` `foodPerMillionPeople` 4.0 -> 2.0, regenerated with `python Tools/regen_all.py` (the only diff in generated data: that one line of `defs/rules.json`). The probe (`run_tests.sh peace`, `PeaceArmyProbe.FoodSection`) now also prints per country the people per day of day 1 and the population of the regions owned on day 1 after a real year of the same simulation (others on AI).
+
+Food balance of EVERY country, before -> after (balance = food per day, summed over regions; regions in deficit / regions; people per day on day 1; population change over 365 days in the simulated year):
+
+| country | before: balance | regions in deficit | people/day | pop. in a year | after: balance | regions in deficit | people/day | pop. in a year |
+|---|---|---|---|---|---|---|---|---|
+| LAB | -205.7 | 38 / 38 | -1008 | -0.36 % | -9.7 | 16 / 38 | -19 | 0.00 % |
+| LIT | 40.4 | 4 / 18 | 240 | 0.94 % | 66.4 | 0 / 18 | 393 | 1.44 % |
+| FOR | 27.8 | 7 / 21 | 165 | 0.55 % | 61.8 | 0 / 21 | 367 | 1.06 % |
+| VAL | 23.5 | 7 / 19 | 142 | 0.64 % | 63.5 | 1 / 19 | 385 | 1.02 % |
+| TNR | 44.7 | 1 / 17 | 241 | 1.46 % | 62.7 | 0 / 17 | 343 | 1.73 % |
+| VER | 12.2 | 0 / 6 | 71 | 7.20 % | 14.2 | 0 / 6 | 83 | 6.55 % |
+| TUG | -132.8 | 6 / 6 | -661 | -0.32 % | -52.8 | 6 / 6 | -262 | 0.04 % |
+| HOT | -41.8 | 3 / 3 | -206 | -0.07 % | -13.8 | 2 / 3 | -65 | 0.20 % |
+| FES | -24.3 | 9 / 11 | -118 | 0.30 % | 7.7 | 0 / 11 | 34 | 0.43 % |
+| GRE | -33.1 | 13 / 13 | -160 | -0.13 % | -11.1 | 12 / 13 | -51 | 0.26 % |
+| SOI | 1.5 | 9 / 20 | 9 | 0.75 % | 19.5 | 0 / 20 | 104 | 1.07 % |
+| TAR | -278.1 | 68 / 74 | -1351 | -0.09 % | -58.2 | 61 / 74 | -211 | 0.07 % |
+| LAT | 53.3 | 2 / 18 | 339 | 1.51 % | 79.3 | 0 / 18 | 514 | 1.91 % |
+| IST | 54.4 | 0 / 14 | 358 | 2.87 % | 68.4 | 0 / 14 | 459 | 3.85 % |
+| TOM | -1.5 | 13 / 18 | 1 | 0.93 % | 8.5 | 0 / 18 | 40 | 0.88 % |
+| SAN | 7.9 | 5 / 9 | 60 | 1.32 % | 15.9 | 5 / 9 | 105 | 2.64 % |
+| SAA | 15.1 | 2 / 12 | 79 | 2.58 % | 20.0 | 2 / 12 | 107 | 3.49 % |
+| OPA | -10.4 | 23 / 29 | -42 | 0.38 % | 12.6 | 6 / 29 | 62 | 0.35 % |
+| KON | 20.4 | 0 / 7 | 109 | 3.30 % | 24.4 | 0 / 7 | 131 | 3.72 % |
+
+Countries with a negative balance: 8 of 19 (LAB, TUG, HOT, FES, GRE, TAR, TOM, OPA) -> 5 of 19 (LAB -9.7, TUG -52.8, HOT -13.8, GRE -11.1, TAR -58.2). Regions in deficit in LAB 38 -> 16 of 38 (the biggest, lab_01, still -11.5). Over a simulated year nobody loses population any more (LAB -0.006 %, TUG +0.04 %); before, LAB lost 0.36 %, TUG 0.32 %, TAR 0.09 %. Surpluses grow the population faster (IST 2.87 -> 3.85 %, SAN 1.32 -> 2.64 % a year).
+
+**Does food stop mattering?** For the player: yes, in practice. LAB's chip shows -9.7 instead of -205.7, its population is flat, stability is not touched (it never was). For the five countries that stay negative the shortage still means one thing, and it is not the population: **the AI builds only `farm` while `FoodBalance < 0`** (`AISystem.ThinkEconomy`: `building = FoodBalance < 0 ? "farm" : random economy building`; the only reader of the number besides the HUD). Balance report 5 seeds x 5 years, before -> after: revenue per day LAB 132.9 -> 145.7, TUG 9.5 -> 19.8, HOT 8.6 -> 12.9, GRE 17.7 -> 23.3, TAR 124.4 -> 132.6 (the countries that stopped being forced into farms build income buildings; [Likely], not traced building by building). Other numbers, same runs (they diverge from day 80 as every change does): wars 34 -> 36, regions that changed owner per year 1.00 -> 1.20, divisions destroyed 162 -> 158, T1 PASS, T3 PASS, T4 PASS, T5 broke 2 (TOM, GRE) -> 2 (TOM, OPA), P1 0 of 95; **P3: one seed flagged (seed 3, 49 division-days "next tile full", 3 + 4 divisions, longest 67 days; before 0 flagged)**; **T2 still FAIL**: 2.02 % (VER seed 0, year 1) instead of 2.01 % (VER seed 2), see the T2 section below. The 5-year determinism hash changed 8955366678045792144 -> 6871890345182763117 (food changes population, so everything downstream).

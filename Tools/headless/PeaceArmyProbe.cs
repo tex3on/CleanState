@@ -183,15 +183,19 @@ public static class PeaceArmyProbe
         sim.Tick();
         o.AppendLine("Day 1, every country (balance = sum over regions of tile+building food minus 4/M people; deficits and surpluses of regions are NOT pooled):");
         o.AppendLine();
-        o.AppendLine("| country | food balance/day | regions in deficit / total | sum of deficits | sum of surpluses | population | stability |");
-        o.AppendLine("|---|---|---|---|---|---|---|");
+        o.AppendLine("| country | food balance/day | regions in deficit / total | sum of deficits | sum of surpluses | population | people/day (day 1) | % per year (day 1) | stability |");
+        o.AppendLine("|---|---|---|---|---|---|---|---|---|");
+        var startRegions = new Dictionary<int, List<int>>();   // country -> region indices owned on day 1 (for the one-year population table below)
         foreach (var c in st.Countries.Where(x => x.Alive))
         {
-            long def = 0, sur = 0, pop = 0; int nd = 0, n = 0;
-            foreach (var r in st.Regions) { if (r.Owner != c.Index) continue; n++; pop += r.Population; long x = r.FoodFx - Fx.Mul(perMillion, r.Population * Fx.One / 1000000); if (x < 0) { def += x; nd++; } else sur += x; }
-            o.AppendLine("| " + c.Tag + " | " + Fx.Format(c.FoodBalance, 1) + " | " + nd + " / " + n + " | " + Fx.Format(def, 1) + " | " + Fx.Format(sur, 1) + " | " + pop + " | " + (c.Stability / 10) + "% |");
+            long def = 0, sur = 0, pop = 0; int nd = 0, n = 0; var own = new List<int>();
+            for (int ri = 0; ri < st.Regions.Count; ri++) { var r = st.Regions[ri]; if (r.Owner != c.Index) continue; n++; own.Add(ri); pop += r.Population; long x = r.FoodFx - Fx.Mul(perMillion, r.Population * Fx.One / 1000000); if (x < 0) { def += x; nd++; } else sur += x; }
+            startRegions[c.Index] = own;
+            var fr = Economy.Food(sim, c.Index);
+            o.AppendLine("| " + c.Tag + " | " + Fx.Format(c.FoodBalance, 1) + " | " + nd + " / " + n + " | " + Fx.Format(def, 1) + " | " + Fx.Format(sur, 1) + " | " + pop + " | " + fr.PopChange + " | " + (pop > 0 ? (fr.PopChange * 365 * 10000 / pop / 100.0).ToString("0.00") : "0") + " % | " + (c.Stability / 10) + "% |");
         }
         o.AppendLine();
+        var popDay1 = startRegions.ToDictionary(kv => kv.Key, kv => kv.Value.Sum(ri => st.Regions[ri].Population));
         long pop0 = st.Regions.Where(r => r.Owner == ci).Sum(r => r.Population), man0 = me.Manpower, stab0 = me.Stability;
         var trace = new List<string>();
         for (int d = 2; d <= 365; d++)
@@ -203,6 +207,16 @@ public static class PeaceArmyProbe
                 trace.Add("| " + d + " | " + Fx.Format(me.FoodBalance, 1) + " | " + pop + " | " + (pop - pop0) + " | " + me.Manpower + " | " + (me.Stability / 10) + "% | " + (sim.IsAtAnyWar(ci) ? "war" : "peace") + " | " + Fx.Format(me.Money, 0) + " |");
             }
         }
+        o.AppendLine("Population of the regions each country owned on day 1, after 365 days of the same simulation (all other countries play as AI, wars included):");
+        o.AppendLine();
+        o.AppendLine("| country | population day 1 | after 365 days | change | % |");
+        o.AppendLine("|---|---|---|---|---|");
+        foreach (var kv in startRegions.OrderBy(k => k.Key))
+        {
+            long p0 = popDay1[kv.Key], p1 = kv.Value.Sum(ri => st.Regions[ri].Population);
+            o.AppendLine("| " + st.Countries[kv.Key].Tag + " | " + p0 + " | " + p1 + " | " + (p1 - p0) + " | " + (p0 > 0 ? ((p1 - p0) * 10000 / p0 / 100.0).ToString("0.00") : "0") + " |");
+        }
+        o.AppendLine();
         o.AppendLine(tag + " over a year, doing nothing (population of own regions, manpower pool, stability):");
         o.AppendLine();
         o.AppendLine("| day | food/day | population | change since day 1 | manpower | stability | state | money |");
