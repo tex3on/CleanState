@@ -120,6 +120,7 @@ namespace GS.Game
 
         public void NewGame()
         {
+            startHintPending = false; StartHintActive = false;
             var state = ScenarioBuilder.Build(Db, Scenario, MapData);
             AttachSimulation(ScenarioBuilder.StartGame(Db, state, Scenario));
             Current = Phase.PickCountry;
@@ -152,22 +153,73 @@ namespace GS.Game
             var cap = s.Countries[country].CapitalRegion;
             if (cap >= 0) Cam.FocusOn(MapSpace.Center(Sim.Graph, s.Regions[cap].CityTile));
             AddLog(Loc.T("ui_play_as") + ": " + Loc.T(s.Countries[country].Tag));
-            startHintPending = true;   // new game only (a load never calls StartAs): checked once the first day has computed the supply map
+            RearmStartHint();   // new game only (a load never calls StartAs)
         }
 
+        // ---- start hint (batch item 5): shown while the human country has little supply on its border; persistent, not a toast that has to be seen in 8 seconds
         bool startHintPending;
+        long startHintTick = -1; int startHintHubs0;
+        /// <summary>The hint chip is up (the HUD draws it above the event log): under 30 % of the border tiles have supply, the player built no hub, did not dismiss it.</summary>
+        public bool StartHintActive { get; private set; }
+        public int StartHintSupplied { get; private set; }
+        public int StartHintBorder { get; private set; }
+        /// <summary>The own border stretch with the most tiles without supply (what the chip's button builds a hub for).</summary>
+        public List<int> StartHintTiles { get; private set; }
 
-        /// <summary>One hint on day 1 of a new game: under 30 % of the border tiles of the human country have supply -> point to "Build supply point".</summary>
-        void CheckStartSupplyHint()
+        /// <summary>Checks the hint again from the next frame (new game; the autotest uses it after changing the supply on purpose).</summary>
+        public void RearmStartHint()
         {
-            if (!startHintPending || Sim == null || !StretchSupply.Known(Sim)) return;
-            startHintPending = false;
+            startHintPending = true; StartHintActive = false; startHintTick = -1; StartHintTiles = null;
+            startHintHubs0 = CountPlayerHubs();
+        }
+
+        public void DismissStartHint() { StartHintActive = false; startHintPending = false; }
+
+        /// <summary>The player's hubs, finished or under construction.</summary>
+        int CountPlayerHubs()
+        {
+            int n = 0; if (Sim == null || Sim.State.PlayerCountry < 0) return 0;
+            foreach (var sp in Sim.State.SupplyPoints) if (sp.Owner == Sim.State.PlayerCountry) n++;
+            return n;
+        }
+
+        /// <summary>Share of the border tiles with supply; false when the country has no border.</summary>
+        bool BorderSupply(int pc, out int supplied, out int total, out List<int> worstTiles)
+        {
+            var border = new HashSet<int>(); worstTiles = null; int worstMissing = 0; supplied = 0;
+            foreach (var st in BorderStretch.All(Sim, pc))
+            {
+                foreach (int t in st.Tiles) border.Add(t);
+                int missing = st.Tiles.Count - StretchSupply.SuppliedCount(Sim, pc, st.Tiles);
+                if (missing > worstMissing) { worstMissing = missing; worstTiles = st.Tiles; }
+            }
+            total = border.Count;
+            if (total == 0) return false;
+            supplied = StretchSupply.SuppliedCount(Sim, pc, new List<int>(border));
+            return true;
+        }
+
+        /// <summary>Arms and keeps the hint: on until supply reaches 30 %, a hub is built (also one under construction), or the player dismisses it. Runs every frame, also while paused.</summary>
+        void UpdateStartHint()
+        {
+            if (Sim == null || Current != Phase.Playing || (!startHintPending && !StartHintActive)) return;
             int pc = Sim.State.PlayerCountry; if (pc < 0) return;
-            var border = new HashSet<int>();
-            foreach (var st in BorderStretch.All(Sim, pc)) foreach (int t in st.Tiles) border.Add(t);
-            if (border.Count == 0) return;
-            if (StretchSupply.SuppliedCount(Sim, pc, new List<int>(border)) * 100 >= border.Count * 30) return;
-            Hud.Toast(Loc.T("ui_start_hint_supply"), 8f, "warning");   // no log line: the log cuts at about 40 characters, the toast has the full sentence
+            Sim.EnsureSupplyMap();   // a paused new game has not run its first day: the supply map is derived data, computed now
+            if (!startHintPending && CountPlayerHubs() > startHintHubs0) { StartHintActive = false; return; }   // the player built a hub
+            if (Sim.State.Tick == startHintTick) return;                                                       // once per game day
+            startHintTick = Sim.State.Tick;
+            int sup, total; List<int> worst;
+            if (!StretchSupply.Known(Sim) || !BorderSupply(pc, out sup, out total, out worst)) return;
+            bool little = sup * 100 < total * 30;
+            if (startHintPending)
+            {
+                startHintPending = false;
+                if (!little) return;
+                StartHintActive = true;
+                Hud.Toast(Loc.T("ui_start_hint_supply"), 8f, "warning");   // the toast once; the chip stays
+            }
+            StartHintSupplied = sup; StartHintBorder = total; StartHintTiles = worst;
+            if (!little) StartHintActive = false;   // supply grew past 30 % (a hub finished, land conquered)
         }
 
         void Update()
@@ -179,7 +231,7 @@ namespace GS.Game
 
             if (Current != Phase.MainMenu) HandleInput(overUi);
             if (Current == Phase.Playing) RunClock();
-            if (startHintPending && Current == Phase.Playing) CheckStartSupplyHint();
+            UpdateStartHint();
             if (Current == Phase.Playing) Map.RefreshSupplyOverlay(Sim.State.Tick, FirstSelectedUnit());
         }
 
@@ -447,6 +499,7 @@ namespace GS.Game
             AttachSimulation(new Simulation(Db, state));
             Current = state.PlayerCountry >= 0 ? Phase.Playing : Phase.PickCountry;
             Speed = 0;
+            startHintPending = false; StartHintActive = false;   // the hint is for a new game, never for a loaded save
             Hud.Toast(Loc.T("ui_loaded"));
         }
 

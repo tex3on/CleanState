@@ -1,0 +1,132 @@
+{
+  "name": "start_hint",
+  "timeout": 300,
+  "steps": [
+    {
+      "op": "log",
+      "text": "Start hint (batch item 5): a new game, PAUSED, with little supply on the border (LAB's hubs removed on purpose: with the start hubs it has 87 %). The hint must be visible without unpausing and must survive the toast. Run at 1280x720 / 1920x1080, EN and GS_LANG=ru"
+    },
+    {
+      "op": "start_game",
+      "country": "LAB"
+    },
+    {
+      "op": "debug",
+      "what": "remove_hubs",
+      "country": "LAB"
+    },
+    {
+      "op": "debug",
+      "what": "rearm_start_hint"
+    },
+    {
+      "op": "screenshot",
+      "name": "01_paused_chip_and_toast"
+    },
+    {
+      "op": "assert",
+      "what": "start_hint",
+      "on": true
+    },
+    {
+      "op": "ui",
+      "action": "toast",
+      "text": "A later message replaces the toast",
+      "seconds": 3
+    },
+    {
+      "op": "screenshot",
+      "name": "02_toast_replaced_chip_stays"
+    },
+    {
+      "op": "assert",
+      "what": "start_hint",
+      "on": true
+    },
+    {
+      "op": "set_speed",
+      "n": 5
+    },
+    {
+      "op": "wait_days",
+      "n": 2
+    },
+    {
+      "op": "set_speed",
+      "n": 0
+    },
+    {
+      "op": "screenshot",
+      "name": "03_after_two_days_chip_stays"
+    },
+    {
+      "op": "assert",
+      "what": "start_hint",
+      "on": true
+    },
+    {
+      "op": "ui",
+      "action": "start_hint_build"
+    },
+    {
+      "op": "screenshot",
+      "name": "04_after_build_chip_gone"
+    },
+    {
+      "op": "assert",
+      "what": "start_hint",
+      "on": false
+    },
+    {
+      "op": "debug",
+      "what": "rearm_start_hint"
+    },
+    {
+      "op": "screenshot",
+      "name": "05_rearmed_chip_back"
+    },
+    {
+      "op": "assert",
+      "what": "start_hint",
+      "on": true
+    },
+    {
+      "op": "ui",
+      "action": "start_hint_dismiss"
+    },
+    {
+      "op": "assert",
+      "what": "start_hint",
+      "on": false
+    },
+    {
+      "op": "debug",
+      "what": "rearm_start_hint"
+    },
+    {
+      "op": "ui",
+      "action": "save_game"
+    },
+    {
+      "op": "ui",
+      "action": "load_game"
+    },
+    {
+      "op": "screenshot",
+      "name": "06_after_load_no_chip"
+    },
+    {
+      "op": "assert",
+      "what": "start_hint",
+      "on": false
+    },
+    {
+      "op": "assert",
+      "what": "no_command_errors"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
+  ]
+}

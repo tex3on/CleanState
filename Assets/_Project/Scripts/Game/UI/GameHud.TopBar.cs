@@ -132,6 +132,7 @@ namespace GS.Game
             var fr = new Rect(rx - 112, 12, 112, 32);
             if (Btn(fr, Loc.T("ui_fronts"), panel == Panel.Fronts ? buttonOnC : buttonC, "fronts")) Toggle(Panel.Fronts);
             TipRoot(fr, Loc.T("ui_tip_fronts"));
+            DrawStartHintBadge(fr);
         }
 
         void DrawSideButtons()

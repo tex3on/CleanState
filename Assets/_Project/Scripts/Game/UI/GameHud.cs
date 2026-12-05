@@ -163,6 +163,7 @@ namespace GS.Game
             }
             DrawMapModes(W, H);
             DrawLog(H);
+            DrawStartHint(W, H);
             DrawArmyBar(W, H);
         }
 

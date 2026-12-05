@@ -377,6 +377,10 @@ namespace GS.Game
             switch (action)
             {
                 case "form_army": ok = hud.FormArmy((string)s["name"]); break;
+                case "save_game": root.SaveGame(); break;                        // F5
+                case "load_game": root.LoadGame(); break;                        // F9 (a loaded game never shows the start hint)
+                case "start_hint_build": ok = hud.StartHintBuild(); break;      // the chip's "Build supply point" button
+                case "start_hint_dismiss": root.DismissStartHint(); break;      // the chip's close button
                 case "form_army_popup": hud.BeginNaming(); break;
                 case "toast": hud.Toast((string)s["text"] ?? "Toast", s["seconds"] != null ? (float)s["seconds"] : 3f, (string)s["icon"]); break;   // the toast component, for the style sample
                 case "language": root.SetLanguage(((string)s["lang"] ?? "en").ToLowerInvariant()); break;                         // en | ru (styles rebuild: Cyrillic uses another face)
@@ -488,10 +492,34 @@ namespace GS.Game
                 if (done == 0) r.Fail("no supply hub in that region (or already held)");
                 return;
             }
+            if (what == "find_unsupplied")   // log up to 4 own tiles a selected division can walk to over own land that have no supply on them or next to them (to write order scripts)
+            {
+                int me = root.Player.Index; UnitState from = null;
+                foreach (int id in root.Units.Selected) { UnitState fu; if (sim.Cache.UnitById.TryGetValue(id, out fu)) { from = fu; break; } }
+                var found = new List<int>();
+                for (int t = 0; t < st.Tiles.Length && found.Count < 4 && from != null; t++)
+                {
+                    if (st.Tiles[t].Controller != me || st.Tiles[t].Owner != me || sim.Db.Terrains[st.Tiles[t].Terrain].IsWater || sim.Graph.Distance(from.Tile, t) < 2) continue;
+                    bool near = sim.Cache.IsSupplied(me, t);
+                    for (int d = 0; d < TileGraph.MaxDegree && !near; d++) { int nb = sim.Graph.Neighbor(t, d); if (nb >= 0 && sim.Cache.IsSupplied(me, nb)) near = true; }
+                    if (near) continue;
+                    var ids = new List<int>(root.Units.Selected);
+                    if (new MoveUnitsCommand { CountryIndex = me, UnitIds = ids, TargetTile = t }.Validate(sim) != null) continue;   // the order itself must be accepted
+                    var path = sim.Paths.FindPath(me, from.Tile, t);
+                    if (path == null || path.Count == 0) continue;
+                    bool own = true; foreach (int x in path) if (st.Tiles[x].Controller != me) own = false;
+                    if (own) found.Add(t);
+                }
+                r.Detail = "unsupplied own tiles reachable from tile " + (from != null ? from.Tile : -1) + ": " + string.Join(",", found);
+                Note("find_unsupplied: " + r.Detail);
+                return;
+            }
+            if (what == "rearm_start_hint") { root.RearmStartHint(); r.Detail = "start hint re-armed"; return; }
             if (what == "remove_hubs")   // every supply hub of a country is gone (a country with almost no supply, for the start hint)
             {
                 int rc = Country(s["country"]);
                 foreach (var sp in new List<SupplyPointState>(st.SupplyPoints)) if (sp.Owner == rc) sim.RemoveSupplyPoint(sp, "removed");
+                SupplySystem.ComputeMap(sim);   // the supply map is derived data: without a tick it would still show the hubs
                 root.RefreshMapNow();
                 r.Detail = "hubs of " + st.Countries[rc].Tag + " removed";
                 return;
@@ -635,6 +663,15 @@ namespace GS.Game
                         if (n < min) r.Fail(r.Detail + ", expected at least " + min);
                         break;
                     }
+                case "direction_tiles":   // the player's front direction that contains `tile` has min..max tiles (a whole stretch against a part of it)
+                    {
+                        int tile = Tile(s["tile"]), found = -1;
+                        foreach (var f in st.Fronts) if (f.Owner == root.Player.Index) foreach (var d in f.Directions) if (d.Tiles.Contains(tile)) found = d.Tiles.Count;
+                        int min = (int?)s["min"] ?? 1, max = (int?)s["max"] ?? int.MaxValue;
+                        r.Detail = "the direction of tile " + tile + " has " + found + " tiles";
+                        if (found < min || found > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "any" : max.ToString()));
+                        break;
+                    }
                 case "army_on_front":
                     {
                         int n = 0; foreach (var u in st.Units) if (u.Owner == root.Player.Index && u.Direction != 0) n++;
@@ -663,15 +700,6 @@ namespace GS.Game
                         int min = (int?)s["min"] ?? 1;
                         r.Detail = n + " supply points of the player";
                         if (n < min) r.Fail(r.Detail + ", expected at least " + min);
-                case "direction_tiles":   // the player's front direction that contains `tile` has min..max tiles (a whole stretch against a part of it)
-                    {
-                        int tile = Tile(s["tile"]), found = -1;
-                        foreach (var f in st.Fronts) if (f.Owner == root.Player.Index) foreach (var d in f.Directions) if (d.Tiles.Contains(tile)) found = d.Tiles.Count;
-                        int min = (int?)s["min"] ?? 1, max = (int?)s["max"] ?? int.MaxValue;
-                        r.Detail = "the direction of tile " + tile + " has " + found + " tiles";
-                        if (found < min || found > max) r.Fail(r.Detail + ", expected " + min + ".." + (max == int.MaxValue ? "any" : max.ToString()));
-                        break;
-                    }
                         break;
                     }
                 case "front_given":
@@ -710,6 +738,13 @@ namespace GS.Game
                         int c = Country(s["country"]);
                         r.Detail = "tile " + debugTile + " is held by " + (st.Tiles[debugTile].Controller >= 0 ? st.Countries[st.Tiles[debugTile].Controller].Tag : "nobody");
                         if (debugTile < 0 || st.Tiles[debugTile].Controller != c) r.Fail(r.Detail + ", expected " + st.Countries[c].Tag);
+                        break;
+                    }
+                case "start_hint":   // the persistent supply hint chip: {"on": true|false}
+                    {
+                        bool want = (bool?)s["on"] ?? true;
+                        r.Detail = "hint " + (root.StartHintActive ? "on (" + root.StartHintSupplied + " of " + root.StartHintBorder + " border tiles supplied)" : "off");
+                        if (root.StartHintActive != want) r.Fail("start hint is " + (root.StartHintActive ? "on" : "off") + ", expected " + (want ? "on" : "off"));
                         break;
                     }
                 case "days_elapsed":

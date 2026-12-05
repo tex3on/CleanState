@@ -523,6 +523,8 @@
   "ui_pick_hover_part": "Release: army \"{0}\" covers only these {1} tiles.",
   "ui_order_no_supply": "No supply there: organization drops {0} a day",
   "ui_start_hint_supply": "Few border tiles have supply. Press Build supply point on the army panel.",
+  "ui_start_hint_chip": "Only {0} of {1} border tiles have supply, so divisions cannot spread along your border. Build a supply point.",
+  "ui_tip_hint_dismiss": "Hide this hint",
   "ui_order_no_supply_log": "Order: no supply at {0}",
   "ui_pick_no_supply": "No supply on this border: build a supply point",
   "ui_pick_some_supply": "{0} of {1} tiles supplied: divisions stand only on those.",

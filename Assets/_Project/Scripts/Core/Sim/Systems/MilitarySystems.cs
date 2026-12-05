@@ -83,6 +83,9 @@ namespace GS.Core
             return false;
         }
 
+        /// <summary>Fills the derived supply map now (see Simulation.EnsureSupplyMap).</summary>
+        public static void ComputeMap(Simulation sim) { new SupplySystem().Recompute(sim); }
+
         void Recompute(Simulation sim)
         {
             var s = sim.State; var db = sim.Db;

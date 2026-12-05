@@ -179,6 +179,12 @@ namespace GS.Core
             return ctrl < 0 || ctrl == country || Allied(country, ctrl) || AtWar(country, ctrl);
         }
 
+        /// <summary>
+        /// Fills the supply map when it is not known yet (a new game before its first day, a game just loaded). The map is derived data (the first tick would compute it): nothing in
+        /// GameState changes, so a paused game can show supply (hints, the border pick) without running a day.
+        /// </summary>
+        public void EnsureSupplyMap() { if (!Cache.SupplyReady) SupplySystem.ComputeMap(this); }
+
         public void SetController(int tile, int country)
         {
             if (State.Tiles[tile].Controller == country) return;
