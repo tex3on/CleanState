@@ -359,6 +359,14 @@ namespace GS.Core
             NetVersion++;
         }
 
+        HashSet<int> coastTiles;
+        /// <summary>True for a land tile that touches the sea (a sea zone lists its coast tiles); derived from the map, built on first use.</summary>
+        public bool IsCoast(int tile)
+        {
+            if (coastTiles == null) { coastTiles = new HashSet<int>(); foreach (var z in sim.State.SeaZones) foreach (int t in z.Tiles) coastTiles.Add(t); }
+            return coastTiles.Contains(tile);
+        }
+
         /// <summary>Supply point standing on a tile (finished or under construction), or null.</summary>
         public SupplyPointState SupplyPointAt(int tile) { SupplyPointState sp; return supplyPointByTile.TryGetValue(tile, out sp) ? sp : null; }
         public void AddSupplyPoint(SupplyPointState sp) { supplyPointByTile[sp.Tile] = sp; }

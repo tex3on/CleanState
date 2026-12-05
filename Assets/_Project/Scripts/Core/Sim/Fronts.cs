@@ -440,6 +440,18 @@ namespace GS.Core
                 }, 40);
                 if (path != null && path.Count > 0) { u.Path = path; u.MoveProgress = 0; return; }
             }
+            // The spread rule (batch item 6): the divisions of a stretch given to an army, and of the auto-cover lines of a HUMAN country, stand spread at equal intervals over the whole
+            // line, supplied or not (StretchSupply.SpreadPlan: a supplied tile and an important one are preferred near each place, never exclusive). A division that already stands on its
+            // place stays, even without supply: it must not walk to the rear and back (ping-pong). The AI keeps its own lines (the same rule for the AI made its wars worse, balance_notes).
+            bool spread = dir.Group != 0 || !s.Countries[f.Owner].IsAI;
+            int slot = -1;
+            if (spread)
+            {
+                Dictionary<int, int> plan;
+                if (!plans.TryGetValue(dir.Id, out plan)) plans[dir.Id] = plan = StretchSupply.SpreadPlan(sim, dir, u.Owner);
+                if (!plan.TryGetValue(u.Id, out slot)) slot = -1;
+                if (slot == u.Tile) return;
+            }
             if (!healthy && !(u.Supplied && dir.Mode == 0))
             {
                 var back = Advance.SafePath(sim, u, t =>
@@ -451,32 +463,22 @@ namespace GS.Core
                 if (back != null && back.Count > 0) { u.Path = back; u.MoveProgress = 0; return; }
             }
 
-            // hold: stand on the best free hex of the segment (fewest friends, best terrain, nearest).
-            // Divisions already walking to a hex count as being there: otherwise every idle division of the tick picks the same
-            // "free" hex and the surplus waits at its full door for hundreds of days (balance report P3).
-            // a direction made for an army (the player picked a stretch) holds only tiles that have supply: a division on an unsupplied border tile loses organization and walks home (ping-pong)
-            bool onlySupplied = dir.Group != 0;
-            if (onlySupplied)
+            if (spread)
             {
-                // a stretch the player gave to an army: the divisions are spread at equal intervals over its supplied tiles (StretchSupply.SpreadPlan); with no supplied tile nobody walks anywhere
-                Dictionary<int, int> plan;
-                if (!plans.TryGetValue(dir.Id, out plan)) plans[dir.Id] = plan = StretchSupply.SpreadPlan(sim, dir, u.Owner);
-                int target;
-                if (!plan.TryGetValue(u.Id, out target) || target == u.Tile) return;
-                var way = sim.Paths.FindPath(u.Owner, u.Tile, target, 8000);
+                if (slot < 0) return;   // no place for this one (no room on the line): it waits where it is
+                var way = sim.Paths.FindPath(u.Owner, u.Tile, slot, 8000);
                 if (way != null) { string legalErr; way = Advance.LegalPrefix(sim, u.Owner, way, out legalErr); }
                 if (way != null && way.Count > 0) { u.Path = way; u.MoveProgress = 0; }
                 return;
             }
-            // Peace-army probe (balance_notes.md, session 19): auto-cover sent divisions to ANY tile of the border line. At the start LAB has supply on 3 of 98 border tiles, so
-            // the army walked out of supply and bled organization (-3 per day: 0 % after 35 days) and strength. Hold only on supplied tiles (the same rule as for a stretch
-            // given to an army); a division that already stands on a supplied line tile stays, one on an unsupplied line tile moves to a supplied one when there is room.
-            bool supplyKnown = StretchSupply.Known(sim) && !s.Countries[f.Owner].IsAI;   // a human holds supplied tiles, in peace and at war (LAB: three of nine divisions were at 0 % organization 20 days into a war). The AI keeps its lines: the same rule for the AI made its wars worse (more stalemates, futile and costly wars, balance_notes.md session 19)
-            if (dir.Tiles.Contains(u.Tile) && (!supplyKnown || sim.Cache.IsSupplied(u.Owner, u.Tile))) return;
+
+            // hold (AI): stand on the best free tile of the segment (fewest friends, best terrain, nearest).
+            // Divisions already walking to a tile count as being there: otherwise every idle division of the tick picks the same
+            // "free" tile and the surplus waits at its full door for hundreds of days (balance report P3).
+            if (dir.Tiles.Contains(u.Tile)) return;
             int bestTile = -1; long bestScore = long.MaxValue;
             foreach (int t in dir.Tiles)
             {
-                if (supplyKnown && !sim.Cache.IsSupplied(u.Owner, t)) continue;
                 int friends = 0; foreach (var o in sim.Cache.UnitsAt(t)) if (o.Owner == u.Owner) friends++;
                 int coming; arriving.TryGetValue(t, out coming); friends += coming;
                 if (friends >= sim.StackSoft(t)) continue;

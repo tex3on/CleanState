@@ -123,13 +123,12 @@ public static class BorderPickTests
         int onStretch = w.Army.Count(u => dir.Tiles.Contains(u.Tile));
         Console.WriteLine("  (after 260 days: " + onStretch + " of " + w.Army.Count + " divisions on the stretch, " + tilesUsed.Distinct().Count() + " different tiles)");
         int suppliedTiles = dir.Tiles.Count(x => sim.Cache.IsSupplied(a, x));
-        int capacity = dir.Tiles.Where(x => sim.Cache.IsSupplied(a, x)).Sum(x => sim.StackSoft(x));
-        Check(onStretch >= Math.Min(w.Army.Count, capacity), "the army stands along the stretch: " + onStretch + " of " + w.Army.Count + " (" + suppliedTiles + " supplied tiles, room for " + capacity + ")");
-        Check(w.Army.All(u => !dir.Tiles.Contains(u.Tile) || sim.Cache.IsSupplied(a, u.Tile)), "divisions hold only supplied tiles of the stretch");
+        int capacity = dir.Tiles.Sum(x => sim.StackSoft(x));
+        Check(onStretch >= Math.Min(w.Army.Count, capacity), "the army stands along the stretch: " + onStretch + " of " + w.Army.Count + " (" + dir.Tiles.Count + " tiles, " + suppliedTiles + " supplied, room for " + capacity + ")");
         int worst = w.Army.GroupBy(u => u.Tile).Select(g => g.Count() - sim.StackSoft(g.Key)).Max();
         Check(worst <= 0, "the soft stack limit is respected on every tile (worst overshoot " + worst + ")");
         int stretchOccupied = w.Army.Where(u => dir.Tiles.Contains(u.Tile)).Select(u => u.Tile).Distinct().Count();
-        Check(suppliedTiles < w.Army.Count || stretchOccupied >= onStretch - 1, "spread out, not stacked: " + stretchOccupied + " tiles for " + onStretch + " divisions");
+        Check(dir.Tiles.Count < w.Army.Count || stretchOccupied >= onStretch, "spread out, not stacked: " + stretchOccupied + " tiles for " + onStretch + " divisions (" + dir.Tiles.Count + " tiles on the line)");
 
         // ---- 4. the same click twice: no second direction on the same tiles
         Check(sim.ExecuteNow(Pick(w, b, anchor)) == null && f.Directions.Count(d => d.Tiles.Intersect(big.Tiles).Any()) == 1, "clicking the same stretch again replaces the direction, never doubles it");
@@ -253,63 +252,63 @@ public static class BorderPickTests
             Check(StretchSupply.BestPoint(sim, a, half.Tiles).Tile != fix.Tile, "the next advice never names a tile that has a point");
         }
 
-        // ---- D. even spacing in the game: divisions end up on equally spaced supplied tiles of the stretch
+        // ---- D. the spread rule (batch item 6): equal spacing over the WHOLE line, then each place snaps to a better tile within a third of the spacing
         foreach (int n in new[] { 3, 7 })
         {
             var w2 = Build(db, sc, map, n);
-            var big2 = BorderStretch.Of(w2.Sim, w2.A, w2.B).OrderByDescending(x => StretchSupply.SuppliedCount(w2.Sim, w2.A, x.Tiles)).ThenByDescending(x => x.Tiles.Count).First();
-            w2.St.Countries[w2.A].Money = 100000 * Fx.One;
-            var f2 = StretchSupply.BestPoint(w2.Sim, w2.A, big2.Tiles);
-            if (f2.Error == null) { w2.Sim.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = w2.A, Tile = f2.Tile }); for (int i = 0; i < w2.Sim.Db.Rules.SupplyPointBuildDays + 2; i++) w2.Sim.Tick(); }
+            var big2 = BorderStretch.Of(w2.Sim, w2.A, w2.B).OrderByDescending(x => x.Tiles.Count).First();
             Check(w2.Sim.ExecuteNow(Pick(w2, w2.B, big2.Tiles[0])) == null, n + " divisions: the stretch (" + big2.Tiles.Count + " tiles) is given to the army");
             for (int i = 0; i < 160; i++) w2.Sim.Tick();
             var d2 = FrontSystem.FindFront(w2.Sim, w2.A, w2.B).Directions.First(d => d.Group == w2.Group);
-            var line = StretchSupply.LineOrder(w2.Sim, d2.Tiles);
-            var places = line.Where(t => w2.Sim.Cache.IsSupplied(w2.A, t)).ToList();
-            var cap = places.Select(t => w2.Sim.StackSoft(t)).ToArray();
-            var want = StretchSupply.SpreadSlots(cap, n).Select(i => places[i]).ToList();   // the rule says where they must stand
-            var at = w2.Army.Select(u => u.Tile).OrderBy(t => line.IndexOf(t)).ToList();
-            Console.WriteLine("  " + n + " divisions on " + places.Count + " supplied tiles of " + line.Count + ": stand on line positions " + Join(at.Select(t => line.IndexOf(t))) + ", rule says " + Join(want.Select(t => line.IndexOf(t))));
-            Check(Join(at.OrderBy(t => t)) == Join(want.OrderBy(t => t)), n + " divisions stand exactly where the spacing rule puts them");
-            if (places.Count >= n)
-            {
-                Check(at.Distinct().Count() == n, "never two divisions on one tile while a free supplied tile exists");
-                var pos = at.Select(t => places.IndexOf(t)).ToList(); var gaps = pos.Zip(pos.Skip(1), (x, y) => y - x).ToList();
-                Check(gaps.Count == 0 || gaps.Max() - gaps.Min() <= 1, "gaps between neighbours differ by at most one tile: " + Join(gaps));
-            }
-            else
-            {
-                var counts = places.Select(t => w2.Army.Count(u => u.Tile == t)).ToList();
-                Check(counts.Max() - counts.Min() <= 1 && counts.Min() >= 1, "more divisions than supplied tiles: counts per tile " + Join(counts) + " (even, every tile used)");
-            }
-            Check(w2.Army.All(u => w2.Sim.Cache.IsSupplied(w2.A, u.Tile)), "every division stands on a supplied tile");
-            Check(w2.Army.GroupBy(u => u.Tile).All(g => g.Count() <= w2.Sim.StackSoft(g.Key)), "soft stack limits respected");
+            CheckSpread(w2.Sim, w2.A, d2, w2.Army, n + " divisions, real supply");
             int before = w2.Army.Sum(u => u.Tile);
             for (int i = 0; i < 40; i++) w2.Sim.Tick();
             Check(w2.Army.Sum(u => u.Tile) == before && w2.Army.All(u => u.Path.Count == 0), "settled: nobody keeps walking back and forth");
         }
 
-        // ---- E. a stretch with no supply at all: the front is made, the divisions stay, nobody walks to the unsupplied border
+        // ---- D2. the reported case: a long line with only a few supplied tiles used to get ALL divisions on those tiles and the rest of the line uncovered
+        {
+            var w5 = Build(db, sc, map, 9);
+            var big5 = BorderStretch.Of(w5.Sim, w5.A, w5.B).OrderByDescending(x => x.Tiles.Count).First();
+            Check(w5.Sim.ExecuteNow(Pick(w5, w5.B, big5.Tiles[0])) == null, "9 divisions: the longest stretch (" + big5.Tiles.Count + " tiles) is given to the army");
+            var d5 = FrontSystem.FindFront(w5.Sim, w5.A, w5.B).Directions.First(d => d.Group == w5.Group);
+            var line5 = StretchSupply.LineOrder(w5.Sim, d5.Tiles); int m5 = line5.Count;
+            Array.Clear(w5.Sim.Cache.SuppliedFor, w5.A * w5.St.Tiles.Length, w5.St.Tiles.Length);   // craft the picture: supply on three neighbouring tiles of the line only
+            for (int k = 0; k < 3; k++) w5.Sim.Cache.SuppliedFor[w5.A * w5.St.Tiles.Length + line5[Math.Min(m5 - 1, 2 + k)]] = true;
+            foreach (var u in w5.Army) { u.Path.Clear(); w5.Sim.Cache.MoveUnit(u, line5[0]); }   // all nine start stacked at one end
+            var plan = StretchSupply.SpreadPlan(w5.Sim, d5, w5.A);
+            var planned = w5.Army.Where(u => plan.ContainsKey(u.Id)).ToList();
+            var posOf = planned.Select(u => line5.IndexOf(plan[u.Id])).OrderBy(x => x).ToList();
+            Console.WriteLine("  line of " + m5 + " tiles, supply on 3 of them (positions 2-4), 9 divisions: places " + Join(posOf));
+            Check(planned.Count == 9 && posOf.Distinct().Count() == 9, "all nine get their own tile (never two on one tile while a free tile exists)");
+            int spacing5 = m5 / 9, radius5 = spacing5 / 3;
+            bool inWindows = true; for (int i = 0; i < 9; i++) if (Math.Abs(posOf[i] - (int)((2L * i + 1) * m5 / 18)) > radius5) inWindows = false;
+            Check(inWindows, "every place is within a third of the spacing (" + radius5 + " tiles) of its equal-spacing slot");
+            Check(posOf.Last() - posOf.First() >= (m5 * 2) / 3, "the divisions cover the WHOLE line (" + posOf.First() + " .. " + posOf.Last() + " of " + m5 + "), not the three supplied tiles");
+            Check(posOf.Zip(posOf.Skip(1), (x, y) => y - x).Max() <= spacing5 + 2 * radius5 + 1, "no gap between neighbours larger than spacing + 2 x window");
+        }
+
+        // ---- E. a stretch with no supply at all: the divisions still spread over the whole line (the player decides what to do about supply: the warning and the one-click point stay)
         var w3 = Build(db, sc, map, 3);
         var rules = db.Rules; int range = rules.SupplyRangeHexes;
         try
         {
             rules.SupplyRangeHexes = 0;   // the capital supplies only its own tile
+            w3.St.SupplyPoints.Clear(); w3.Sim.Cache.Rebuild();   // and no hub
             w3.Sim.Tick();
-            var cap3 = w3.St.Regions[w3.St.Countries[w3.A].CapitalRegion].CityTile;
             var dead = BorderStretch.Of(w3.Sim, w3.A, w3.B).FirstOrDefault(x => StretchSupply.SuppliedCount(w3.Sim, w3.A, x.Tiles) == 0);
             if (dead == null) Console.WriteLine("  (no stretch without supply here: the zero-supply check is skipped)");
             else
             {
-                var start = w3.Army.Select(u => u.Tile).ToList();
                 string e = w3.Sim.ExecuteNow(Pick(w3, w3.B, dead.Tiles[0]));
                 Check(e == null, "a stretch with 0 of " + dead.Tiles.Count + " tiles supplied: the click is accepted (the front is made)");
                 var f3 = FrontSystem.FindFront(w3.Sim, w3.A, w3.B);
                 var d3 = f3 == null ? null : f3.Directions.FirstOrDefault(d => d.Group == w3.Group);
                 Check(d3 != null && d3.Tiles.Count == dead.Tiles.Count, "the direction exists with all " + dead.Tiles.Count + " tiles");
-                int stepsOnBorder = 0;
-                for (int i = 0; i < 120; i++) { w3.Sim.Tick(); foreach (var u in w3.Army) if (d3 != null && d3.Tiles.Contains(u.Tile)) stepsOnBorder++; }
-                Check(stepsOnBorder == 0, "no division ever walked onto the unsupplied border: " + stepsOnBorder + " division-days there");
+                for (int i = 0; i < 160; i++) w3.Sim.Tick();
+                int onLine = w3.Army.Count(u => d3.Tiles.Contains(u.Tile));
+                Check(onLine == w3.Army.Count, "the divisions walk to the unsupplied line and spread over it: " + onLine + " of " + w3.Army.Count + " stand on it (the supply is theirs to fix)");
+                Check(w3.Army.Select(u => u.Tile).Distinct().Count() == w3.Army.Count, "one division per tile");
                 Check(StretchSupply.BestPoint(w3.Sim, w3.A, d3.Tiles).Unsupplied == dead.Tiles.Count, "the advice sees all " + dead.Tiles.Count + " tiles without supply");
             }
         }
@@ -324,6 +323,33 @@ public static class BorderPickTests
             Check(missing.Count == 0, lang + ".json names every country" + (missing.Count > 0 ? " (missing: " + string.Join(",", missing.ToArray()) + ": run python Tools/regen_all.py)" : ""));
             Check(w3.St.SeaZones.Count == 0 || !string.IsNullOrEmpty((string)j["sea_1"]), lang + ".json names the seas");
         }
+    }
+
+    /// <summary>The spread rule on a settled army: one division per tile (when the line has room), places within a third of the spacing of the equal slots, and the better tile wins inside each window.</summary>
+    static void CheckSpread(Simulation sim, int owner, DirectionState dir, List<UnitState> army, string label)
+    {
+        var line = StretchSupply.LineOrder(sim, dir.Tiles); int m = line.Count, n = army.Count;
+        var at = army.Select(u => line.IndexOf(u.Tile)).OrderBy(x => x).ToList();
+        Console.WriteLine("  " + label + ": " + n + " divisions on a line of " + m + " tiles (" + dir.Tiles.Count(t => sim.Cache.IsSupplied(owner, t)) + " supplied): positions " + Join(at));
+        if (n > m) return;
+        Check(at.All(p => p >= 0) && at.Distinct().Count() == n, label + ": every division on the line, never two on one tile while a free tile exists");
+        int radius = (m / n) / 3; bool windows = true, better = true;
+        for (int i = 0; i < n; i++)
+        {
+            int slot = (int)((2L * i + 1) * m / (2L * n));
+            if (Math.Abs(at[i] - slot) > radius) windows = false;
+            int bestPos = -1;
+            for (int j = Math.Max(0, slot - radius); j <= Math.Min(m - 1, slot + radius); j++)
+            {
+                bool sj = sim.Cache.IsSupplied(owner, line[j]);
+                if (bestPos < 0) { bestPos = j; continue; }
+                bool sb = sim.Cache.IsSupplied(owner, line[bestPos]); int ij = StretchSupply.Importance(sim, line[j]), ib = StretchSupply.Importance(sim, line[bestPos]);
+                if (sj != sb ? sj : (ij != ib ? ij > ib : line[j] < line[bestPos])) bestPos = j;
+            }
+            if (at[i] != bestPos) better = false;
+        }
+        Check(windows, label + ": every division within a third of the spacing (" + radius + " tiles) of its equal-spacing slot");
+        Check(better, label + ": inside its window each division stands on the best tile (supplied first, then city / hub / port / defence, then the lowest tile index)");
     }
 
     static ulong Script(Database db, ScenarioDef sc, MapData map)

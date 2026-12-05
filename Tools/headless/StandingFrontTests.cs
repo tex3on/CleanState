@@ -87,8 +87,9 @@ public static class StandingFrontTests
         }
         Check(foreignSteps == 0, "no division of the country ever stood on a tile it does not control (peace): " + foreignSteps);
         Check(attackModes == 0, "auto-cover never sets Attack");
-        Check(idleUnsupplied == 0, "no idle division on a direction ever stands on a tile without supply (division-days: " + idleUnsupplied + ")");
-        Check(worstOrg >= 900, "after spreading out (days 60-90) no idle division of the country is below 90 % organization (worst " + (worstOrg / 10) + " %)");
+        // batch item 6: the divisions of a human country's auto-cover lines spread over the WHOLE line, supplied or not, so some stand on tiles without supply (reported, not forbidden)
+        Console.WriteLine("  (idle division-days on a tile without supply: " + idleUnsupplied + ", worst organization of days 60-90: " + (worstOrg / 10) + " %)");
+        Check(idleUnsupplied <= 90 * 12, "the spread rule does not park the whole army on unsupplied tiles (idle division-days there " + idleUnsupplied + " of " + (90 * n) + ")");   // organization under spread is REPORTED (balance_notes.md, peace probe), the rule does not forbid unsupplied tiles
         Check(trainTouched == 0, "a division in training is not touched while it trains");
         var assigned = st.Units.Where(u => u.Owner == a && u.Direction != 0).ToList();
         Check(assigned.Count >= n, "idle divisions got directions: " + assigned.Count + " of " + st.Units.Count(u => u.Owner == a));

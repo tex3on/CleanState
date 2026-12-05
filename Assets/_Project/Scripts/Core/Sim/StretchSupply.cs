@@ -88,12 +88,32 @@ namespace GS.Core
             return res;
         }
 
+        /// <summary>A terrain with at least this defence bonus (hills 0.35, mountains 0.75; forest 0.25 and marsh 0.2 do not count) is a tile worth holding.</summary>
+        public const long HighDefenseFx = 300;
+
         /// <summary>
-        /// Where each division of a direction (made for an army) should stand: unit id -> tile. Divisions are spread at equal intervals over the SUPPLIED tiles of the stretch
-        /// (see SpreadSlots), never two on one tile while a free supplied tile exists, every tile within its soft stack limit (divisions of other directions, armies or countries that
-        /// stand there take their share of the room; a tile with enemies is not used). The i-th division along the line (by where it stands now, a division on its way counts at its
-        /// destination, the lower unit id first) gets the i-th place, so nobody has to cross anybody. Divisions without a place are not in the answer: they wait where they are.
-        /// Divisions that cannot be ordered (battle, training, retreat) are not planned; they only take up room. No supplied tile at all = empty plan (nobody walks to an unsupplied border).
+        /// How much a tile is worth holding, for choosing between near equals when the divisions of a line are spread out: a city 8, a supply hub 4, a port (coast) 2, high-defence terrain 1
+        /// (added). A rail junction would count too, but rails exist only between regions (RegionLink), not on tiles.
+        /// </summary>
+        public static int Importance(Simulation sim, int tile)
+        {
+            var s = sim.State; var t = s.Tiles[tile]; int score = 0;
+            if (t.Region >= 0 && s.Regions[t.Region].CityTile == tile) score += 8;
+            if (sim.Cache.SupplyPointAt(tile) != null) score += 4;
+            if (sim.Cache.IsCoast(tile)) score += 2;
+            if (sim.Db.Terrains[t.Terrain].DefenseBonusFx >= HighDefenseFx) score += 1;
+            return score;
+        }
+
+        /// <summary>
+        /// Where each division of a direction should stand: unit id -> tile. The divisions are spread at equal intervals over the WHOLE line (supplied or not): with fewer divisions
+        /// than tiles the i-th of n gets the middle of the i-th of n equal parts (SpreadSlots); each of those places is then moved to a better tile within one third of the spacing
+        /// (spacing = tiles / divisions, rounded down), where better = a supplied tile first, then an important tile (Importance: city, supply hub, port, high defence), then the lowest
+        /// tile index. The windows never overlap, so the order along the line is kept and two divisions never share a tile while a free tile exists. With more divisions than tiles every tile
+        /// gets its share (SpreadSlots). A tile never gets more divisions than its soft stack limit leaves room for (divisions of other directions, armies and countries that stand
+        /// there or head there take their share; a tile with enemies is not used). The i-th division along the line (by where it stands now, a division on its way counts at its
+        /// destination, the lower unit id first) gets the i-th place, so nobody crosses anybody. Divisions without a place are not in the answer: they wait where they are.
+        /// Divisions that cannot be ordered (battle, training, retreat) are not planned; they only take up room. Pure function of the state: nothing is stored.
         /// </summary>
         public static Dictionary<int, int> SpreadPlan(Simulation sim, DirectionState dir, int owner)
         {
@@ -104,22 +124,51 @@ namespace GS.Core
             if (units.Count == 0) return plan;
             var planned = new HashSet<int>(); foreach (var u in units) planned.Add(u.Id);
 
-            var line = LineOrder(sim, dir.Tiles);
-            var places = new List<int>(); var cap = new List<int>(); var lineIndex = new Dictionary<int, int>();
-            for (int i = 0; i < line.Count; i++)
+            var line = LineOrder(sim, dir.Tiles); int m = line.Count;
+            var lineIndex = new Dictionary<int, int>(); var room = new int[m];
+            for (int i = 0; i < m; i++)
             {
                 int t = line[i]; lineIndex[t] = i;
-                if (!sim.Cache.IsSupplied(owner, t) || MovementSystem.HasEnemies(sim, owner, t)) continue;
-                int room = sim.StackSoft(t);
-                foreach (var o in sim.Cache.UnitsAt(t)) if (!planned.Contains(o.Id) && o.Path.Count == 0) room--;                 // standing there and not ours to move
-                foreach (var o in s.Units) if (!planned.Contains(o.Id) && o.Path.Count > 0 && o.Path[o.Path.Count - 1] == t) room--;   // on its way there
-                if (room > 0) { places.Add(t); cap.Add(room); }
+                if (MovementSystem.HasEnemies(sim, owner, t)) continue;
+                int r = sim.StackSoft(t);
+                foreach (var o in sim.Cache.UnitsAt(t)) if (!planned.Contains(o.Id) && o.Path.Count == 0) r--;                 // standing there and not ours to move
+                foreach (var o in s.Units) if (!planned.Contains(o.Id) && o.Path.Count > 0 && o.Path[o.Path.Count - 1] == t) r--;   // on its way there
+                room[i] = r > 0 ? r : 0;
+            }
+            int n = units.Count;
+            var places = new List<int>();   // line positions, ascending
+            if (n <= m)
+            {
+                int radius = (m / n) / 3;   // one third of the spacing
+                var used = new HashSet<int>();
+                for (int i = 0; i < n; i++)
+                {
+                    int p = (int)((2L * i + 1) * m / (2L * n)), pick = -1;
+                    for (int j = System.Math.Max(0, p - radius); j <= System.Math.Min(m - 1, p + radius); j++)
+                    {
+                        if (room[j] <= 0 || used.Contains(j)) continue;
+                        if (pick < 0 || Better(sim, owner, line[j], line[pick])) pick = j;
+                    }
+                    if (pick < 0)   // no usable tile in the window (enemies, no room): the nearest free usable tile along the line, the lower position on a tie
+                        for (int d = 1; d < m && pick < 0; d++)
+                        {
+                            int lo = p - d, hi = p + d;
+                            if (lo >= 0 && room[lo] > 0 && !used.Contains(lo)) pick = lo;
+                            else if (hi < m && room[hi] > 0 && !used.Contains(hi)) pick = hi;
+                        }
+                    if (pick >= 0) { used.Add(pick); places.Add(pick); }
+                }
+                places.Sort();
+            }
+            else
+            {
+                var usable = new List<int>(); var cap = new List<int>();
+                for (int i = 0; i < m; i++) if (room[i] > 0) { usable.Add(i); cap.Add(room[i]); }
+                foreach (int slot in SpreadSlots(cap.ToArray(), n)) places.Add(usable[slot]);
             }
             if (places.Count == 0) return plan;
-
-            var slots = SpreadSlots(cap.ToArray(), units.Count);
             units.Sort((a, b) => a.Id.CompareTo(b.Id));
-            if (slots.Count < units.Count) units.RemoveRange(slots.Count, units.Count - slots.Count);   // not enough room: the higher unit ids wait
+            if (places.Count < units.Count) units.RemoveRange(places.Count, units.Count - places.Count);   // not enough room: the higher unit ids wait
 
             var pos = new Dictionary<int, int>();
             foreach (var u in units)
@@ -127,14 +176,24 @@ namespace GS.Core
                 int at = u.Path.Count > 0 ? u.Path[u.Path.Count - 1] : u.Tile, p;
                 if (!lineIndex.TryGetValue(at, out p))
                 {
-                    int bd = int.MaxValue; p = 0;   // not on the stretch: the nearest tile of it (the lower position wins a tie)
+                    int bd = int.MaxValue; p = 0;   // not on the line: the nearest tile of it (the lower position wins a tie)
                     for (int i = 0; i < line.Count; i++) { int d = sim.Graph.Distance(line[i], at); if (d < bd) { bd = d; p = i; } }
                 }
                 pos[u.Id] = p;
             }
             units.Sort((a, b) => { int c = pos[a.Id].CompareTo(pos[b.Id]); return c != 0 ? c : a.Id.CompareTo(b.Id); });
-            for (int i = 0; i < units.Count; i++) plan[units[i].Id] = places[slots[i]];
+            for (int i = 0; i < units.Count; i++) plan[units[i].Id] = line[places[i]];
             return plan;
+        }
+
+        /// <summary>Is `a` a better place to stand than `b`: supplied first, then more important, then the lower tile index.</summary>
+        static bool Better(Simulation sim, int owner, int a, int b)
+        {
+            bool sa = sim.Cache.IsSupplied(owner, a), sb = sim.Cache.IsSupplied(owner, b);
+            if (sa != sb) return sa;
+            int ia = Importance(sim, a), ib = Importance(sim, b);
+            if (ia != ib) return ia > ib;
+            return a < b;
         }
 
         // ------------------------------------------------------------------ one new supply point
