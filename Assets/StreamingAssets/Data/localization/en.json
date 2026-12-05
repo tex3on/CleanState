@@ -598,7 +598,7 @@
   "ui_supplied": "supplied",
   "ui_out_of_supply": "OUT OF SUPPLY",
   "ui_legend_range": "Supply range (number = steps)",
-  "ui_legend_captured": "Diamond: captured supply hub (half range)",
+  "ui_legend_captured": "Triangle: captured supply hub (half range)",
   "ui_legend_hatch": "Your tiles out of supply",
   "ui_legend_warning": "Division out of supply",
   "ui_legend_route": "Route of the selected division (red = cut off)",

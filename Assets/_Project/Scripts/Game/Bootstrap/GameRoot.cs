@@ -385,6 +385,9 @@ namespace GS.Game
             eventsDone = Sim.Events.Count;
         }
 
+        /// <summary>Redraws everything that depends on tile control and hubs now (autotest debug steps change the state without a tick).</summary>
+        public void RefreshMapNow() { ConsumeEvents(); Map.Recolor(); Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; Units.Sync(); }
+
         string RegionIdOfTile(int tile)
         {
             int r = tile >= 0 && tile < Sim.State.Tiles.Length ? Sim.State.Tiles[tile].Region : -1;

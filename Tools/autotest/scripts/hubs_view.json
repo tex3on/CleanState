@@ -1,0 +1,169 @@
+{
+  "name": "hubs_view",
+  "timeout": 300,
+  "steps": [
+    {
+      "op": "log",
+      "text": "Phase 1 view check: the Supply map mode at the start, the border pick overlay on LAB's border, a captured hub marker. Run at 1280x720 and 1920x1080, EN and (GS_LANG=ru) RU, and READ every screenshot"
+    },
+    {
+      "op": "start_game",
+      "country": "LAB"
+    },
+    {
+      "op": "screenshot",
+      "name": "01_start_paused_political"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_supply"
+    },
+    {
+      "op": "camera",
+      "tile": 37,
+      "size": 34
+    },
+    {
+      "op": "screenshot",
+      "name": "02_supply_mode_start_paused_day0"
+    },
+    {
+      "op": "set_speed",
+      "n": 5
+    },
+    {
+      "op": "wait_days",
+      "n": 1
+    },
+    {
+      "op": "set_speed",
+      "n": 0
+    },
+    {
+      "op": "camera",
+      "tile": 37,
+      "size": 34
+    },
+    {
+      "op": "screenshot",
+      "name": "03_supply_mode_day1_hatch_and_ranges"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 16
+    },
+    {
+      "op": "screenshot",
+      "name": "04_supply_mode_lab_border_zoom"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_political"
+    },
+    {
+      "op": "click_tile",
+      "tile": "LAB"
+    },
+    {
+      "op": "box_select",
+      "from": "LAB",
+      "to": "LAB"
+    },
+    {
+      "op": "ui",
+      "action": "form_army",
+      "name": "Border army"
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "camera",
+      "tile": 90,
+      "size": 14
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "ui",
+      "action": "pick_hover",
+      "tile": 90
+    },
+    {
+      "op": "screenshot",
+      "name": "05_border_pick_overlay_lab_for"
+    },
+    {
+      "op": "hover",
+      "x": 800,
+      "y": 400
+    },
+    {
+      "op": "screenshot",
+      "name": "06_border_pick_text_at_mouse"
+    },
+    {
+      "op": "hover"
+    },
+    {
+      "op": "ui",
+      "action": "pick_cancel"
+    },
+    {
+      "op": "command",
+      "type": "DeclareWar",
+      "args": {
+        "Target": "FOR"
+      }
+    },
+    {
+      "op": "debug",
+      "what": "capture_hub",
+      "country": "LAB",
+      "region": "for_13"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_supply"
+    },
+    {
+      "op": "camera",
+      "tile": 1429,
+      "size": 12
+    },
+    {
+      "op": "screenshot",
+      "name": "07_captured_hub_marker_supply_mode"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_political"
+    },
+    {
+      "op": "camera",
+      "tile": 1429,
+      "size": 12
+    },
+    {
+      "op": "click_tile",
+      "tile": 1429
+    },
+    {
+      "op": "screenshot",
+      "name": "08_captured_hub_tile_panel_political"
+    },
+    {
+      "op": "assert",
+      "what": "no_command_errors"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
+  ]
+}

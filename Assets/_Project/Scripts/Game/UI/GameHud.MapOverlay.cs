@@ -109,7 +109,7 @@ namespace GS.Game
                 else if (i == 1) { Fill(sample, new Color(0.85f, 0.45f, 0.4f)); var st = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold, wordWrap = false }; st.normal.textColor = new Color(0.58f, 0.1f, 0.08f); GUI.Label(sample, "///", st); }
                 else if (i == 2) { Fill(new Rect(sample.x + 7, sample.y + 2, 20, 24), new Color(0.12f, 0.08f, 0.04f)); Fill(new Rect(sample.x + 9, sample.y + 4, 16, 20), new Color(1f, 0.75f, 0.16f)); var st = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold, wordWrap = false }; st.normal.textColor = new Color(0.12f, 0.08f, 0.04f); GUI.Label(new Rect(sample.x + 7, sample.y + 2, 20, 24), "!", st); }
                 else if (i == 3) for (int k = 0; k < 3; k++) Fill(new Rect(sample.x + 2 + k * 11, sample.y + 12, 7, 4), new Color(0.24f, 0.75f, 0.31f));
-                else { var st = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 26, wordWrap = false }; st.normal.textColor = new Color(0.12f, 0.1f, 0.14f); GUI.Label(sample, "◆", st); }   // a diamond = a captured hub (an own hub is a square)
+                else { var st = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 26, wordWrap = false }; st.normal.textColor = new Color(0.12f, 0.1f, 0.14f); GUI.Label(sample, "▲", st); }   // a triangle = a captured hub (an own hub is a square, a city a diamond)
                 GUI.Label(new Rect(r.x + 52, y, r.width - 60, rowH), Loc.T(keys[i]), txt);
             }
         }

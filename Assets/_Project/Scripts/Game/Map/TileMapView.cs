@@ -232,12 +232,13 @@ namespace GS.Game
                 Color32 fillCol = sp.DaysLeft > 0 ? new Color32(190, 190, 190, 255) : (Color32)Hex(s.Countries[sp.Owner].Color);
                 if (sp.DaysLeft == 0 && SupplyPointSystem.Occupied(sim, sp))
                 {
-                    // a captured hub: a diamond in the colour of the holder with the colour of the land's owner in the middle (a square is an own hub)
+                    // a captured hub: a TRIANGLE (a flag planted on foreign land; a square is an own hub, a diamond a city) in the colour of the holder,
+                    // with the colour of the land's owner as a dot in the middle
                     int landOwner = s.Tiles[sp.Tile].Owner;
-                    AddDiamond(c, 0.30f, new Color32(30, 30, 38, 255), q);
-                    AddDiamond(c, 0.24f, new Color32(255, 255, 255, 255), q);
-                    AddDiamond(c, 0.18f, fillCol, q);
-                    if (landOwner >= 0) AddSquare(c, 0.07f, (Color32)Hex(s.Countries[landOwner].Color), q);
+                    AddTriangle(c, 0.40f, new Color32(30, 30, 38, 255), q);
+                    AddTriangle(c, 0.33f, new Color32(255, 255, 255, 255), q);
+                    AddTriangle(c, 0.26f, fillCol, q);
+                    if (landOwner >= 0) AddSquare(c + new Vector2(0f, -0.04f), 0.07f, (Color32)Hex(s.Countries[landOwner].Color), q);
                     continue;
                 }
                 AddSquare(c, 0.20f, new Color32(30, 30, 38, 255), q);
@@ -253,6 +254,14 @@ namespace GS.Game
             q.V.Add(c + new Vector2(-r, r)); q.V.Add(c + new Vector2(r, r)); q.V.Add(c + new Vector2(r, -r)); q.V.Add(c + new Vector2(-r, -r));
             for (int k = 0; k < 4; k++) q.C.Add(col);
             q.T.Add(v); q.T.Add(v + 1); q.T.Add(v + 2); q.T.Add(v); q.T.Add(v + 2); q.T.Add(v + 3);
+        }
+
+        static void AddTriangle(Vector2 c, float r, Color32 col, Quads q)
+        {
+            int v = q.V.Count;
+            q.V.Add(c + new Vector2(0, r)); q.V.Add(c + new Vector2(r * 0.9f, -r * 0.7f)); q.V.Add(c + new Vector2(-r * 0.9f, -r * 0.7f));
+            for (int k = 0; k < 3; k++) q.C.Add(col);
+            q.T.Add(v); q.T.Add(v + 2); q.T.Add(v + 1);   // clockwise like the quads above
         }
 
         static void AddDiamond(Vector2 c, float r, Color32 col, Quads q)

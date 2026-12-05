@@ -177,6 +177,9 @@ namespace GS.Game
                 Finish(); yield break;
             }
             tickBase = root.Sim.State.Tick;
+            // GS_LANG=ru (environment of the process, set before Tools/autotest/run.ps1): the whole script runs in that language (screenshots in Russian without a second script)
+            string envLang = Environment.GetEnvironmentVariable("GS_LANG");
+            if (!string.IsNullOrEmpty(envLang)) { root.SetLanguage(envLang.ToLowerInvariant()); Note("language from GS_LANG: " + envLang); }
             yield return null;
 
             bool stopOnFail = (bool?)script["stop_on_fail"] ?? false;
@@ -473,6 +476,24 @@ namespace GS.Game
                 foreach (int t in st.Regions[ori].Tiles) if (st.Tiles[t].Controller != oc) { sim.SetController(t, oc); moved++; }
                 if (st.Regions[ori].CityTile >= 0) root.Cam.FocusOn(MapSpace.Center(sim.Graph, st.Regions[ori].CityTile));
                 r.Detail = st.Countries[oc].Tag + " now holds " + moved + " tiles of " + st.Regions[ori].Id;
+                return;
+            }
+            if (what == "capture_hub")   // a supply hub of a region changes hands (the captor holds its tile): the marker and the log line of a captured hub
+            {
+                int cc = Country(s["country"]), cri = RegionIndex(s["region"]), done = 0;
+                foreach (var sp in new List<SupplyPointState>(st.SupplyPoints))
+                    if (st.Tiles[sp.Tile].Region == cri && st.Tiles[sp.Tile].Controller != cc) { sim.SetController(sp.Tile, cc); done++; root.Cam.FocusOn(MapSpace.Center(sim.Graph, sp.Tile)); }
+                root.RefreshMapNow();
+                r.Detail = st.Countries[cc].Tag + " now holds " + done + " hub tile(s) of " + st.Regions[cri].Id;
+                if (done == 0) r.Fail("no supply hub in that region (or already held)");
+                return;
+            }
+            if (what == "remove_hubs")   // every supply hub of a country is gone (a country with almost no supply, for the start hint)
+            {
+                int rc = Country(s["country"]);
+                foreach (var sp in new List<SupplyPointState>(st.SupplyPoints)) if (sp.Owner == rc) sim.RemoveSupplyPoint(sp, "removed");
+                root.RefreshMapNow();
+                r.Detail = "hubs of " + st.Countries[rc].Tag + " removed";
                 return;
             }
             if (what == "war_score")
