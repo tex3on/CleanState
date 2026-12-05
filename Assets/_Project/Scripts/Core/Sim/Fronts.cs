@@ -471,7 +471,7 @@ namespace GS.Core
             // Peace-army probe (balance_notes.md, session 19): auto-cover sent divisions to ANY tile of the border line. At the start LAB has supply on 3 of 98 border tiles, so
             // the army walked out of supply and bled organization (-3 per day: 0 % after 35 days) and strength. Hold only on supplied tiles (the same rule as for a stretch
             // given to an army); a division that already stands on a supplied line tile stays, one on an unsupplied line tile moves to a supplied one when there is room.
-            bool supplyKnown = StretchSupply.Known(sim);   // at war too: three of nine LAB divisions walked onto the unsupplied line the day a war started and were at 0 % organization 20 days later
+            bool supplyKnown = StretchSupply.Known(sim) && !s.Countries[f.Owner].IsAI;   // a human holds supplied tiles, in peace and at war (LAB: three of nine divisions were at 0 % organization 20 days into a war). The AI keeps its lines: the same rule for the AI made its wars worse (more stalemates, futile and costly wars, balance_notes.md session 19)
             if (dir.Tiles.Contains(u.Tile) && (!supplyKnown || sim.Cache.IsSupplied(u.Owner, u.Tile))) return;
             int bestTile = -1; long bestScore = long.MaxValue;
             foreach (int t in dir.Tiles)
