@@ -10,12 +10,12 @@ Regenerating data: only `python Tools/regen_all.py` (it also rewrites Docs/zemly
 | 1 | Start hubs (build_world.py + Tools/start_hubs.py, scenario data `supplyPoints`, Docs/START_HUBS.md) | done (kept, 7 % budget; P6 flag for LAB open, see balance_notes) | 89ff251 |
 | 2 | Captured hubs belong to the captor | done (kept; P6 flag worse, cause = stranded armies in an annexed capital region, see balance_notes) | 1cf4240 (+ c9858bd marker/tooling) |
 | 7 | Map-data inventory in Docs/ROADMAP.md | done | 44f73ba |
-| 3 | Grey plates on HUD buttons | todo | |
-| 4 | Border pick input | todo | |
-| 5 | Start hint | todo | |
-| 6 | Division spread | todo | |
-| 8 | Map borders | todo | |
-| 9 | Log dedupe | todo | |
+| 3 | Grey plates on HUD buttons | done (cause [Likely]: default skin's high-DPI plate; not reproduced at 1x; styles built from empty GUIStyles) | c7f12dd |
+| 4 | Border pick input | done | ee04685 |
+| 5 | Start hint | done | 91dc652 |
+| 6 | Division spread | done (peace probe: two divisions at 56 %, proposal not applied) | dc8b59e |
+| 8 | Map borders | done | bdeaffa |
+| 9 | Log dedupe | done | 5dbcbd4 |
 | 10 | Army counters on the map | todo | |
 | 11 | Army window | todo | |
 | 12 | Army strip | todo | |
@@ -23,9 +23,8 @@ Regenerating data: only `python Tools/regen_all.py` (it also rewrites Docs/zemly
 | 14 | Tests + army_window autotest | todo | |
 | 15 | ROADMAP + Bible + UI docs | todo | |
 
-Phase gates: phase 1 = GATE GREEN (ALL OK, VIEW OK, determinism OK 1137229015304869464), autotests smoke/front_pick/army/war_peace/hubs_view passed at 1280x720 + 1920x1080 (EN) and 1280x720 (RU); phase 2 = not done, phase 3 = not done.
+Phase gates: phase 1 = GATE GREEN (ALL OK, VIEW OK, determinism OK 1137229015304869464), autotests smoke/front_pick/army/war_peace/hubs_view passed at 1280x720 + 1920x1080 (EN) and 1280x720 (RU); phase 2 = GATE GREEN (ALL OK, VIEW OK, determinism OK 1137229015304869464), autotests smoke/front_pick/army/ui_tour/style_sample/food_tip/order_warning/start_hint/map_borders passed at 1280x720 + 1920x1080 (EN) and 1280x720 (RU; order_warning RU fails by design: the script asserts English text and switches language itself); phase 3 = not done.
 
-Work in progress for phase 2 (items 3 and 4, Game layer + gen_data strings) is in `git stash` ("phase2-wip-items-3-4") while phase 1 is verified: `git stash pop` to continue.
 
 ## Notes for continuing
 - Baseline (before item 1): gate green, 5-year determinism hash 8514887562001505491; balance 10x5 saved in the session scratchpad (balance_base10.md), peace probe too.
