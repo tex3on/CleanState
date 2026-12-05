@@ -152,6 +152,24 @@ namespace GS.Game
             var cap = s.Countries[country].CapitalRegion;
             if (cap >= 0) Cam.FocusOn(MapSpace.Center(Sim.Graph, s.Regions[cap].CityTile));
             AddLog(Loc.T("ui_play_as") + ": " + Loc.T(s.Countries[country].Tag));
+            startHintPending = true;   // new game only (a load never calls StartAs): checked once the first day has computed the supply map
+        }
+
+        bool startHintPending;
+
+        /// <summary>One hint on day 1 of a new game: under 30 % of the border tiles of the human country have supply -> point to "Build supply point".</summary>
+        void CheckStartSupplyHint()
+        {
+            if (!startHintPending || Sim == null || !StretchSupply.Known(Sim)) return;
+            startHintPending = false;
+            int pc = Sim.State.PlayerCountry; if (pc < 0) return;
+            var border = new HashSet<int>();
+            foreach (var st in BorderStretch.All(Sim, pc)) foreach (int t in st.Tiles) border.Add(t);
+            if (border.Count == 0) return;
+            if (StretchSupply.SuppliedCount(Sim, pc, new List<int>(border)) * 100 >= border.Count * 30) return;
+            string text = Loc.T("ui_start_hint_supply");
+            Hud.Toast(text, 8f, "warning");
+            AddLog(text, "warning");
         }
 
         void Update()
@@ -163,6 +181,7 @@ namespace GS.Game
 
             if (Current != Phase.MainMenu) HandleInput(overUi);
             if (Current == Phase.Playing) RunClock();
+            if (startHintPending && Current == Phase.Playing) CheckStartSupplyHint();
             if (Current == Phase.Playing) Map.RefreshSupplyOverlay(Sim.State.Tick, FirstSelectedUnit());
         }
 
