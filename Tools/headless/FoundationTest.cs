@@ -192,14 +192,15 @@ public static class FoundationTest {
     int waterTile = Enumerable.Range(0, stS.Tiles.Length).FirstOrDefault(t => db.Terrains[stS.Tiles[t].Terrain].IsWater);
     if (db.Terrains[stS.Tiles[waterTile].Terrain].IsWater) { err = simS.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = X, Tile = waterTile }); Check(err == "not_your_tile", "water tile rejected: " + err); }
 
-    // capture destroys the point
+    // capture passes the finished point to the captor, liberation brings it back (batch item 2; CapturedHubTests has the detail)
     int enemyC = X == 0 ? 1 : 0;
     simS.Events.Clear();
     simS.SetController(pt, enemyC);
-    Check(simS.Cache.SupplyPointAt(pt) == null && stS.SupplyPoints.All(p => p.Tile != pt), "capture of the tile destroys the point");
-    Check(simS.Events.Any(e => e.Type == SimEventType.SupplyPointDestroyed && e.Country == X && e.Other == pt && e.Text == "captured"), "destroy event emitted for the log");
+    var heldPt = simS.Cache.SupplyPointAt(pt);
+    Check(heldPt != null && heldPt.Owner == enemyC && heldPt.DaysLeft == 0, "capture of the tile passes the finished point to the captor");
+    Check(simS.Events.Any(e => e.Type == SimEventType.SupplyPointCaptured && e.Country == enemyC && e.Other == pt && e.Text == "captured:" + X), "capture event emitted for the log");
     simS.SetController(pt, X);
-    Check(simS.Cache.SupplyPointAt(pt) == null, "liberating the tile does not bring the point back");
+    Check(simS.Cache.SupplyPointAt(pt) != null && simS.Cache.SupplyPointAt(pt).Owner == X, "liberating the tile brings the point back to its owner");
     // removal
     int sameP = stS.SupplyPoints.First(p => p.Owner == X).Tile;   // (other countries may own points too: the AI plans and buys staging points)
     err = simS.ExecuteNow(new RemoveSupplyPointCommand { CountryIndex = enemyC, Tile = sameP }); Check(err == "no_supply_point", "others cannot remove my point: " + err);
@@ -274,6 +275,7 @@ public static class FoundationTest {
     fails += BorderPickTests.Run(db, sc, map);
     fails += OrderSupplyTests.Run(db, sc, map);
     fails += StartHubTests.Run(db, sc, map);
+    fails += CapturedHubTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

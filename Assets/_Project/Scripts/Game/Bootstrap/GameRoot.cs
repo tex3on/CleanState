@@ -353,6 +353,16 @@ namespace GS.Game
                         mapDirty = true;
                         if (e.Country == me) AddLog(Loc.T("ui_supply_point_" + e.Text) + ": " + RegionIdOfTile(e.Other), "warning");
                         break;
+                    case SimEventType.SupplyPointCaptured:   // a finished hub changed hands with its tile: Text = "captured|returned|annexed:<old holder>"
+                    {
+                        mapDirty = true;
+                        int sep = e.Text != null ? e.Text.IndexOf(':') : -1, from = -1;
+                        string how = sep > 0 ? e.Text.Substring(0, sep) : e.Text;
+                        if (sep > 0) int.TryParse(e.Text.Substring(sep + 1), out from);
+                        if (e.Country == me) AddLog(Loc.T(how == "returned" ? "ui_hub_returned" : (how == "annexed" ? "ui_hub_annexed" : "ui_hub_captured")) + ": " + RegionIdOfTile(e.Other), "supply_point");
+                        else if (from == me) AddLog(Loc.T("ui_hub_lost") + ": " + RegionIdOfTile(e.Other), "warning");
+                        break;
+                    }
                     case SimEventType.Message:   // "enclave:<loser>" = a cut-off pocket collapsed (EnclaveSystem); Country = the side that took it, Other = a tile of it
                         if (e.Text != null && e.Text.StartsWith("retreat:"))   // RetreatSystem: Country = the division's owner; only our own divisions are logged
                         {

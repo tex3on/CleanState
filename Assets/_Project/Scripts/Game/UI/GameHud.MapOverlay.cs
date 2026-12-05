@@ -95,12 +95,12 @@ namespace GS.Game
         void DrawSupplyLegend()
         {
             const float rowH = 44f;
-            var r = Area(new Rect(SideX, TopH + 8 + 5 * 46 + 8, SideW, 38 + 4 * rowH));
+            var r = Area(new Rect(SideX, TopH + 8 + 5 * 46 + 8, SideW, 38 + 5 * rowH));
             tipBounds = r;
             GUI.Label(new Rect(r.x + 10, r.y + 6, r.width - 20, 24), "<b>" + Loc.T("ui_supply_overlay") + " (V)</b>", label);
             var txt = new GUIStyle(small) { fontSize = 13, wordWrap = true };
-            string[] keys = { "ui_legend_range", "ui_legend_hatch", "ui_legend_warning", "ui_legend_route" };
-            for (int i = 0; i < 4; i++)
+            string[] keys = { "ui_legend_range", "ui_legend_hatch", "ui_legend_warning", "ui_legend_route", "ui_legend_captured" };
+            for (int i = 0; i < 5; i++)
             {
                 float y = r.y + 34 + i * rowH;
                 var sample = new Rect(r.x + 10, y + 4, 34, 28);
@@ -108,7 +108,8 @@ namespace GS.Game
                 if (i == 0) { Fill(new Rect(sample.x + 2, sample.y + 12, 30, 5), new Color(0.08f, 0.12f, 0.08f)); Fill(new Rect(sample.x + 2, sample.y + 13, 30, 3), new Color(1f, 0.92f, 0.47f)); }
                 else if (i == 1) { Fill(sample, new Color(0.85f, 0.45f, 0.4f)); var st = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold, wordWrap = false }; st.normal.textColor = new Color(0.58f, 0.1f, 0.08f); GUI.Label(sample, "///", st); }
                 else if (i == 2) { Fill(new Rect(sample.x + 7, sample.y + 2, 20, 24), new Color(0.12f, 0.08f, 0.04f)); Fill(new Rect(sample.x + 9, sample.y + 4, 16, 20), new Color(1f, 0.75f, 0.16f)); var st = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold, wordWrap = false }; st.normal.textColor = new Color(0.12f, 0.08f, 0.04f); GUI.Label(new Rect(sample.x + 7, sample.y + 2, 20, 24), "!", st); }
-                else for (int k = 0; k < 3; k++) Fill(new Rect(sample.x + 2 + k * 11, sample.y + 12, 7, 4), new Color(0.24f, 0.75f, 0.31f));
+                else if (i == 3) for (int k = 0; k < 3; k++) Fill(new Rect(sample.x + 2 + k * 11, sample.y + 12, 7, 4), new Color(0.24f, 0.75f, 0.31f));
+                else { var st = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 26, wordWrap = false }; st.normal.textColor = new Color(0.12f, 0.1f, 0.14f); GUI.Label(sample, "◆", st); }   // a diamond = a captured hub (an own hub is a square)
                 GUI.Label(new Rect(r.x + 52, y, r.width - 60, rowH), Loc.T(keys[i]), txt);
             }
         }

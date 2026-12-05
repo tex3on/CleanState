@@ -221,9 +221,10 @@ public static class PeaceDealTests
             bool backOk = true;
             foreach (int t in g.Regions[X.R2].Tiles) if (g.Tiles[t].Owner != xb || g.Tiles[t].Controller != xb) backOk = false;
             Check(backOk && g.Regions[X.R2].Owner == xb, "the partly occupied region that was not asked for goes back to B (owner and controller)");
-            bool anyPoint = false; foreach (int t in g.Regions[X.R3].Tiles) if (s2.Cache.SupplyPointAt(t) != null) anyPoint = true;
-            Check(!anyPoint && g.SupplyPoints.All(z => g.Tiles[z.Tile].Owner == z.Owner), "supply points on the ceded tiles are gone (and every remaining point stands on its owner's land)");
-            Check(s2.Events.Any(z => z.Type == SimEventType.SupplyPointDestroyed && z.Other == city3), "the loss of the point is announced");
+            Check(s2.Cache.SupplyPointAt(city3) != null && s2.Cache.SupplyPointAt(city3).Owner == xa && g.Regions[X.R3].Tiles.All(t => s2.Cache.SupplyPointAt(t) == null || s2.Cache.SupplyPointAt(t).Owner == xa),
+                  "the supply points of the ceded region pass to the winner (batch item 2: they are not destroyed)");
+            Check(g.SupplyPoints.All(z => g.Tiles[z.Tile].Owner == z.Owner), "every point stands on its holder's land: no occupation debuff is left after the deal");
+            Check(s2.Events.Any(z => z.Type == SimEventType.SupplyPointCaptured && z.Other == city3 && z.Country == xa && z.Text.StartsWith("annexed:")), "the change of hands is announced (annexed)");
             Check(!cb.Construction.Any(z => z.Region == X.R3) && !cb.Recruitment.Any(z => z.Region == X.R3), "B's queued building and recruit in the ceded region are cancelled");
             Check(g.Regions[X.R].UnrestDays == rl.WarAnnexUnrestDays && g.Regions[X.R3].UnrestDays == rl.WarAnnexUnrestDays && g.Regions[X.R2].UnrestDays == 0, "annexed regions are restless for " + rl.WarAnnexUnrestDays + " days, the others are not");
             Check(g.Wars.Count == 0 && !s2.AtWar(xa, xb), "the war is over for everybody");

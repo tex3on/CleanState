@@ -163,7 +163,9 @@ namespace GS.Game
                     ? "<color=" + UiStyle.HexWarn + ">" + Loc.T("ui_under_construction") + " · " + sp.DaysLeft + " " + Loc.T("ui_days") + "</color>"
                     : "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_supply_active") + "</color>";
                 int range = SupplyPointSystem.EffectiveRange(sim, sp);
-                GUILayout.Label(Loc.T(s.Countries[sp.Owner].Tag) + " · " + state + " · " + Loc.T("ui_supply_range") + ": " + range, wrap);
+                bool captured = sp.DaysLeft == 0 && SupplyPointSystem.Occupied(sim, sp);
+                GUILayout.Label(Loc.T(s.Countries[sp.Owner].Tag) + " · " + state + " · " + Loc.T("ui_supply_range") + ": " + range + (captured ? "\n<color=" + UiStyle.HexWarn + ">" + Loc.T("ui_hub_captured_state") + "</color>" : ""), wrap);
+                if (captured) Tip(Loc.T("ui_hub_captured_tip"));
                 if (sp.Owner == me && LBtn(Loc.T("ui_remove_supply_point"), buttonWrap))
                     Root.Issue(new RemoveSupplyPointCommand { CountryIndex = me, Tile = tileIndex });
             }

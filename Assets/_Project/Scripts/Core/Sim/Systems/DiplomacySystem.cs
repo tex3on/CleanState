@@ -94,6 +94,13 @@ namespace GS.Core
             var s = sim.State;
             var r = s.Regions[regionIndex];
             int old = r.Owner;
+            // the hubs of the region go with it (a finished one works for the new owner, one under construction is lost); before the tiles move so the log says "annexed"
+            for (int i = s.SupplyPoints.Count - 1; i >= 0; i--)
+            {
+                var sp = s.SupplyPoints[i];
+                if (s.Tiles[sp.Tile].Region != regionIndex || sp.Owner == newOwner) continue;
+                if (sp.DaysLeft > 0 || newOwner < 0) sim.RemoveSupplyPoint(sp, "annexed"); else sim.TransferSupplyPoint(sp, newOwner, "annexed");
+            }
             r.Owner = newOwner;
             foreach (int t in r.Tiles)
             {
@@ -102,11 +109,6 @@ namespace GS.Core
             }
             r.Controller = newOwner;
             r.SiegeProgress = 0; r.SiegeBy = -1;
-            for (int i = s.SupplyPoints.Count - 1; i >= 0; i--)
-            {
-                var sp = s.SupplyPoints[i];
-                if (s.Tiles[sp.Tile].Region == regionIndex && sp.Owner != newOwner) sim.RemoveSupplyPoint(sp, "annexed");
-            }
             if (old >= 0 && old != newOwner)
             {
                 var oc = s.Countries[old];

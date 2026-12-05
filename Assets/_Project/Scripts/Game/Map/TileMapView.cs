@@ -230,6 +230,16 @@ namespace GS.Game
                 int reg = s.Tiles[sp.Tile].Region;
                 if (reg >= 0 && s.Regions[reg].CityTile == sp.Tile) c += new Vector2(0.34f, -0.34f);
                 Color32 fillCol = sp.DaysLeft > 0 ? new Color32(190, 190, 190, 255) : (Color32)Hex(s.Countries[sp.Owner].Color);
+                if (sp.DaysLeft == 0 && SupplyPointSystem.Occupied(sim, sp))
+                {
+                    // a captured hub: a diamond in the colour of the holder with the colour of the land's owner in the middle (a square is an own hub)
+                    int landOwner = s.Tiles[sp.Tile].Owner;
+                    AddDiamond(c, 0.30f, new Color32(30, 30, 38, 255), q);
+                    AddDiamond(c, 0.24f, new Color32(255, 255, 255, 255), q);
+                    AddDiamond(c, 0.18f, fillCol, q);
+                    if (landOwner >= 0) AddSquare(c, 0.07f, (Color32)Hex(s.Countries[landOwner].Color), q);
+                    continue;
+                }
                 AddSquare(c, 0.20f, new Color32(30, 30, 38, 255), q);
                 AddSquare(c, 0.15f, new Color32(255, 255, 255, 255), q);
                 AddSquare(c, 0.10f, fillCol, q);

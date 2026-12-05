@@ -9,6 +9,7 @@ namespace GS.Core
         BattleStarted, BattleEnded, TechResearched, FocusCompleted, BuildingCompleted,
         WarDeclared, PeaceMade, EraAdvanced, CountryDefeated, Message,
         SupplyPointBuilt, SupplyPointDestroyed,
+        SupplyPointCaptured,   // a finished hub changed hands with its tile: Country = the new holder, Other = tile, Text = "captured:<old holder>" (enemy took it) | "returned:<old holder>" (back with the tile's owner) | "annexed:<old holder>" (with its region)
         CommanderLevelUp   // Country = owner, Other = commander id, Text = new level
     }
 
@@ -188,9 +189,23 @@ namespace GS.Core
             Emit(SimEventType.TileControllerChanged, country, tile, null);
             int region = State.Tiles[tile].Region;
             if (region >= 0 && State.Regions[region].CityTile == tile) State.Regions[region].Controller = country;
-            // a supply point does not survive the loss of its tile
+            // a finished supply point works for whoever controls its tile (with the occupation debuff of SupplyPointSystem while the tile is not theirs);
+            // one that is still being built does not survive the loss of its tile
             var sp = Cache.SupplyPointAt(tile);
-            if (sp != null && sp.Owner != country) RemoveSupplyPoint(sp, "captured");
+            if (sp != null && sp.Owner != country)
+            {
+                if (sp.DaysLeft > 0 || country < 0) RemoveSupplyPoint(sp, "captured");
+                else TransferSupplyPoint(sp, country, State.Tiles[tile].Owner == country ? "returned" : "captured");
+            }
+        }
+
+        /// <summary>A finished hub passes to another country (capture, liberation, annexation). The state is only sp.Owner: the occupation debuff is derived from tile owner against hub holder.</summary>
+        public void TransferSupplyPoint(SupplyPointState sp, int to, string how)
+        {
+            int from = sp.Owner;
+            sp.Owner = to;
+            Cache.InvalidateNetwork();
+            Emit(SimEventType.SupplyPointCaptured, to, sp.Tile, how + ":" + from);
         }
 
         /// <summary>Deletes a supply point (own removal, capture of the tile, defeat of the owner). `reason` goes into the event text.</summary>
