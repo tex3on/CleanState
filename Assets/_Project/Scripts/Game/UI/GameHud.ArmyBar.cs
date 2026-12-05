@@ -214,7 +214,7 @@ namespace GS.Game
             var me = Root.Player;
             int group = CurrentArmyGroup();
             bool showPanel = group != 0 && DeleteGroupCommand.FindGroup(me, group) != null;
-            float x0 = SideX + LogW + 12, x1 = W - MapModesW - 8 - 12;
+            float x0 = SideX + LogW + 12, x1 = W - mapModesNow - 8 - 12;
             float w = Mathf.Clamp(x1 - x0, 548f, 660f), x = x0 + Mathf.Max(0f, (x1 - x0 - w) / 2f);
             float barH = showPanel ? ArmyBarHeight(group) : ArmyBarH;
             float y = H - barH - 8;

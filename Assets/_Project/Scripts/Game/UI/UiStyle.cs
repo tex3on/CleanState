@@ -83,6 +83,11 @@ namespace GS.Game
             Font mono = Load("IBMPlexMono-Medium");
             Font monoStrong = Load("IBMPlexMono-SemiBold");
 
+            // The default skin's button / text field styles carry a grey plate in `background` AND in the high-DPI slot (`scaledBackgrounds`, used when the screen has more than one pixel per
+            // point: Windows display scaling above 100 %, the editor Game view). Unity 6 does not let code clear the second slot, so no style of ours is a COPY of a default one: they are
+            // built from an empty GUIStyle and have no plate of their own at all (batch item 3: the flat mid-grey plate over the icon of every button).
+            Debug.Log("[UiStyle] styles are built from empty GUIStyles (no default skin plate); screen dpi " + Screen.dpi);
+
             // selection / cursor colours of text fields
             GUI.skin.settings.cursorColor = Paper;
             GUI.skin.settings.selectionColor = A(Paper, 0.30f);
@@ -110,8 +115,8 @@ namespace GS.Game
             Colors(s.Tip, Paper);
             s.Flat = new GUIStyle();
             Reg(s.Flat, Kind.Ghost);
-            s.Field = new GUIStyle(GUI.skin.textField) { font = sans, fontSize = Small + 1, padding = new RectOffset(10, 10, 4, 4), richText = false, wordWrap = false };
-            ClearBackgrounds(s.Field);
+            var tf = GUI.skin.textField;
+            s.Field = new GUIStyle { font = sans, fontSize = Small + 1, padding = new RectOffset(10, 10, 4, 4), margin = new RectOffset(tf.margin.left, tf.margin.right, tf.margin.top, tf.margin.bottom), richText = false, wordWrap = false };
             Colors(s.Field, Paper);
 
             s.Button = ButtonStyle(sans, 15, TextAnchor.MiddleLeft, new RectOffset(12, 12, 4, 4), Paper);
@@ -124,9 +129,9 @@ namespace GS.Game
             Reg(s.ButtonC, Kind.Pill);
             s.ButtonOnC = ButtonStyle(sansStrong, 15, TextAnchor.MiddleCenter, new RectOffset(4, 4, 4, 4), Paper);
             Reg(s.ButtonOnC, Kind.PillOn);
-            s.ButtonSide = ButtonStyle(sans, 15, TextAnchor.MiddleLeft, new RectOffset(12, 22, 4, 4), Paper);   // right padding: the slide-out arrow lives there
+            s.ButtonSide = ButtonStyle(sans, 15, TextAnchor.MiddleLeft, new RectOffset(12, 30, 4, 4), Paper);   // right padding: the slide-out arrow lives there (a long label shrinks before it touches the arrow)
             Reg(s.ButtonSide, Kind.Pill);
-            s.ButtonSideOn = ButtonStyle(sansStrong, 15, TextAnchor.MiddleLeft, new RectOffset(12, 22, 4, 4), Paper);
+            s.ButtonSideOn = ButtonStyle(sansStrong, 15, TextAnchor.MiddleLeft, new RectOffset(12, 30, 4, 4), Paper);
             Reg(s.ButtonSideOn, Kind.PillOn);
             s.ButtonBig = ButtonStyle(sansStrong, 24, TextAnchor.MiddleCenter, new RectOffset(16, 16, 4, 4), Paper);
             s.ButtonBig.fixedHeight = 56;
@@ -172,16 +177,26 @@ namespace GS.Game
                 scrollThumb = PillTexture(LineStrong);
                 scrollThumbHot = PillTexture(Muted);
             }
+            // our own styles, not edited copies of the default ones (their high-DPI textures would show instead of ours on a scaled screen)
             var skin = GUI.skin;
-            foreach (var bar in new[] { skin.verticalScrollbar, skin.horizontalScrollbar })
-            { bar.normal.background = bar.hover.background = bar.active.background = bar.focused.background = scrollTrack; bar.border = new RectOffset(5, 5, 5, 5); }
-            skin.verticalScrollbar.fixedWidth = 10f; skin.horizontalScrollbar.fixedHeight = 10f;
-            foreach (var th in new[] { skin.verticalScrollbarThumb, skin.horizontalScrollbarThumb })
-            {
-                th.normal.background = scrollThumb; th.hover.background = th.active.background = scrollThumbHot; th.focused.background = scrollThumb;
-                th.border = new RectOffset(5, 5, 5, 5);
-            }
-            skin.verticalScrollbarThumb.fixedWidth = 10f; skin.horizontalScrollbarThumb.fixedHeight = 10f;
+            skin.verticalScrollbar = ScrollBar(true); skin.horizontalScrollbar = ScrollBar(false);
+            skin.verticalScrollbarThumb = ScrollThumb(true); skin.horizontalScrollbarThumb = ScrollThumb(false);
+        }
+
+        static GUIStyle ScrollBar(bool vertical)
+        {
+            var st = new GUIStyle { border = new RectOffset(5, 5, 5, 5), stretchWidth = !vertical, stretchHeight = vertical };
+            st.normal.background = st.hover.background = st.active.background = st.focused.background = scrollTrack;
+            if (vertical) st.fixedWidth = 10f; else st.fixedHeight = 10f;
+            return st;
+        }
+
+        static GUIStyle ScrollThumb(bool vertical)
+        {
+            var st = new GUIStyle { border = new RectOffset(5, 5, 5, 5) };
+            st.normal.background = scrollThumb; st.focused.background = scrollThumb; st.hover.background = st.active.background = scrollThumbHot;
+            if (vertical) st.fixedWidth = 10f; else st.fixedHeight = 10f;
+            return st;
         }
 
         static readonly Dictionary<long, GUIStyle> shrunk = new Dictionary<long, GUIStyle>();
@@ -215,8 +230,8 @@ namespace GS.Game
 
         static GUIStyle ButtonStyle(Font f, int size, TextAnchor align, RectOffset pad, Color text)
         {
-            var b = new GUIStyle(GUI.skin.button) { font = f, fontSize = size, alignment = align, padding = pad, richText = true, wordWrap = false };
-            ClearBackgrounds(b);
+            var d = GUI.skin.button;   // only the layout numbers are taken over from the default skin, never the object (it carries the grey plate)
+            var b = new GUIStyle { font = f, fontSize = size, alignment = align, padding = pad, margin = new RectOffset(d.margin.left, d.margin.right, d.margin.top, d.margin.bottom), richText = true, wordWrap = false };
             Colors(b, text);
             return b;
         }
@@ -427,12 +442,12 @@ namespace GS.Game
                     Ring(r, on ? Paper : (hover || pressed) ? Muted : LineStrong, rad);
                 }
             }
-            var textR = r;
-            if (!string.IsNullOrEmpty(icon))
+            var textR = r; Rect iconR = default(Rect); bool hasIcon = !string.IsNullOrEmpty(icon);
+            if (hasIcon)
             {
                 // icon at the left end (Docs/UI_STYLE.md section 9), the caption in what is left; a disabled button dims its icon like its text
                 float ib = Mathf.Min(IconBox, r.height - 8f);
-                Icons.Draw(new Rect(r.x + (tab ? 6f : Mathf.Max(8f, rad * 0.5f)), r.y + (r.height - ib) * 0.5f, ib, ib), icon, enabled ? 1f : 0.45f);
+                iconR = new Rect(r.x + (tab ? 6f : Mathf.Max(8f, rad * 0.5f)), r.y + (r.height - ib) * 0.5f, ib, ib);
                 textR = new Rect(r.x + ib + 5f, r.y, r.width - ib - 5f, r.height);
             }
             var drawSt = FitStyle(enabled ? st : DisabledTwin(st), c, textR.width);
@@ -440,6 +455,7 @@ namespace GS.Game
             if (!drawSt.wordWrap && c.text != null && c.text.IndexOf('<') < 0 && drawSt.CalcSize(c).x > textR.width)   // too long even at the smallest size: cut with an ellipsis (plain text only), never clipped mid-letter
                 drawC = new GUIContent(Ellipsize(c.text, drawSt, textR.width - drawSt.padding.left - drawSt.padding.right), c.tooltip);
             drawSt.Draw(textR, drawC, hover, pressed, false, false);
+            if (hasIcon) Icons.Draw(iconR, icon, enabled ? 1f : 0.45f);   // the icon is the last thing drawn on the button: nothing can cover (or cut) it
             if (enabled && (hover || on || pressed)) DrawUnderline(r, tab ? 6f : rad * 0.8f);
         }
 

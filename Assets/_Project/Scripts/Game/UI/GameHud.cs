@@ -166,13 +166,21 @@ namespace GS.Game
             DrawArmyBar(W, H);
         }
 
+        float mapModesNow = MapModesW;   // width of the map mode bar as drawn (the labels decide)
+
         void DrawMapModes(float W, float H)
         {
-            var mm = Area(new Rect(W - MapModesW - 8, H - 56, MapModesW, 44));
             string[] names = { "ui_map_political", "ui_map_terrain", "ui_map_regions", "ui_map_supply", "ui_map_resources" };
+            // every button is as wide as its caption needs (icon box + text + padding, at least 112), the bar as wide as its buttons, 8 px from the right edge of the screen
+            var widths = new float[names.Length]; float total = 8f;
+            for (int i = 0; i < names.Length; i++) { widths[i] = Mathf.Max(112f, buttonC.CalcSize(new GUIContent(Loc.T(names[i]))).x + 22f + 5f + 12f); total += widths[i] + 6f; }
+            total += 2f;
+            mapModesNow = total;   // the army bar keeps clear of it
+            var mm = Area(new Rect(W - total - 8, H - 56, total, 44));
+            float bx = mm.x + 8f;
             for (int i = 0; i < names.Length; i++)
             {
-                var br = new Rect(mm.x + 8 + i * 118, mm.y + 7, 112, 30);
+                var br = new Rect(bx, mm.y + 7, widths[i], 30); bx += widths[i] + 6f;
                 if (Btn(br, Loc.T(names[i]), Root.Map.Mode == (MapMode)i ? buttonOnC : buttonC, "map_" + new[] { "political", "terrain", "regions", "supply", "resources" }[i])) Root.SetMapMode((MapMode)i);
                 TipRoot(br, Loc.T("ui_tip_map_mode"));
             }
