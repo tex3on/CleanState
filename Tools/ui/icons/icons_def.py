@@ -81,18 +81,6 @@ def money(ic):
     ic.poly(hexpts(31, 31, 4), FAM["warn"]["d"])
 
 
-@icon("income", "hud")
-def income(ic):
-    ic.fan(24, 41, 17, 10, "wood", rot=15)
-    ic.fan(22, 39, 17, 10, "warn", rot=15)
-    ic.fan(22, 39, 10, 10, "warn", rot=15, inv=True)
-    ic.poly(hexpts(22, 39, 4), FAM["warn"]["hi"])
-    f = FAM["good"]                                                  # rising arrow
-    ic.rect(46, 26, 52, 56, f["l"])
-    ic.rect(50, 26, 52, 56, f["d"])
-    ic.poly([(38, 28), (49, 6), (49, 28)], f["l"])
-    ic.poly([(49, 6), (60, 28), (49, 28)], f["d"])
-
 
 @icon("political_power", "hud")
 def political_power(ic):
@@ -105,13 +93,6 @@ def political_power(ic):
     ic.bar(24, 24, 3, 20, -45, "muted")                              # band across the head
 
 
-@icon("stability", "hud")
-def stability(ic):
-    # a cairn: three balanced pebbles, wide and flat at the bottom
-    ic.fan(32, 47, 28, 10, "muted", rot=18, squash=0.46)
-    ic.fan(32, 32, 20, 9, "paper", rot=18, squash=0.52)
-    ic.fan(32, 18, 12, 8, "muted", rot=18, squash=0.6)
-    ic.rect(6, 58, 58, 60, FAM["muted"]["dd"])
 
 @icon("manpower", "hud")
 def manpower(ic):
@@ -310,21 +291,6 @@ def training(ic):
     ic.poly([(62, 2), (52, 2), (54, 8), (58, 10)], FAM["bad"]["d"])
 
 
-@icon("reinforce", "army")
-def reinforce(ic):
-    m = FAM["muted"]
-    ic.rect(5, 20, 44, 56, m["b"])
-    ic.rect(5, 20, 44, 22, m["hi"])
-    ic.rect(5, 20, 8, 56, m["l"])
-    ic.rect(41, 20, 44, 56, m["d"])
-    ic.rect(5, 53, 44, 56, m["dd"])
-    ic.rect(11, 27, 38, 48, m["d"])
-    ic.line([(12, 28), (37, 47)], FAM["paper"]["hi"], 2)
-    ic.line([(37, 28), (12, 47)], FAM["paper"]["hi"], 2)
-    ic.fan(46, 18, 13, 12, "good", rot=15)                           # plus badge
-    ic.rect(44, 11, 48, 25, FAM["paper"]["hi"])
-    ic.rect(39, 16, 53, 20, FAM["paper"]["hi"])
-
 
 @icon("retreat", "army")
 def retreat(ic):
@@ -379,19 +345,6 @@ def supply_overlay(ic):
     ic.line([(25, 33), (37, 44)], FAM["muted"]["d"], 1)
 
 
-@icon("trench", "army")
-def trench(ic):
-    w = FAM["wood"]
-    ic.rect(3, 10, 60, 56, w["hi"])                                  # ground, light khaki
-    ic.rect(3, 10, 60, 12, FAM["paper"]["b"])
-    ic.rect(3, 54, 60, 56, w["l"])
-    path = [(1, 44), (20, 44), (20, 26), (43, 26), (43, 44), (62, 44)]
-    ic.line(path, w["b"], 12)                                        # raised lip
-    ic.line(path, w["dd"], 8)                                        # the ditch
-    for x, y in ((24, 13), (34, 13)):                                # two sandbags on the far lip
-        ic.rect(x, y, x + 8, y + 5, FAM["paper"]["b"])
-        ic.rect(x, y, x + 8, y + 1, FAM["paper"]["hi"])
-        ic.rect(x, y + 5, x + 8, y + 5, FAM["muted"]["d"])
 
 @icon("experience", "army")
 def experience(ic):
@@ -403,17 +356,6 @@ def experience(ic):
         ic.poly([(56, y + 16), (56, y + 22), (50, y + 24), (50, y + 20)], fam["dd"])
     ic.poly(star_pts(32, 6, 4, 1.8), FAM["paper"]["hi"])
 
-
-@icon("disband", "army")
-def disband(ic):
-    m = FAM["muted"]
-    ic.poly([(4, 12), (31, 12), (27, 25), (33, 35), (25, 46), (29, 54), (4, 54)], m["b"])
-    ic.poly([(4, 12), (31, 12), (30, 16), (4, 16)], m["hi"])
-    ic.poly([(4, 12), (7, 12), (7, 54), (4, 54)], m["l"])
-    ic.poly([(37, 20), (60, 20), (60, 59), (35, 59), (31, 51), (39, 40), (33, 30)], m["d"])
-    ic.poly([(37, 20), (60, 20), (60, 23), (34, 23)], m["b"])
-    ic.line([(13, 30), (23, 42)], FAM["paper"]["hi"], 3)
-    ic.line([(44, 36), (54, 50)], FAM["bad"]["b"], 3)
 
 
 @icon("recruit", "army")
@@ -546,19 +488,6 @@ def speed_pause(ic):
         ic.rect(x + 11, 10, x + 14, 54, f["d"])
 
 
-@icon("speed_play", "ctl")
-def speed_play(ic):
-    ic.poly([(14, 8), (54, 32), (14, 56)], FAM["paper"]["b"])
-    ic.poly([(14, 8), (54, 32), (14, 32)], FAM["paper"]["l"])
-    ic.poly([(14, 32), (54, 32), (14, 56)], FAM["paper"]["d"])
-
-
-@icon("speed_fast", "ctl")
-def speed_fast(ic):
-    for x in (4, 32):
-        ic.poly([(x, 12), (x + 27, 32), (x, 52)], FAM["paper"]["b"])
-        ic.poly([(x, 12), (x + 27, 32), (x, 32)], FAM["paper"]["l"])
-        ic.poly([(x, 32), (x + 27, 32), (x, 52)], FAM["paper"]["d"])
 
 
 @icon("close", "ctl")
@@ -633,20 +562,6 @@ def map_regions(ic):
     ic.poly(hexpts(32, 32, 4), FAM["warn"]["b"])
 
 
-@icon("map_supply", "map")
-def map_supply(ic):
-    nodes = [(13, 46), (30, 14), (52, 44)]
-    mid = (32, 38)
-    for a in nodes:
-        ic.line([a, mid], FAM["good"]["d"], 4)
-    for a in nodes:
-        ic.line([a, mid], FAM["good"]["b"], 2)
-    ic.line([nodes[0], nodes[1]], FAM["good"]["dd"], 2)
-    for (x, y) in nodes:
-        ic.fan(x, y, 8, 8, "paper", rot=22)
-    ic.prism(25, 38, 12, 10, 5, 5, "warn")
-    ic.line([(25, 38), (37, 48)], FAM["wood"]["dd"], 1)
-
 
 @icon("map_resources", "map")
 def map_resources(ic):
@@ -662,3 +577,110 @@ def map_resources(ic):
     ic.poly([(34, 40), (42, 18), (42, 40)], g["b"])
     ic.fan(54, 33, 5, 6, "warn", rot=15)                              # nugget
     ic.fan(14, 30, 4, 6, "warn", rot=15)
+
+
+# =============================================================================================
+# Revision 1 (user feedback on the draft): bolder shapes that read at 24 px
+# =============================================================================================
+
+
+@icon("income", "hud")
+def income(ic):
+    # three rising bars + a small coin on top: a chart, so it cannot be mistaken for the round coin of `money`
+    g = FAM["good"]
+    for i, (x, top) in enumerate(((6, 40), (24, 28), (42, 14))):
+        ic.rect(x, top, x + 15, 58, g["b"])
+        ic.rect(x, top, x + 4, 58, g["l"])
+        ic.rect(x + 12, top, x + 15, 58, g["d"])
+        ic.rect(x, top, x + 15, top + 2, g["hi"])
+    ic.fan(18, 22, 11, 10, "wood", rot=15)
+    ic.fan(16, 20, 11, 10, "warn", rot=15)
+    ic.fan(16, 20, 6, 10, "warn", rot=15, inv=True)
+
+
+@icon("stability", "hud")
+def stability(ic):
+    # a balance scale: level beam, two pans, one pillar (balance = stable)
+    p, m = FAM["paper"], FAM["muted"]
+    ic.poly([(16, 59), (48, 59), (43, 52), (21, 52)], m["d"])
+    ic.rect(16, 58, 48, 59, m["dd"])
+    ic.rect(28, 18, 36, 52, p["b"])
+    ic.rect(28, 18, 30, 52, p["l"])
+    ic.rect(34, 18, 36, 52, p["d"])
+    ic.rect(4, 15, 60, 21, p["b"])
+    ic.rect(4, 15, 60, 16, p["hi"])
+    ic.rect(4, 20, 60, 21, p["d"])
+    ic.fan(32, 10, 7, 8, "warn")
+    for cx in (12, 52):
+        ic.line([(cx, 22), (cx - 10, 40)], m["d"], 3)
+        ic.line([(cx, 22), (cx + 10, 40)], m["d"], 3)
+        ic.fan(cx, 40, 13, 6, "warn", a0=0, a1=180, squash=0.78)
+
+
+@icon("reinforce", "army")
+def reinforce(ic):
+    # a unit plate with a tall green arrow rising beside it (replenish); recruit keeps the person + round plus
+    m = FAM["muted"]
+    ic.rect(3, 22, 40, 58, m["b"])
+    ic.rect(3, 22, 40, 24, m["hi"])
+    ic.rect(3, 22, 6, 58, m["l"])
+    ic.rect(37, 22, 40, 58, m["d"])
+    ic.rect(3, 55, 40, 58, m["dd"])
+    ic.rect(9, 29, 34, 50, m["d"])
+    ic.line([(10, 30), (33, 49)], FAM["paper"]["hi"], 3)
+    ic.line([(33, 30), (10, 49)], FAM["paper"]["hi"], 3)
+    g = FAM["good"]
+    ic.rect(47, 24, 58, 58, g["b"])
+    ic.rect(47, 24, 50, 58, g["l"])
+    ic.rect(55, 24, 58, 58, g["d"])
+    ic.poly([(40, 26), (52, 4), (52, 26)], g["l"])
+    ic.poly([(52, 4), (64, 26), (52, 26)], g["d"])
+
+
+@icon("trench", "army")
+def trench(ic):
+    # cross-section: a block of earth with a deep dark notch, sandbags piled on the rims
+    w = FAM["wood"]
+    ic.rect(2, 22, 61, 58, w["b"])
+    ic.rect(2, 22, 61, 25, w["hi"])
+    ic.rect(2, 55, 61, 58, w["d"])
+    ic.poly([(16, 22), (47, 22), (41, 50), (22, 50)], w["dd"])        # the ditch
+    ic.rect(22, 46, 41, 50, w["l"])                                  # duckboards
+    for x in (3, 12, 44, 53):                                        # sandbags
+        ic.rect(x, 12, x + 8, 21, FAM["paper"]["b"])
+        ic.rect(x, 12, x + 8, 14, FAM["paper"]["hi"])
+        ic.rect(x, 19, x + 8, 21, FAM["muted"]["d"])
+
+
+@icon("disband", "army")
+def disband(ic):
+    # a bin (delete): tapered body with ribs, lid with a handle; salmon so it reads as destructive
+    b, m = FAM["bad"], FAM["muted"]
+    ic.rect(26, 5, 38, 12, m["d"])                                   # handle
+    ic.rect(9, 12, 55, 20, m["b"])                                   # lid
+    ic.rect(9, 12, 55, 14, m["hi"])
+    ic.rect(9, 18, 55, 20, m["d"])
+    ic.poly([(13, 22), (51, 22), (46, 59), (18, 59)], b["b"])
+    ic.poly([(13, 22), (20, 22), (24, 59), (18, 59)], b["l"])
+    ic.poly([(51, 22), (44, 22), (40, 59), (46, 59)], b["d"])
+    for x in (27, 32, 37):
+        ic.rect(x, 28, x + 2, 52, b["dd"])
+
+
+@icon("map_supply", "map")
+def map_supply(ic):
+    # a supply truck: green cargo box, cab, two wheels
+    g, m = FAM["good"], FAM["muted"]
+    ic.rect(3, 14, 39, 44, g["b"])
+    ic.rect(3, 14, 39, 17, g["hi"])
+    ic.rect(3, 14, 7, 44, g["l"])
+    ic.rect(35, 14, 39, 44, g["d"])
+    ic.line([(21, 20), (21, 40)], g["d"], 2)
+    ic.poly([(40, 22), (53, 22), (62, 34), (62, 44), (40, 44)], m["b"])
+    ic.poly([(40, 22), (53, 22), (55, 26), (40, 26)], m["hi"])
+    ic.poly([(44, 27), (52, 27), (57, 35), (44, 35)], FAM["teal"]["dd"])
+    ic.rect(2, 44, 62, 49, m["d"])
+    for cx in (15, 49):
+        ic.fan(cx, 52, 8, 10, "ink")
+        ic.fan(cx, 52, 3, 8, "paper")
+

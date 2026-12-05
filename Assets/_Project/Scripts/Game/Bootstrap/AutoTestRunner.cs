@@ -375,7 +375,7 @@ namespace GS.Game
             {
                 case "form_army": ok = hud.FormArmy((string)s["name"]); break;
                 case "form_army_popup": hud.BeginNaming(); break;
-                case "toast": hud.Toast((string)s["text"] ?? "Toast", s["seconds"] != null ? (float)s["seconds"] : 3f); break;   // the toast component, for the style sample
+                case "toast": hud.Toast((string)s["text"] ?? "Toast", s["seconds"] != null ? (float)s["seconds"] : 3f, (string)s["icon"]); break;   // the toast component, for the style sample
                 case "language": root.SetLanguage(((string)s["lang"] ?? "en").ToLowerInvariant()); break;                         // en | ru (styles rebuild: Cyrillic uses another face)
                 case "select_army":
                     {
@@ -408,6 +408,10 @@ namespace GS.Game
                 case "auto_cover": { bool want = s["on"] == null || (bool)s["on"]; ok = me.AutoCover == want || hud.ToggleAutoCover(); break; }
                 case "direction_mode": ok = hud.SetDirectionMode((int)(long)s["index"], ((string)s["mode"] ?? "hold").ToLowerInvariant() == "attack"); break;
                 case "army_mode": ok = hud.SetArmyMode(((string)s["mode"] ?? "hold").ToLowerInvariant() == "attack"); break;
+                case "selection_panel": hud.SetSelectionPanel(s["open"] == null || (bool)s["open"]); break;   // the right region panel: slim header or open
+                case "log_pin": hud.SetLogPinned(s["on"] == null || (bool)s["on"]); break;                       // the event log: last 3 lines or the history
+                case "disband_ask": ok = hud.AskDisband(); break;                                               // Disband button: the confirm panel
+                case "disband_confirm": ok = hud.ConfirmDisband(); break;
                 case "train": ok = hud.TrainArmy(); break;
                 case "reinforce": ok = hud.ToggleReinforce(); break;
                 case "supply_overlay": root.SetMapMode((s["on"] == null || (bool)s["on"]) ? MapMode.Supply : MapMode.Political); break;

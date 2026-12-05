@@ -76,7 +76,11 @@ The shared habit: **one small single-metaphor glyph per stat, one accent colour,
 | map_supply | HOI4 [memory]: supply mode | Anno 1800 [memory]: trade routes | Stellaris [memory]: supply-range lines | Three nodes and a crate joined by green routes |
 | map_resources | Civ VI [memory]: resource gems | Anno 1800 [memory]: raw goods | Stellaris [seen]: mineral-like glyphs in the bar | Rock with two green crystals and two gold nuggets |
 
+## Revision 1 (user review, session 20)
+
+Approved with corrections: disband (bin), trench (cross-section), map_supply (truck), stability (balance scale), income (chart + small coin), reinforce (plate + rising arrow; recruit unchanged), speed_play / speed_fast removed (speeds stay numerals, only pause is an icon), icons on the map get a dark rounded plate. The references of these rows in the table above describe the first draft; the new drawings are generic motifs (bin, scale, truck, bar chart) drawn from scratch. Before / after: `icons_revision.png`.
+
 ## Open questions for the user
 
-* Money vs income: income reuses the coin. If they must be clearly apart at 24 px, income can become a plain arrow with a smaller coin.
+* Money vs income: answered in revision 1 (income is a chart).
 * `war` is the generic crossed-swords motif. Say if you want something stranger (burst, torn flag).

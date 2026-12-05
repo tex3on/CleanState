@@ -34,6 +34,8 @@ namespace GS.Game
         // ------------------------------------------------------------------ geometry
         public const float RadiusPanel = 8f, RadiusSmall = 6f, RadiusPillMax = 20f, RadiusPillBig = 28f, Hairline = 1f, Underline = 2f;
         public const int Space1 = 4, Space2 = 8, Space3 = 12, Space4 = 16;
+        /// <summary>Side of the icon box inside a button (canvas units): 24 on the side and map-mode buttons, never more than the button height minus 8.</summary>
+        public const float IconBox = 22f;
 
         // ------------------------------------------------------------------ type scale (px on the 900-unit canvas; nothing is smaller than Caption)
         public const int Caption = 13, Small = 14, Body = 16, Lead = 18, TitleSize = 22, Display = 26;
@@ -45,7 +47,7 @@ namespace GS.Game
         public sealed class Set
         {
             public GUIStyle Title, H2, Label, Small, Wrap, Button, ButtonOn, ButtonC, ButtonOnC, ButtonWrap, ButtonBig, TabOff, TabOn,
-                            ChipCap, ChipVal, Mono, Tip, Flat, Field, ButtonSide, ButtonSideOn;
+                            ChipCap, ChipVal, Mono, Tip, Flat, Field, ButtonSide, ButtonSideOn, SectionHead;
         }
 
         enum Kind { Pill, PillOn, Big, Tab, TabOn, Ghost }
@@ -122,9 +124,9 @@ namespace GS.Game
             Reg(s.ButtonC, Kind.Pill);
             s.ButtonOnC = ButtonStyle(sansStrong, 15, TextAnchor.MiddleCenter, new RectOffset(4, 4, 4, 4), Paper);
             Reg(s.ButtonOnC, Kind.PillOn);
-            s.ButtonSide = ButtonStyle(sans, 15, TextAnchor.MiddleLeft, new RectOffset(12, 30, 4, 4), Paper);   // right padding: the slide-out arrow lives there
+            s.ButtonSide = ButtonStyle(sans, 15, TextAnchor.MiddleLeft, new RectOffset(12, 22, 4, 4), Paper);   // right padding: the slide-out arrow lives there
             Reg(s.ButtonSide, Kind.Pill);
-            s.ButtonSideOn = ButtonStyle(sansStrong, 15, TextAnchor.MiddleLeft, new RectOffset(12, 30, 4, 4), Paper);
+            s.ButtonSideOn = ButtonStyle(sansStrong, 15, TextAnchor.MiddleLeft, new RectOffset(12, 22, 4, 4), Paper);
             Reg(s.ButtonSideOn, Kind.PillOn);
             s.ButtonBig = ButtonStyle(sansStrong, 24, TextAnchor.MiddleCenter, new RectOffset(16, 16, 4, 4), Paper);
             s.ButtonBig.fixedHeight = 56;
@@ -134,6 +136,9 @@ namespace GS.Game
             Reg(s.TabOff, Kind.Tab);
             s.TabOn = ButtonStyle(sansStrong, 15, TextAnchor.MiddleCenter, new RectOffset(4, 4, 4, 4), Paper);
             Reg(s.TabOn, Kind.TabOn);
+            s.SectionHead = ButtonStyle(sansStrong, 15, TextAnchor.MiddleLeft, new RectOffset(12, 4, 4, 4), Paper);   // a folding section header: a tab that reads left to right
+            s.SectionHead.hover.textColor = s.SectionHead.active.textColor = Paper;
+            Reg(s.SectionHead, Kind.Tab);
             current = s;
         }
 
@@ -352,14 +357,14 @@ namespace GS.Game
         public static bool IsHover(Rect r) { return GUI.enabled && r.Contains(LocalMouse()); }
 
         // ------------------------------------------------------------------ the button
-        public static bool Button(Rect r, string text, GUIStyle st) { return Button(r, new GUIContent(text), st); }
+        public static bool Button(Rect r, string text, GUIStyle st, string icon = null) { return Button(r, new GUIContent(text), st, icon); }
 
         /// <summary>
         /// Button with the five states of the spec (normal / hover / pressed / disabled / active) and the underline rule.
         /// The style passed in says which family it is (pill, active pill, big pill, tab, active tab, ghost).
         /// Returns true on the frame the mouse is released over it.
         /// </summary>
-        public static bool Button(Rect r, GUIContent c, GUIStyle st)
+        public static bool Button(Rect r, GUIContent c, GUIStyle st, string icon = null)
         {
             var ev = Event.current;
             int id = GUIUtility.GetControlID(FocusType.Passive);
@@ -383,7 +388,7 @@ namespace GS.Game
                 {
                     bool hover = enabled && r.Contains(LocalMouse()) && (GUIUtility.hotControl == 0 || GUIUtility.hotControl == id);
                     bool pressed = enabled && GUIUtility.hotControl == id && r.Contains(LocalMouse());
-                    PaintButton(r, c, st, k, enabled, hover, pressed);
+                    PaintButton(r, c, st, k, enabled, hover, pressed, icon);
                     break;
                 }
             }
@@ -393,13 +398,20 @@ namespace GS.Game
         /// <summary>GUILayout version: reserves the rectangle the same way GUILayout.Button does.</summary>
         public static bool LayoutButton(string text, GUIStyle st, params GUILayoutOption[] options) { return LayoutButton(new GUIContent(text), st, options); }
 
+        /// <summary>Layout button with an icon: the caller gives a width (GUILayout.Width), the icon box is added to the text width otherwise.</summary>
+        public static bool LayoutButton(GUIContent c, GUIStyle st, string icon, params GUILayoutOption[] options)
+        {
+            Rect r = GUILayoutUtility.GetRect(c, st, options);
+            return Button(r, c, st, icon);
+        }
+
         public static bool LayoutButton(GUIContent c, GUIStyle st, params GUILayoutOption[] options)
         {
             Rect r = GUILayoutUtility.GetRect(c, st, options);
             return Button(r, c, st);
         }
 
-        static void PaintButton(Rect r, GUIContent c, GUIStyle st, Kind k, bool enabled, bool hover, bool pressed)
+        static void PaintButton(Rect r, GUIContent c, GUIStyle st, Kind k, bool enabled, bool hover, bool pressed, string icon)
         {
             if (k == Kind.Ghost) return;
             bool tab = k == Kind.Tab || k == Kind.TabOn;
@@ -415,7 +427,19 @@ namespace GS.Game
                     Ring(r, on ? Paper : (hover || pressed) ? Muted : LineStrong, rad);
                 }
             }
-            FitStyle(enabled ? st : DisabledTwin(st), c, r.width).Draw(r, c, hover, pressed, false, false);
+            var textR = r;
+            if (!string.IsNullOrEmpty(icon))
+            {
+                // icon at the left end (Docs/UI_STYLE.md section 9), the caption in what is left; a disabled button dims its icon like its text
+                float ib = Mathf.Min(IconBox, r.height - 8f);
+                Icons.Draw(new Rect(r.x + (tab ? 6f : Mathf.Max(8f, rad * 0.5f)), r.y + (r.height - ib) * 0.5f, ib, ib), icon, enabled ? 1f : 0.45f);
+                textR = new Rect(r.x + ib + 5f, r.y, r.width - ib - 5f, r.height);
+            }
+            var drawSt = FitStyle(enabled ? st : DisabledTwin(st), c, textR.width);
+            var drawC = c;
+            if (!drawSt.wordWrap && c.text != null && c.text.IndexOf('<') < 0 && drawSt.CalcSize(c).x > textR.width)   // too long even at the smallest size: cut with an ellipsis (plain text only), never clipped mid-letter
+                drawC = new GUIContent(Ellipsize(c.text, drawSt, textR.width - drawSt.padding.left - drawSt.padding.right), c.tooltip);
+            drawSt.Draw(textR, drawC, hover, pressed, false, false);
             if (enabled && (hover || on || pressed)) DrawUnderline(r, tab ? 6f : rad * 0.8f);
         }
 

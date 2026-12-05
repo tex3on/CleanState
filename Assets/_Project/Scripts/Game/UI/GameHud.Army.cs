@@ -267,7 +267,7 @@ namespace GS.Game
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(Loc.T("ui_commander") + ": " + (cm == null ? "<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_commander") + "</color>" : CommanderText(cm)), label, GUILayout.Width(530));
                 if (cm != null) Tip(CommanderTip(cm));
-                if (cm != null && LBtn(Loc.T("ui_change_commander"), buttonC, GUILayout.Width(170))) pickCommanderGroup = pickCommanderGroup == g.Id ? -1 : g.Id;
+                if (cm != null && LBtn("general", Loc.T("ui_change_commander"), buttonC, GUILayout.Width(190))) pickCommanderGroup = pickCommanderGroup == g.Id ? -1 : g.Id;
                 if (cm != null && LBtn(Loc.T("ui_unassign_commander"), buttonC, GUILayout.Width(110))) Root.Issue(new UnassignCommanderCommand { CountryIndex = me.Index, Commander = cm.Id });
                 GUILayout.EndHorizontal();
 
@@ -309,19 +309,19 @@ namespace GS.Game
             var train = new TrainDivisionsCommand { CountryIndex = me.Index, UnitIds = sel, Days = trainDays };
             string trainErr = sel.Count == 0 ? "no_units" : train.Validate(sim);
             GUI.enabled = trainErr == null;
-            if (LBtn(string.Format(Loc.T("ui_train_days"), trainDays), buttonC, GUILayout.Width(190))) Root.Issue(train);
+            if (LBtn("training", string.Format(Loc.T("ui_train_days"), trainDays), buttonC, GUILayout.Width(190))) Root.Issue(train);
             Tip(trainErr == null ? string.Format(Loc.T("ui_tip_train"), sim.Db.Rules.TrainingMoneyPerDay, sim.Db.Rules.TrainingManpowerPerDay, sim.Db.Rules.TrainingExperienceCap) : Loc.T("err_" + trainErr));
             GUI.enabled = sel.Count > 0;
-            if (LBtn(Loc.T("ui_cancel_training"), buttonC, GUILayout.Width(170))) Root.Issue(new CancelTrainingCommand { CountryIndex = me.Index, UnitIds = sel });
+            if (LBtn("training", Loc.T("ui_cancel_training"), buttonC, GUILayout.Width(190))) Root.Issue(new CancelTrainingCommand { CountryIndex = me.Index, UnitIds = sel });
             bool allOn = sel.Count > 0;
             foreach (int id in sel) { UnitState u; if (sim.Cache.UnitById.TryGetValue(id, out u) && !u.Reinforce) { allOn = false; break; } }
-            if (LBtn(Loc.T("ui_reinforce_priority") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC)) Root.Issue(new ReinforceCommand { CountryIndex = me.Index, UnitIds = sel, On = !allOn });
+            if (LBtn("reinforce", Loc.T("ui_reinforce_priority") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC, GUILayout.Width(250))) Root.Issue(new ReinforceCommand { CountryIndex = me.Index, UnitIds = sel, On = !allOn });
             Tip(Loc.T("ui_tip_reinforce"));
             // retreat mode: enabled only while at least one selected division meets a retreat condition and has a way home (the tooltip names the reason otherwise)
             var retreat = new RetreatCommand { CountryIndex = me.Index, UnitIds = sel };
             string retreatErr = sel.Count == 0 ? "no_units" : retreat.Validate(sim);
             GUI.enabled = retreatErr == null;
-            if (LBtn(Loc.T("ui_retreat"), buttonC, GUILayout.Width(120))) Root.Issue(retreat);
+            if (LBtn("retreat", Loc.T("ui_retreat"), buttonC, GUILayout.Width(130))) Root.Issue(retreat);
             var rr = sim.Db.Rules;
             Tip(retreatErr == null || retreatErr == "retreat_not_needed" || retreatErr == "no_units"
                 ? string.Format(Loc.T("ui_tip_retreat"), (int)System.Math.Round(rr.RetreatOrgThreshold * 100), rr.RetreatCutoffDays, rr.RetreatSiegeDays, rr.RetreatCooldownDays) + (retreatErr != null ? "\n" + Loc.T("err_" + retreatErr) : "")

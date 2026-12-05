@@ -16,6 +16,7 @@ namespace GS.Game
         /// <summary>Height of the army panel: one more row (supply of the front + the one-click button) while a front of the army has tiles without supply.</summary>
         float ArmyBarHeight(int group) { return ArmyBarH + (WorstSupplyDirection(group) != null ? SupplyRowH : 0f); }
         bool naming, generalList;
+        int disbandGroup;   // army whose disband is waiting for the confirm click (0 = none)
         string armyName = "";
         Vector2 scrollGeneral;
 
@@ -213,13 +214,14 @@ namespace GS.Game
             var me = Root.Player;
             int group = CurrentArmyGroup();
             bool showPanel = group != 0 && DeleteGroupCommand.FindGroup(me, group) != null;
-            float x0 = SideX + 430 + 12, x1 = W - 560 - 12;
-            float w = Mathf.Clamp(x1 - x0, 560f, 660f), x = x0 + Mathf.Max(0f, (x1 - x0 - w) / 2f);
+            float x0 = SideX + LogW + 12, x1 = W - MapModesW - 8 - 12;
+            float w = Mathf.Clamp(x1 - x0, 548f, 660f), x = x0 + Mathf.Max(0f, (x1 - x0 - w) / 2f);
             float barH = showPanel ? ArmyBarHeight(group) : ArmyBarH;
             float y = H - barH - 8;
 
             if (showPanel) DrawArmyPanel(new Rect(x, y, w, barH), group);
-            else { generalList = false; }
+            else { generalList = false; disbandGroup = 0; }
+            if (showPanel && disbandGroup != 0 && disbandGroup != group) disbandGroup = 0;
             if (CanFormArmy(group) && !generalList)
             {
                 float by = (showPanel ? y : H) - 8 - 40;
@@ -262,7 +264,7 @@ namespace GS.Game
             DrawPortrait(portrait, cm);
             TipRoot(portrait, cm != null ? CommanderTip(cm) : Loc.T("ui_tip_no_general"));
             var nameSt = new GUIStyle(label) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = false };
-            GUI.Label(new Rect(r.x + 82, r.y + 8, r.width - 300, 26), g != null ? g.Name : "?", nameSt);
+            GUI.Label(new Rect(r.x + 82, r.y + 6, r.width - 300, 30), g != null ? g.Name : "?", nameSt);   // the badge on the left is the army portrait (general icon)
             string general = cm == null ? "<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_commander") + "</color>" : "<b>" + cm.Name + "</b> · " + Loc.T("ui_level") + " " + cm.Level;
             GUI.Label(new Rect(r.x + 82, r.y + 33, r.width - 300, 22), Loc.T("ui_general") + ": " + general, small);
             var traits = new StringBuilder();
@@ -274,7 +276,8 @@ namespace GS.Game
             foreach (var u in units) { var st = Divisions.StatsOf(sim, u); maxS += st.MaxStrength; haveS += u.Strength; maxO += st.MaxOrganization; haveO += u.Organization; }
             float strF = maxS > 0 ? haveS / (float)maxS : 0f, orgF = maxO > 0 ? haveO / (float)maxO : 0f;
             float bx = r.xMax - 214;
-            GUI.Label(new Rect(bx, r.y + 6, 204, 22), Loc.T("ui_divisions_count") + ": <b>" + units.Count + "</b>", label);
+            Icons.Draw(new Rect(bx, r.y + 7, 20, 20), "division");
+            GUI.Label(new Rect(bx + 24, r.y + 6, 180, 22), Loc.T("ui_divisions_count") + ": <b>" + units.Count + "</b>", label);
             DrawBar(new Rect(bx, r.y + 32, 204, 16), Loc.T("ui_strength"), strF, Loc.T("ui_tip_army_strength"));
             DrawBar(new Rect(bx, r.y + 52, 204, 16), Loc.T("ui_organization"), orgF, Loc.T("ui_tip_army_org"));
 
@@ -282,23 +285,24 @@ namespace GS.Game
             float bw = (r.width - 24 - 16) / 3f, by = r.y + 80;
             var dirs = ArmyDirections(group);
             // 1. create front
-            var front = new Rect(r.x + 12, by, bw, 30);
-            if (Btn(front, Loc.T("ui_create_front") + " (F)", picking ? buttonOnC : buttonC)) StartFrontPick();   // a second click leaves the mode
+            float unit = (r.width - 24f - 20f) / 3.3f;   // Create front 1.0, Hold 0.65, Attack 0.65, general 1.0
+            var front = new Rect(r.x + 12, by, unit, 30);
+            if (Btn(front, Loc.T("ui_create_front") + " (F)", picking ? buttonOnC : buttonC, "fronts")) StartFrontPick();   // a second click leaves the mode
             TipRoot(front, Loc.T("ui_tip_create_front"));
             // 2. hold / attack
             var warDirs = ArmyDirections(group, true);
             bool attack = warDirs.Count > 0; foreach (var d in warDirs) if (d.Mode != 1) attack = false;
-            var hold = new Rect(front.xMax + 8, by, bw / 2 - 2, 30); var att = new Rect(hold.xMax + 4, by, bw / 2 - 2, 30);
+            var hold = new Rect(front.xMax + 8, by, unit * 0.65f, 30); var att = new Rect(hold.xMax + 4, by, unit * 0.65f, 30);
             GUI.enabled = dirs.Count > 0;
-            if (Btn(hold, Loc.T("ui_hold"), dirs.Count > 0 && !attack ? buttonOnC : buttonC)) SetArmyMode(false);
+            if (Btn(hold, Loc.T("ui_hold"), dirs.Count > 0 && !attack ? buttonOnC : buttonC, "hold")) SetArmyMode(false);
             GUI.enabled = warDirs.Count > 0;   // in peace Attack is off (the tooltip says why)
-            if (Btn(att, Loc.T("ui_attack"), attack ? buttonOnC : buttonC)) SetArmyMode(true);
+            if (Btn(att, Loc.T("ui_attack"), attack ? buttonOnC : buttonC, "attack")) SetArmyMode(true);
             GUI.enabled = true;
             TipRoot(hold, dirs.Count > 0 ? Loc.T("ui_tip_hold") : Loc.T("ui_tip_need_front"));
             TipRoot(att, dirs.Count == 0 ? Loc.T("ui_tip_need_front") : (warDirs.Count == 0 ? Loc.T("ui_tip_attack_peace") : Loc.T("ui_tip_attack")));
             // 3. assign general
-            var gen = new Rect(att.xMax + 8, by, bw, 30);
-            if (Btn(gen, Loc.T(cm == null ? "ui_assign_general" : "ui_change_general") + " ▲", generalList ? buttonOnC : buttonC)) SetGeneralList(!generalList);
+            var gen = new Rect(att.xMax + 8, by, r.xMax - 12 - (att.xMax + 8), 30);
+            if (Btn(gen, Loc.T(cm == null ? "ui_assign_general" : "ui_change_general") + " ▲", generalList ? buttonOnC : buttonC, "general")) SetGeneralList(!generalList);
             TipRoot(gen, Loc.T("ui_tip_assign_general"));
 
             // 4. train (+ length) and 5. reinforce
@@ -314,7 +318,7 @@ namespace GS.Game
             float by2 = by + 36;
             var train = new Rect(r.x + 12, by2, bw, 30);
             GUI.enabled = units.Count > 0;
-            if (Btn(train, trainingN > 0 ? Loc.T("ui_stop_training") : string.Format(Loc.T("ui_train_days"), trainDays), trainingN > 0 ? buttonOnC : buttonC)) TrainArmy();
+            if (Btn(train, trainingN > 0 ? Loc.T("ui_stop_training") : string.Format(Loc.T("ui_train_days"), trainDays), trainingN > 0 ? buttonOnC : buttonC, "training")) TrainArmy();
             GUI.enabled = true;
             TipRoot(train, string.Format(Loc.T("ui_tip_train"), rules.TrainingMoneyPerDay, rules.TrainingManpowerPerDay, rules.TrainingExperienceCap));
             var days = new Rect(train.xMax + 8, by2, bw / 2 - 2, 30);
@@ -323,12 +327,29 @@ namespace GS.Game
             var rein = new Rect(days.xMax + 12, by2, r.xMax - 12 - days.xMax - 12, 30);
             bool allOn = units.Count > 0 && reinfOn == units.Count;
             GUI.enabled = units.Count > 0;
-            if (Btn(rein, Loc.T("ui_reinforce") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC)) ToggleReinforce();
+            if (Btn(rein, Loc.T("ui_reinforce") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC, "reinforce")) ToggleReinforce();
             GUI.enabled = true;
             TipRoot(rein, Loc.T("ui_tip_reinforce"));
 
-            // auto-cover borders (country policy)
-            var cover = new Rect(r.x + 12, by2 + 72, r.width - 24, 28);
+            // row 3: retreat, disband (confirm step), auto-cover borders (country policy)
+            float row3 = by2 + 72, w3 = (r.width - 24 - 16) / 3f;
+            var ids = new List<int>(); foreach (var u in units) ids.Add(u.Id);
+            var retreat = new RetreatCommand { CountryIndex = me.Index, UnitIds = ids };
+            string retreatErr = ids.Count == 0 ? "no_units" : retreat.Validate(sim);
+            var retRect = new Rect(r.x + 12, row3, w3 - 20, 28);
+            GUI.enabled = retreatErr == null;
+            if (Btn(retRect, Loc.T("ui_retreat"), buttonC, "retreat")) Root.Issue(retreat);
+            GUI.enabled = true;
+            TipRoot(retRect, retreatErr == null || retreatErr == "retreat_not_needed" || retreatErr == "no_units"
+                ? string.Format(Loc.T("ui_tip_retreat"), (int)System.Math.Round(rules.RetreatOrgThreshold * 100), rules.RetreatCutoffDays, rules.RetreatSiegeDays, rules.RetreatCooldownDays) + (retreatErr != null ? "\n" + Loc.T("err_" + retreatErr) : "")
+                : Loc.T("err_" + retreatErr));
+            var disb = new Rect(retRect.xMax + 8, row3, w3 - 20, 28);
+            string disbandErr = ids.Count == 0 ? "no_units" : new DisbandUnitsCommand { CountryIndex = me.Index, UnitIds = ids }.Validate(sim);
+            GUI.enabled = disbandErr == null;
+            if (Btn(disb, Loc.T("ui_disband"), disbandGroup == group ? buttonOnC : buttonC, "disband")) { disbandGroup = disbandGroup == group ? 0 : group; if (disbandGroup != 0) panel = Panel.None; }   // first click: ask (the slide-out panel closes so the question stands on bare map)
+            GUI.enabled = true;
+            TipRoot(disb, Loc.T("ui_tip_disband") + (disbandErr != null ? "\n" + Loc.T("err_" + disbandErr) : ""));
+            var cover = new Rect(disb.xMax + 8, row3, r.xMax - 12 - disb.xMax - 8, 28);
             if (Btn(cover, Loc.T("ui_auto_cover") + ": " + Loc.T(me.AutoCover ? "ui_on" : "ui_off"), me.AutoCover ? buttonOnC : buttonC)) ToggleAutoCover();
             TipRoot(cover, Loc.T("ui_tip_auto_cover"));
 
@@ -362,6 +383,41 @@ namespace GS.Game
             GUI.Label(trainRect, UiStyle.Ellipsize(trainLine, small, trainRect.width), small);
             GUI.Label(reinRect, UiStyle.Ellipsize(reinLine, small, reinRect.width), small);
             TipRoot(trainRect, trainLine); TipRoot(reinRect, reinLine);
+
+            if (disbandGroup == group) DrawDisbandConfirm(r, disb, g != null ? g.Name : "?", ids);
+        }
+
+        /// <summary>First click of Disband (button and autotest): asks for the confirmation. False when the army cannot be disbanded now (at war, in battle, empty).</summary>
+        public bool AskDisband()
+        {
+            int group = CurrentArmyGroup(); var ids = new List<int>();
+            foreach (var u in ArmyUnits(group)) ids.Add(u.Id);
+            if (group == 0 || ids.Count == 0 || new DisbandUnitsCommand { CountryIndex = Root.Player.Index, UnitIds = ids }.Validate(Root.Sim) != null) return false;
+            disbandGroup = group; return true;
+        }
+
+        /// <summary>Second click: DisbandUnitsCommand for the army that was asked about.</summary>
+        public bool ConfirmDisband()
+        {
+            int group = disbandGroup; disbandGroup = 0;
+            var ids = new List<int>();
+            foreach (var u in ArmyUnits(group)) ids.Add(u.Id);
+            if (group == 0 || ids.Count == 0 || !Root.Issue(new DisbandUnitsCommand { CountryIndex = Root.Player.Index, UnitIds = ids })) return false;
+            Root.Units.Selected.Clear(); Root.Units.Sync();
+            return true;
+        }
+
+        public void SetLogPinned(bool pinned) { logPinned = pinned; }
+
+        /// <summary>The confirm step of Disband: a small panel above the army panel; Disband really sends DisbandUnitsCommand, Cancel (or Esc, or another selection) drops it.</summary>
+        void DrawDisbandConfirm(Rect panelRect, Rect disbandBtn, string armyName, List<int> ids)
+        {
+            var pop = Area(new Rect(Mathf.Min(disbandBtn.x, panelRect.xMax - 420f), panelRect.y - 96f, 420f, 88f));
+            tipBounds = pop;
+            GUI.Label(new Rect(pop.x + 14, pop.y + 8, pop.width - 28, 44), string.Format(Loc.T("ui_disband_confirm"), armyName, ids.Count), label);
+            var yes = new Rect(pop.x + 14, pop.y + 54, 150, 26); var no = new Rect(pop.x + 172, pop.y + 54, 110, 26);
+            if (Btn(yes, Loc.T("ui_disband"), buttonOnC, "disband")) ConfirmDisband();
+            if (Btn(no, Loc.T("ui_cancel"), buttonC)) disbandGroup = 0;
         }
 
         void DrawBar(Rect r, string caption, float fraction, string tip)
@@ -388,9 +444,7 @@ namespace GS.Game
                 GUI.Label(inner, "+", st);
                 return;
             }
-            var body = UiStyle.Muted;
-            Fill(new Rect(inner.center.x - 9, inner.y + 7, 18, 18), body);                                  // head
-            Fill(new Rect(inner.x + 8, inner.y + 28, inner.width - 16, inner.height - 28), body);          // shoulders
+            Icons.Draw(new Rect(inner.x + 6, inner.y + 3, inner.width - 12, inner.height - 12), "general");   // the general icon (peaked cap); the level badge stays
             var badge = new Rect(inner.xMax - 30, inner.yMax - 17, 30, 17);
             UiStyle.Round(badge, UiStyle.Paper, 8f);
             st.fontSize = 13; st.font = mono.font; st.normal.textColor = UiStyle.Ink;

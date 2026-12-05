@@ -149,9 +149,9 @@ def sheet_hud(icons, path):
     # ---- 1. hotbar ------------------------------------------------------------------------
     d.rectangle([0, 0, W, 46], fill=mix(PANEL, "#000000", 0.0))
     d.rectangle([0, 46, W, 46], fill=LINE)
-    d.rounded_rectangle([7, 7, 63, 40], 3, fill="#6b8333")   # a sample flag
-    d.polygon([(7, 7), (35, 7), (7, 40)], fill="#e2b23c")
-    put(im, icons["flag_frame"], 2, 0, 66)
+    d.rounded_rectangle([7, 7, 63, 40], 3, fill="#7f9a3d")   # the flag window is filled with the country colour
+    text(d, (35, 24), "LAB", MONOB(15), INK, "mm")
+    put(im, icons["flag_frame"], 2, 0, 66)   # the frame is drawn OVER the tint and the code
     chips = [("money", "TREASURY", "683", "+0.0"), ("political_power", "POLITICAL POWER", "50", "+0.0"),
              ("stability", "STABILITY", "79%", ""), ("manpower", "MANPOWER", "20,000", "+0"),
              ("production", "PRODUCTION", "0.0", ""), ("food", "FOOD", "+0.0", ""),
@@ -172,11 +172,11 @@ def sheet_hud(icons, path):
     text(d, (1050, 22), "01.01.1345", MONOB(14), PAPER, "mm")
     pill(d, (1094, 10, 1126, 34), outline=PAPER)
     put(im, icons["speed_pause"], 1102, 14, 16)
-    for i, k in enumerate(("speed_play", "speed_play", "speed_play", "speed_play", "speed_fast")):
+    for i in range(5):
         bx = 1136 + i * 29
-        d.ellipse([bx, 10, bx + 25, 34], fill=mix(PANEL, PAPER, 0.05), outline=LINE_STRONG)
-        put(im, icons[k], bx + 6, 16, 13)
-    text(d, (14, 56), "mock-up 1: hotbar (24 px icons in chips, 20 px on the Fronts button, 16 / 13 px speed controls)", MONO(11), INK)
+        d.ellipse([bx, 10, bx + 25, 34], fill=mix(PANEL, PAPER, 0.05), outline=PAPER if i == 2 else LINE_STRONG)
+        text(d, (bx + 13, 22), str(i + 1), MONOB(13), PAPER, "mm")
+    text(d, (14, 56), "mock-up 1: hotbar (24 px icons in chips, 20 px on the Fronts button, pause icon + numerals 1-5)", MONO(11), INK)
 
     # ---- 2. side buttons + map modes --------------------------------------------------------
     d.rectangle([0, 80, 330, 330], fill="#7f9a3d")
@@ -251,12 +251,96 @@ def sheet_hud(icons, path):
     im.save(path)
 
 
+SIZES = (16, 20, 24, 28, 32, 40, 48)   # pre-rendered next to the 64 px original; the game picks the size that matches the screen pixels
+
+
+def crisp(im, size):
+    """Area-average downscale (Pillow premultiplies alpha), then the alpha is snapped to 0 / 255 so the edge is never a soft halo (the game draws with point filtering)."""
+    big = im.resize((size, size), Image.BOX)
+    px = big.load()
+    for y in range(size):
+        for x in range(size):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 255 if a >= 112 else 0)
+    return big
+
+
+def export_resources(icons):
+    """Assets/_Project/Resources/Icons/<name>.png (64) and <name>_<px>.png for every size in SIZES."""
+    dst = os.path.join(ROOT, "Assets", "_Project", "Resources", "Icons")
+    os.makedirs(dst, exist_ok=True)
+    keep = set()
+    for n, im in icons.items():
+        im.save(os.path.join(dst, n + ".png")); keep.add(n + ".png")
+        for z in SIZES:
+            crisp(im, z).save(os.path.join(dst, "%s_%d.png" % (n, z))); keep.add("%s_%d.png" % (n, z))
+    for f in os.listdir(dst):
+        if f.endswith(".png") and f not in keep:
+            os.remove(os.path.join(dst, f)); os.remove(os.path.join(dst, f + ".meta")) if os.path.exists(os.path.join(dst, f + ".meta")) else None
+    print("exported", len(keep), "files to", dst)
+
+
+def sheet_revision(icons, before_dir, path):
+    pairs = ["disband", "trench", "map_supply", "stability", "income", "money", "recruit", "reinforce"]
+    cw, ch = 400, 150
+    cols = 2
+    rows = math.ceil(len(pairs) / cols)
+    im = new(cols * cw + 20, rows * ch + 190, PANEL)
+    d = ImageDraw.Draw(im)
+    text(d, (14, 12), "ICON REVISION 1: before | after (64 px, then 32 / 24 / 16 px as the game draws them)", MONOB(14), PAPER)
+    text(d, (14, 34), "income = chart, reinforce = plate + rising arrow, speed play/fast icons removed", MONO(11), MUTED)
+    for i, n in enumerate(pairs):
+        cx, cy = 10 + (i % cols) * cw, 60 + (i // cols) * ch
+        d.rounded_rectangle([cx + 2, cy, cx + cw - 6, cy + ch - 6], 6, fill=RAISED, outline=LINE)
+        text(d, (cx + 10, cy + 6), n, MONOB(12), PAPER)
+        bp = os.path.join(before_dir, n + ".png")
+        if os.path.exists(bp):
+            b = Image.open(bp).convert("RGBA")
+            put(im, b, cx + 10, cy + 26, 64)
+            put(im, b, cx + 82, cy + 26, 24); put(im, b, cx + 82, cy + 60, 24)
+            text(d, (cx + 42, cy + 94), "before", MONO(10), MUTED, "ma")
+        else:
+            text(d, (cx + 42, cy + 56), "(unchanged)", MONO(10), MUTED, "ma")
+        a = icons[n]
+        put(im, a, cx + 130, cy + 26, 64)
+        put(im, crisp(a, 32), cx + 204, cy + 26); put(im, crisp(a, 24), cx + 244, cy + 30); put(im, crisp(a, 16), cx + 280, cy + 34)
+        d.rectangle([cx + 200, cy + 70, cx + 322, cy + 100], fill=INK)
+        put(im, crisp(a, 32), cx + 204, cy + 68); put(im, crisp(a, 24), cx + 244, cy + 71); put(im, crisp(a, 16), cx + 280, cy + 75)
+        text(d, (cx + 162, cy + 94), "after", MONO(10), MUTED, "ma")
+        if n in ("recruit", "reinforce", "money", "income"):
+            text(d, (cx + 10, cy + 112), "compare:", MONO(10), MUTED)
+            other = {"recruit": "reinforce", "reinforce": "recruit", "money": "income", "income": "money"}[n]
+            put(im, crisp(icons[other], 24), cx + 70, cy + 108)
+            text(d, (cx + 98, cy + 120), other + " (24 px)", MONO(10), MUTED, "lm")
+    # bottom: the changed icons at 20 px on map colours, each on the dark rounded plate the game draws behind map icons
+    y0 = rows * ch + 70
+    text(d, (14, y0), "on the map: 20 px icon on a dark rounded plate, over FES yellow, FOR gold, LAB olive, TOM grey", MONO(11), MUTED)
+    for ci, col in enumerate(("#e8dd6a", "#e2b23c", "#7f9a3d", "#8c8c8c")):
+        x = 14 + (ci % 2) * 396
+        y = y0 + 22 + (ci // 2) * 48
+        d.rectangle([x, y, x + 380, y + 40], fill=col)
+        for j, n in enumerate(("disband", "trench", "map_supply", "stability", "income", "reinforce", "recruit", "money")):
+            px0 = x + 8 + j * 46
+            d.rounded_rectangle([px0, y + 6, px0 + 32, y + 34], 7, fill=INK)
+            put(im, crisp(icons[n], 20), px0 + 6, y + 10)
+    im.save(path)
+
+
 def main():
     docs = "--docs" in sys.argv
+    before = None
+    for a in sys.argv:
+        if a.startswith("--before="): before = a.split("=", 1)[1]
     os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)
     icons = build_all()
     for n, im in icons.items():
         im.save(os.path.join(OUT, "icons", n + ".png"))
+    if "--export" in sys.argv: export_resources(icons)
+    if before:
+        sheet_revision(icons, before, os.path.join(OUT, "icons_revision.png"))
+        if docs:
+            import shutil
+            shutil.copyfile(os.path.join(OUT, "icons_revision.png"), os.path.join(ROOT, "Docs", "ui", "icons_revision.png"))
     names = list(icons)
     third = math.ceil(len(names) / 3)
     jobs = [

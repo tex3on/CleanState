@@ -55,7 +55,7 @@ namespace GS.Game
                 HashSet<int> border; sim.Cache.BorderOf.TryGetValue(f.Id, out border);
 
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("<b>" + Loc.T(s.Countries[f.Enemy].Tag) + "</b>" + (sim.AtWar(f.Owner, f.Enemy) ? "" : " <color=" + UiStyle.HexGood + ">" + Loc.T("ui_peace_tag") + "</color>"), label, GUILayout.Width(ColFront));
+                NameLabel(Loc.T(s.Countries[f.Enemy].Tag), ColFront, sim.AtWar(f.Owner, f.Enemy) ? "" : " <color=" + UiStyle.HexGood + ">" + Loc.T("ui_peace_tag") + "</color>");
                 GUILayout.Label((border == null ? 0 : border.Count).ToString(), label, GUILayout.Width(ColHex));
                 GUILayout.Label(divs == 0 ? "<color=" + UiStyle.HexMuted + ">0</color>" : divs.ToString(), label, GUILayout.Width(ColDiv));
                 if (divs == 0) GUILayout.Label("<color=" + UiStyle.HexMuted + ">—</color>", label, GUILayout.Width(ColLoss));

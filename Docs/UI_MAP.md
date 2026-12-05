@@ -20,14 +20,14 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 +-----------------+------------------------------------------------------+----------------------+
 ```
 
-* **Flag** (top-left): the country colour with its tag (placeholder until flag art exists). Click = Government panel.
-* **Hotbar**: money and net income per day; political power and per day; stability in percent with a trend arrow (computed by the HUD from the last days); manpower pool and change per day; military production per day; food balance; science per day. Only values that exist in Core. Every chip has a tooltip with the exact numbers.
+* **Flag** (top-left): the `flag_frame` icon with the country colour in its window and the country code on a dark band (placeholder until flag art exists). Click = Government panel.
+* **Hotbar** (a 24 px icon on every chip): money and net income per day; political power and per day; stability in percent with a trend arrow (computed by the HUD from the last days); manpower pool and change per day; military production per day; food balance; science per day. Only values that exist in Core. Every chip has a tooltip with the exact numbers.
 * **Top-right**: Fronts button (summary), date, pause, speed 1-5. There is no era label any more.
 * **Side buttons**: Government, Research, Diplomacy, Construction & Economy, Army. One panel is open at a time, a click on the open button closes it, Esc closes it, the X in the corner closes it.
 * **Bottom centre**: "Form army" button for a box selection and the army panel for the selected army (name, general slot, divisions, strength and organization bars, Create front, Hold / Attack, Assign general, Train, Reinforce). No composition or supply detail there.
 * **Map**: the selection rectangle, division counters with experience pips (1 per 20 of 100) and trench bars (1-3), and the supply overlay (V).
-* **Right**: the selected tile (unchanged): terrain, owner, region, buildings, supply point, build and recruit buttons, links, units.
-* **Toast** (game messages): left rail above the event log. **Bottom-left**: event log. **Bottom-right**: map modes.
+* **Right**: the selected tile / region, a slim header by default (name, owner, population, production, money); "Details" opens it: sections Region, Supply point, Build, Recruit, Links, Units, each foldable.
+* **Toast** (game messages, with an icon): left rail directly above the event log. **Bottom-left**: event log, last 3 lines, history on hover, click pins it. **Bottom-right**: map modes (icon + label).
 
 ## What a "stretch" of a border is
 
@@ -63,10 +63,11 @@ A **stretch** is what you see as one unbroken line along which your land touches
 | Construction queue, recruit queue | Construction & Economy > Queue | 1 |
 | Supply points list | Construction & Economy > Queue | 1 |
 | Build a supply point | click a tile of yours, then "Build supply point" (right panel) | 1 |
-| Build a building in a region | click the region, then the building (right panel) | 1 |
+| Open the full region panel / fold a section | right header "Details", then the section header | 1 |
+| Build a building in a region | click the region, "Details", then the building (right panel) | 2 |
 | Region list with development, develop a region | Construction & Economy > Regions > "+ Develop" | 3 |
 | Show a region on the map | Construction & Economy > Regions > "Show" | 3 |
-| Recruit a division | click a tile of yours, then a template (right panel) | 1 |
+| Recruit a division | click a tile of yours, "Details", then a template (right panel) | 2 |
 | Division template editor | Army > Divisions & Templates | 1 |
 | Doctrines | Army > Doctrines (disabled tab, tooltip "Planned") | n/a |
 | Box select divisions (Shift adds) | map: drag a rectangle (a plain click still selects a tile) | 0 |
@@ -81,6 +82,11 @@ A **stretch** is what you see as one unbroken line along which your land touches
 | Assign / change / remove the general (level, traits, bonuses visible first) | army panel > Assign general > click a commander | 2 |
 | Train / stop training, change training length | army panel > Train 30 days (days button cycles 10/30/60) | 1 |
 | Reinforcement priority for the army | army panel > Reinforce | 1 |
+| Withdraw the army to supplied land (enabled only when a division needs it) | army panel > Retreat | 1 |
+| Disband the army (peace only, confirm step, no refund) | army panel > Disband > Disband in the card | 2 |
+| What the treasury leak does (above N months of income the surplus loses X per day, with today's numbers) | hotbar > Treasury (hover) | 0 |
+| What a food shortage does (people per day, no effect on stability) | hotbar > Food (hover) | 0 |
+| Event history | hover the log (click pins it open) | 0-1 |
 | Supply overlay: ranges, hatching, warning triangles, supply route | bottom-right "Supply" map mode or key V | 1 |
 | Experience pips, trench bars, numbers | on every division counter; hover the divisions for the exact numbers | 0 |
 | Front lines: Hold = solid blue; Attack = solid red + one arrow to the enemy; standing (peace) front = dashed blue. Full lines for the selected army or while the Fronts panel is open, otherwise a thin faint line. Every full line has a tag on its own side (HOLD / ATTACK / PEACE, number of divisions, the army name when it is selected); hover a line or its tag for the tooltip that explains the stance | on the map | 0 |

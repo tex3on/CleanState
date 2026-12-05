@@ -96,14 +96,15 @@ namespace GS.Game
                 var g = selected ? DeleteGroupCommand.FindGroup(Root.Player, selArmy) : null;
                 if (g != null) sb.Append(" · ").Append(g.Name);
                 var content = new GUIContent(sb.ToString());
-                float w = Mathf.Min(420f, tagStyle.CalcSize(content).x + 16f);
+                float w = Mathf.Min(440f, tagStyle.CalcSize(content).x + 16f + 24f);   // +24: the stance icon on the dark tag plate
                 var r = new Rect(p.x - w / 2f, p.y - 11f, w, 22f);
                 bool clash = false; foreach (var o in tagRects) if (o.x < r.xMax + 4 && r.x - 4 < o.xMax && o.y < r.yMax + 2 && r.y - 2 < o.yMax) { clash = true; break; }
                 if (clash && i != hovered) continue;
                 tagRects.Add(r);
                 bool over = mouseFree && r.Contains(m);
-                UiStyle.DrawChip(r, over || i == hovered);
-                GUI.Label(r, content, tagStyle);
+                UiStyle.DrawChip(r, over || i == hovered);   // the dark rounded plate: an icon on the map never sits on a bare country colour
+                Icons.Draw(new Rect(r.x + 5, r.y + 2, 18, 18), tg.Peace ? "peace" : (tg.Attack ? "attack" : "hold"));
+                GUI.Label(new Rect(r.x + 24, r.y, r.width - 24, r.height), content, tagStyle);
                 if (over) tipFor = i;
             }
             if (hovered >= 0) tipFor = hovered;

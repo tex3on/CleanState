@@ -23,7 +23,7 @@ namespace GS.Game
         public enum Panel { None, Government, Research, Diplomacy, Economy, Army, Fronts }
 
         public const float VirtualHeight = 900f;
-        const float TopH = 56f, SideX = 8f, SideW = 212f, PanelX = 232f, RightW = 432f, LogH = 140f;
+        const float TopH = 56f, SideX = 8f, SideW = 244f, PanelX = 264f, RightW = 432f, LogH = 84f, LogExpandedH = 300f, LogW = 400f, MapModesW = 616f;   // LogH = the log collapsed to its last 3 lines
 
         Panel panel = Panel.None;
         /// <summary>The Fronts summary panel is open: the map then shows every front line in full.</summary>
@@ -31,7 +31,10 @@ namespace GS.Game
         int tabGov, tabDip, tabEco, tabArmy;   // selected tab of each panel
         float slide = 1f;                       // 0 = panel just opened (off to the left), 1 = fully out
         bool showSettings, showHelp;
-        string toast; float toastUntil;
+        string toast, toastIcon; float toastUntil;
+        bool logPinned, logExpanded;   // the log shows 3 lines; hover or a click on it (pin) shows the history
+        Vector2 logScrollV;
+        float logTop;                  // top edge of the log as drawn this frame: the toast stands above it
 
         Vector2 scroll, scrollB, scrollF, logScroll;
         readonly List<Rect> uiRects = new List<Rect>();
@@ -57,13 +60,13 @@ namespace GS.Game
             if (GInput.Down(GKey.V)) Root.SetMapMode(Root.Map.Mode == MapMode.Supply ? MapMode.Political : MapMode.Supply);   // supply overlay
         }
 
-        public void Toast(string msg, float seconds = 3f) { toast = msg; toastUntil = Time.unscaledTime + seconds; }
+        public void Toast(string msg, float seconds = 3f, string icon = null) { toast = msg; toastIcon = icon; toastUntil = Time.unscaledTime + seconds; }
 
         /// <summary>Esc: closes the open panel. Returns true when there was one (GameRoot then ignores that Esc).</summary>
         public bool ClosePanel()
         {
             if (dealWar != 0) { CloseDeal(); return true; }   // the deal screen is a sub-screen of Diplomacy > Wars: Esc goes back to the war list first
-            if (naming || generalList || picking) { naming = false; generalList = false; CancelBorderPick(); return true; }   // modal bits first
+            if (naming || generalList || picking || disbandGroup != 0) { naming = false; generalList = false; disbandGroup = 0; CancelBorderPick(); return true; }   // modal bits first
             if (panel == Panel.None) return false;
             panel = Panel.None;
             return true;
@@ -118,10 +121,12 @@ namespace GS.Game
                 // Menus have no such rail (the menu panel is there): the toast stays top centre.
                 bool rail = Root.Current == GameRoot.Phase.Playing;
                 float tw = rail ? SideW : Mathf.Min(760f, W - 520f);
-                float th = label.CalcHeight(new GUIContent(toast), tw - 28f) + 20f;   // long messages wrap instead of being cut
-                var r = rail ? new Rect(SideX, H - LogH - 16f - th, tw, th) : new Rect(W / 2 - tw / 2, TopH + 12, tw, th);
+                float iconW = toastIcon != null ? 34f : 0f;
+                float th = Mathf.Max(label.CalcHeight(new GUIContent(toast), tw - 28f - iconW) + 20f, toastIcon != null ? 44f : 0f);   // long messages wrap instead of being cut
+                var r = rail ? new Rect(SideX, logTop - 12f - th, tw, th) : new Rect(W / 2 - tw / 2, TopH + 12, tw, th);
                 UiStyle.DrawToast(r);
-                GUI.Label(new Rect(r.x + 14, r.y + 10, tw - 28, th - 14), toast, label);
+                if (toastIcon != null) Icons.Draw(new Rect(r.x + 10, r.y + 8, 24, 24), toastIcon);
+                GUI.Label(new Rect(r.x + 14 + iconW, r.y + 10, tw - 28 - iconW, th - 14), toast, label);
             }
 
             // a text field keeps the keyboard until the player clicks somewhere that is not a HUD rectangle
@@ -161,24 +166,52 @@ namespace GS.Game
 
         void DrawMapModes(float W, float H)
         {
-            var mm = Area(new Rect(W - 560, H - 56, 546, 44));
+            var mm = Area(new Rect(W - MapModesW - 8, H - 56, MapModesW, 44));
             string[] names = { "ui_map_political", "ui_map_terrain", "ui_map_regions", "ui_map_supply", "ui_map_resources" };
             for (int i = 0; i < names.Length; i++)
             {
-                var br = new Rect(mm.x + 8 + i * 107, mm.y + 7, 103, 30);
-                if (Btn(br, Loc.T(names[i]), Root.Map.Mode == (MapMode)i ? buttonOnC : buttonC)) Root.SetMapMode((MapMode)i);
+                var br = new Rect(mm.x + 8 + i * 118, mm.y + 7, 112, 30);
+                if (Btn(br, Loc.T(names[i]), Root.Map.Mode == (MapMode)i ? buttonOnC : buttonC, "map_" + new[] { "political", "terrain", "regions", "supply", "resources" }[i])) Root.SetMapMode((MapMode)i);
                 TipRoot(br, Loc.T("ui_tip_map_mode"));
             }
         }
 
+        /// <summary>
+        /// Event log (Docs/UI_STYLE.md section 6): the last 3 lines; hovering it (or clicking = pin) opens the history. Each line has the icon of its kind.
+        /// Events of commands issued while the clock is paused are logged by GameRoot.Issue, so a paused game keeps its history too.
+        /// </summary>
         void DrawLog(float H)
         {
-            var lg = Area(new Rect(SideX, H - LogH - 8, 430, LogH));
-            GUILayout.BeginArea(new Rect(lg.x + 10, lg.y + 6, lg.width - 20, lg.height - 12));
-            logScroll = GUILayout.BeginScrollView(logScroll);
-            for (int i = Root.Log.Count - 1; i >= 0 && i >= Root.Log.Count - 30; i--) GUILayout.Label(Root.Log[i], wrap);
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
+            var log = Root.Log;
+            var collapsed = new Rect(SideX, H - LogH - 8, LogW, LogH);
+            float expH = Mathf.Clamp(Root.Log.Count * 22f + 12f, LogH, LogExpandedH);   // as tall as its lines need, at most LogExpandedH
+            var expanded = new Rect(SideX, H - expH - 8, LogW, expH);
+            Vector2 m = MouseV();
+            logExpanded = logPinned || (logExpanded ? expanded : collapsed).Contains(m);
+            var box = logExpanded ? expanded : collapsed;
+            logTop = box.y;
+            Area(box); tipBounds = box;
+            const float Row = 22f;
+            var ev = Event.current;
+            if (ev.type == EventType.MouseDown && ev.button == 0 && box.Contains(ev.mousePosition) && !(logExpanded && new Rect(box.xMax - 16, box.y, 16, box.height).Contains(ev.mousePosition))) { logPinned = !logPinned; ev.Use(); }
+            if (log.Count == 0) { GUI.Label(new Rect(box.x + 14, box.y + 8, box.width - 28, Row), UiStyle.Ellipsize(Loc.T("ui_log_empty"), small, box.width - 28), small); return; }
+            int shown = logExpanded ? log.Count : Mathf.Min(3, log.Count);
+            var view = new Rect(box.x + 6, box.y + 6, box.width - 12, box.height - 12);
+            var content = new Rect(0, 0, view.width - (logExpanded ? 14f : 0f), shown * Row);
+            if (logExpanded) logScrollV = GUI.BeginScrollView(view, logScrollV, content); else GUI.BeginGroup(view);
+            for (int k = 0; k < shown; k++)
+            {
+                int i = log.Count - 1 - k;   // newest first
+                var row = new Rect(0, k * Row, content.width, Row);
+                Icons.Draw(new Rect(row.x + 4, row.y + 2, 18, 18), Root.LogIcons[i]);
+                var tr = new Rect(row.x + 28, row.y, row.width - 32, Row);
+                string fit = UiStyle.Ellipsize(log[i], small, tr.width);
+                GUI.Label(tr, fit, small);
+                if (fit != log[i] && Event.current.type == EventType.Repaint)   // a cut line (a war declaration with long names) carries its full text as a tooltip
+                    tips.Add(new TipEntry { R = new Rect(view.x + row.x - (logExpanded ? 0f : 0f), view.y + row.y - (logExpanded ? logScrollV.y : 0f), row.width, Row), Text = log[i], Bounds = box });
+            }
+            if (logExpanded) GUI.EndScrollView(); else GUI.EndGroup();
+            TipRoot(box, logExpanded ? Loc.T(logPinned ? "ui_tip_log_unpin" : "ui_tip_log_pin") : Loc.T("ui_tip_log"));
         }
 
         // ------------------------------------------------------------------ autotest access

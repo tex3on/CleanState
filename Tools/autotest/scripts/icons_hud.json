@@ -1,0 +1,166 @@
+{
+  "name": "icons_hud",
+  "timeout": 300,
+  "steps": [
+    {
+      "op": "log",
+      "text": "icons_hud: slim region panel, event log 3 lines / expanded, Disband with confirm, treasury tooltip, toast with an icon, long country name. Run at 1280x720 and 1920x1080."
+    },
+    {
+      "op": "start_game",
+      "country": "LAB"
+    },
+    {
+      "op": "set_speed",
+      "n": 5
+    },
+    {
+      "op": "click_tile",
+      "tile": "LAB"
+    },
+    {
+      "op": "camera",
+      "tile": "LAB",
+      "size": 9
+    },
+    {
+      "op": "screenshot",
+      "name": "region_slim"
+    },
+    {
+      "op": "ui",
+      "action": "selection_panel",
+      "open": true
+    },
+    {
+      "op": "screenshot",
+      "name": "region_open"
+    },
+    {
+      "op": "ui",
+      "action": "selection_panel",
+      "open": false
+    },
+    {
+      "op": "box_select",
+      "from": "LAB",
+      "to": "LAB"
+    },
+    {
+      "op": "ui",
+      "action": "form_army",
+      "name": "Home army"
+    },
+    {
+      "op": "ui",
+      "action": "assign_general",
+      "index": 0
+    },
+    {
+      "op": "ui",
+      "action": "toast",
+      "text": "Out of supply: Home army",
+      "seconds": 6,
+      "icon": "warning"
+    },
+    {
+      "op": "screenshot",
+      "name": "army_toast"
+    },
+    {
+      "op": "hover",
+      "x": 707,
+      "y": 847
+    },
+    {
+      "op": "screenshot",
+      "name": "tip_disband"
+    },
+    {
+      "op": "hover"
+    },
+    {
+      "op": "ui",
+      "action": "disband_ask"
+    },
+    {
+      "op": "screenshot",
+      "name": "disband_confirm"
+    },
+    {
+      "op": "ui",
+      "action": "army_mode",
+      "mode": "hold",
+      "expect_fail": true
+    },
+    {
+      "op": "hover",
+      "x": 190,
+      "y": 28
+    },
+    {
+      "op": "screenshot",
+      "name": "tip_treasury"
+    },
+    {
+      "op": "hover"
+    },
+    {
+      "op": "ui",
+      "action": "log_pin",
+      "on": true
+    },
+    {
+      "op": "screenshot",
+      "name": "log_open"
+    },
+    {
+      "op": "ui",
+      "action": "log_pin",
+      "on": false
+    },
+    {
+      "op": "ui",
+      "action": "language",
+      "lang": "ru"
+    },
+    {
+      "op": "open_panel",
+      "name": "diplomacy",
+      "tab": "relations"
+    },
+    {
+      "op": "screenshot",
+      "name": "ru_diplomacy_names"
+    },
+    {
+      "op": "open_panel",
+      "name": "fronts"
+    },
+    {
+      "op": "screenshot",
+      "name": "ru_fronts"
+    },
+    {
+      "op": "ui",
+      "action": "language",
+      "lang": "en"
+    },
+    {
+      "op": "ui",
+      "action": "disband_confirm"
+    },
+    {
+      "op": "screenshot",
+      "name": "after_disband"
+    },
+    {
+      "op": "assert",
+      "what": "no_command_errors"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
+  ]
+}

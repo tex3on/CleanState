@@ -2,9 +2,9 @@
 
 One style for the whole HUD. The code is `Assets/_Project/Scripts/Game/UI/UiStyle.cs` (colours, fonts, GUIStyles built once, drawing helpers). **No panel file may contain a colour or a font size literal**: take it from `UiStyle`. The look comes from the user's artifact "The Hague Calling" (night bottle-green ground, paper-cream text, mono face for numbers); the structure borrows from Linear (hairline-bordered panels, dense clear type), Spotify (pill buttons, small uppercase labels), Wired (strict grid, hierarchy) and Stripe (one soft layered shadow). It is still IMGUI.
 
-Status: this is the **look** only. Layout and behaviour are unchanged on purpose; the density rules below are the target for the layout pass (what is not yet enforced is marked).
+Status: the **look** (sections 1-5), the **icons** (section 9) and the **density rules** (section 6) are in the game. Session 20 wired the icon set and enforced the density rules; what is still open is listed at the end of section 6.
 
-Proof screenshots: `Docs/ui/style_sample_1280.png`, `Docs/ui/style_sample_1920.png` (autotest `style_sample`).
+Proof screenshots: `Docs/ui/style_sample_1280.png`, `Docs/ui/style_sample_1920.png` (autotest `style_sample`); icons: `Docs/ui/icons_draft_*.png`, `Docs/ui/icons_revision.png` (before / after of the corrected icons).
 
 ## 1. Colour tokens
 
@@ -78,15 +78,19 @@ The underline is inset from the rounded ends. Disabled controls keep a tooltip t
 
 **Tab.** No fill, no outline. Off: `Muted` text, Paper + underline on hover. Active: Paper SemiBold + permanent underline.
 
-**Chip** (hotbar). `Raised` plate, 1 px `Line`; caption: 13 px uppercase mono `Muted`; value: 17 px SemiBold mono Paper; rate: 13 px `Good` / `Bad`. Hover: `LineStrong` outline and the underline; every chip has a tooltip.
+**Chip** (hotbar). `Raised` plate, 1 px `Line`; a 24 px icon at the left, then the caption (13 px uppercase mono `Muted`) and the value (17 px SemiBold mono Paper) with the rate (13 px `Good` / `Bad`). Width = the larger of a minimum and the caption (the Russian captions are longer), so no caption is cut. Hover: `LineStrong` outline and the underline; every chip has a tooltip.
 
-**Tooltip.** `Ink` plate, `LineStrong` outline, radius 6, shadow, Paper text 14 px, padding 12/8, at most 380 px wide, opens below-right of the mouse and flips above near the bottom edge.
+**Tooltip.** `Ink` plate, `LineStrong` outline, radius 6, shadow, Paper text 14 px, padding 12/8, at most 380 px wide. Placement (`PlaceTooltip`): never on the control it describes; among the spots below / above / right / left of the control (and beside the whole panel for a control inside a panel) the one that covers the least area of any other HUD block (panels, side buttons, log, front-line labels) wins, so a tip does not leave half a row of text visible; then the one nearest the mouse.
 
 **Progress bar.** Pill track (`Ink`, `Line` hairline), Paper fill; under 30 % the fill is `Danger`. The percentage is written next to the bar in mono, never on the fill.
 
-**List row.** Hairline separator above a section (`Section()`), rows are labels plus buttons on one line; secondary columns `Muted`; a row that is a button follows the button spec.
+**List row.** Hairline separator above a section (`Section()`), rows are labels plus buttons on one line; secondary columns `Muted`; a row that is a button follows the button spec. A country name in a fixed column (`NameLabel`) shrinks from 16 px to the 13 px floor and then takes two lines: "Объединённые Провинции Акландии" fits the 300 px column. A button caption that is too long even at 13 px is cut with an ellipsis (plain text only) and keeps its tooltip.
 
-**Toast.** `Raised` plate, `LineStrong` outline, shadow, 2 px Paper underline. In the game it stands in the free left rail above the event log (slide-out panels start to its right, so it never covers a panel title); on menus it stays top centre. Lasts 3 s.
+**Section header** (right region panel): a tab-like row, `▼`/`►`, an icon, the title; click folds the section, state is kept per section.
+
+**Button with an icon.** `Btn(rect, text, style, "icon")`: a 22 px icon box at the left end (24 px on the side buttons), the caption in the rest; a disabled button dims its icon to 45 %.
+
+**Toast.** `Raised` plate, `LineStrong` outline, shadow, 2 px Paper underline, an optional 24 px icon at the left (`warning` for refused orders, `alliance` when an alliance is made). In the game it stands in the free left rail directly above the event log (whatever height the log has; slide-out panels start to the right of the side buttons, so it never covers a panel title); on menus it stays top centre. Lasts 3 s.
 
 **Text field.** `Ink` plate, 1 px `LineStrong` outline (Paper when focused), Paper text. **Scrollbar.** 10 px, `Ink` track, `LineStrong` rounded thumb (`Muted` on hover).
 
@@ -99,13 +103,16 @@ The underline is inset from the rounded ends. Disabled controls keep a tooltip t
 
 ## 6. Density rules (hard check 3)
 
-At most **one slide-out panel, one bottom panel and the hotbar** are visible at once.
+At most **one slide-out panel, one bottom panel, the slim right header and the hotbar** are open at once. All of this is enforced in the game (session 20).
 
-* One slide-out panel (Government / Research / Diplomacy / Economy / Army / Fronts): opening another closes the first (already true).
-* One bottom panel: the army panel *or* the "Form army" button *or* the army-general list (already true: the army bar replaces the "Form army" button).
-* The **event log collapses to its last 3 lines until it is hovered**, then it shows the history. *Not yet implemented* (the log still shows 30 lines in a 140 px box): this is the first item of the layout pass.
-* **Secondary information lives in tooltips.** Anything that is not needed to take the next decision (cost details, formulas, why a button is disabled, the long training / reinforcement lines) goes to a tooltip, with the first line of the row cut by an ellipsis. Already applied to the two long lines of the army panel.
-* The toast and the tooltip never stand on a panel header; a tooltip is drawn last, above everything.
+* **One slide-out panel** (Government / Research / Diplomacy / Economy / Army / Fronts): opening another closes the first (one `panel` field). Starting a Disband also closes it, so the question stands on the bare map.
+* **One bottom panel:** the army panel *or* the "Form army" button *or* the army-general list. The Disband confirm is a small card above the army panel and goes away with Esc, Cancel or another selection.
+* **The right region / tile panel is a slim header by default:** icon, region name, a button "Details", a line "terrain · resource · owner", and three key numbers with icons (population, production, money). "Details" opens the full panel; inside it every section (Region, Supply point, Build, Recruit, Links, Units) folds on its own (header row with `▼`/`►`, state kept; Links starts folded). It stays as the player left it when another tile is clicked.
+* **The event log shows its last 3 lines** (84 px box, 400 px wide) and **opens to the history when hovered** (as tall as its lines need, at most 300 px, scrollable); a click pins it open, a second click releases it. Every line has the icon of its kind (war, peace, supply point, retreat, warning, build, research ...) and is cut with an ellipsis with its full text as a tooltip. **Events of commands issued while the clock is paused are logged at once** (`GameRoot.Issue` consumes the events the command left behind; the next tick would clear them unseen): a peace deal or a war declaration made on pause is in the log.
+* **Secondary information lives in tooltips.** Anything that is not needed to take the next decision (cost details, formulas, why a button is disabled, the long training / reinforcement lines) goes to a tooltip, with the first line of the row cut by an ellipsis.
+* **Tooltips** never cover the control they describe and cover as little as possible of the rest of the HUD (section 4, Tooltip); they are drawn last, above everything. **The toast** stands in the left rail above the log and never on a panel header or on the log itself.
+* **Long names** fit their row (section 4, List row); no label is clipped mid-letter.
+* **Still open:** the map tokens of divisions (`UnitLayer`) are sprites and keep their own look (frame + category mark); the Fronts summary and the template editor are dense by nature and were not reworked; tooltips of controls inside a long panel are placed beside the panel, which can be far from a small control.
 
 ## 7. Readability numbers (hard check 2)
 
@@ -128,3 +135,22 @@ How to re-check: `powershell -ExecutionPolicy Bypass -File Tools/autotest/run.ps
 ## 8. Adding UI
 
 Use `UiStyle` tokens and the `GameHud` style fields (`label`, `small`, `h2`, `button`, `buttonC`, `buttonOn`, `buttonOnC`, `tabOff`, `tabOn`, ...); draw buttons with `Btn()` / `LBtn()` (never `GUI.Button`) so the five states and the underline come for free; draw panels with `Area()`; plates with `UiStyle.DrawChip / DrawBar / DrawToast`; rich-text colours with `UiStyle.HexMuted / HexGood / HexBad / HexWarn`. A new panel goes into `GameHud.OpenPanel`, `ui_tour.json` and `Docs/UI_MAP.md` as before.
+
+## 9. Icons (session 20)
+
+**The set.** 45 icons, drawn from scratch as code on a 64 x 64 grid (`Tools/ui/icons/icons_def.py`, kit `iconlib.py`, no reference image stored, notes in `Docs/ui/icon_references.md`): flat colours from the palette tokens plus five ramps per token (light from the top left), a 1 px near-black outline, no anti-aliasing, no gradients. `python Tools/ui/icons/make_icons.py --docs --export [--before=<dir of the old PNGs>]` writes the contact sheets (`Docs/ui/icons_draft_*.png`, `Docs/ui/icons_revision.png`) and `Assets/_Project/Resources/Icons/`.
+
+**Files.** `<name>.png` (64 px) and `<name>_<px>.png` for 16, 20, 24, 28, 32, 40, 48 px. A smaller size is the 64 px original area-averaged (Pillow premultiplies alpha) and then the alpha snapped to 0 / 255, so an edge is never a soft halo. `IconImport` (Editor) forces point filtering, no mipmaps, no compression, no power-of-two rescale; `Icons.Get` sets point filtering again at run time.
+
+**Drawing (`Icons.cs`).** The HUD canvas is scaled to the window (0.8 at 1280x720, 1.2 at 1920x1080). An icon takes the pre-rendered size nearest to its size in SCREEN pixels (24 canvas units = 19.2 / 24 / 28.8 px -> 20 / 24 / 28), is drawn 1 texel = 1 pixel, and its corner is snapped to a whole screen pixel. Checked on 1280x720 and 1920x1080 screenshots at 1:1 and on a 2x zoom of the hotbar: edges are hard, nothing is blurred.
+
+**Where they are.** Hotbar chips (24 px: money, political_power, stability, manpower, production, food, science); the pause button (the only speed icon; speeds 1-5 stay numerals, the play / fast icons are gone); Fronts button; the five side buttons (government, research, diplomacy, construction_economy, army); the five map-mode buttons (map_political ... map_resources); army panel (fronts, hold, attack, general, training, reinforce, retreat, disband; division icon at the count, general icon in the portrait); the right region panel (region / big_city in the header, population, production, money; one icon per section); toasts and log lines (warning, alert-class events, war, peace, alliance, supply_point, retreat, build, research ...); the front-line labels on the map (hold / attack / peace).
+
+**On the map.** An icon placed directly on the map gets a dark rounded plate (`Icons.DrawOnMap`, or the `Raised` chip plate of the front-line labels): cream and yellow glyphs vanish on FES / FOR yellow (see `Docs/ui/icons_draft_04_on_country_colours.png` and the bottom strip of `icons_revision.png`).
+
+**The flag.** The `flag_frame` icon has a transparent window. The country colour fills the window (the upper half stays the pure colour: that is what identifies the country), the lower half is an Ink band at 90 % with the country code in Paper 13 px, and the frame is drawn over both. Real flags come later. Contrast of the code: Paper on Ink is 12:1 for every country. (First try: the code straight on the tint, Paper or Ink by luminance: LAB 2.69, TUG 2.80, TOM 2.84, GRE 3.27, SAN 3.26 and VAL 3.35 against the 4.5 floor; fixed by the band.)
+
+**Corrections of the draft (user review).** Disband is now a bin (was a torn plate), trench a cross-section with a dark ditch and sandbags (was a top view), map_supply a truck (was a thin network), stability a balance scale (was a pile of stones), income a rising chart with a small coin (was the coin plus an arrow, too close to money), reinforce a plate with a tall green arrow (recruit stays a person with a plus), speed_play / speed_fast removed. Before / after at 64, 32, 24 and 16 px: `Docs/ui/icons_revision.png`.
+
+**Checks.** Contrast: icons use palette tokens only; the one new text-on-colour case is the flag code (above). Squint test (the 4 key screens downscaled to 320 px wide): hotbar, side buttons, open panel, army panel, region header, log and map modes still read as separate dark blocks, the open side button is the brightest, chips show their icon as a coloured dot. Autotests run at 1280x720 and 1920x1080: `style_sample`, `ui_tour`, `smoke`, `front_pick`, `war_peace`, `icons_hud`, `food_tip`; every screenshot was read, the defects found and fixed are in the commit message.
+

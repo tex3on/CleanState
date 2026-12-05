@@ -91,7 +91,7 @@ namespace GS.Game
                 GUILayout.BeginHorizontal();
                 var fr = GUILayoutUtility.GetRect(26, 18, GUILayout.Width(26), GUILayout.Height(18));
                 DrawFlag(fr, c, false);
-                GUILayout.Label("<b>" + CountryLine(c) + "</b>", label, GUILayout.Width(300));
+                NameLabel(CountryLine(c), 300f);
                 GUILayout.Label((war ? "<color=" + UiStyle.HexBad + ">" + Loc.T("ui_war_short") + "</color>" : (ally ? "<color=" + UiStyle.HexGood + ">" + Loc.T("ui_ally_short") + "</color>" : "")), small, GUILayout.Width(64));
                 GUILayout.Label((rel >= 0 ? "<color=" + UiStyle.HexGood + ">+" : "<color=" + UiStyle.HexBad + ">") + rel + "</color>", label, GUILayout.Width(44));
                 Tip(Loc.T("ui_tip_relation"));

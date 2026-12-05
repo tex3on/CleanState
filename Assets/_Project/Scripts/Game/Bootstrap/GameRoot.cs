@@ -39,6 +39,9 @@ namespace GS.Game
 
         public int SelectedTile = -1, SelectedRegion = -1;
         public readonly List<string> Log = new List<string>();
+        /// <summary>Icon name of each log line (parallel to <see cref="Log"/>), null = none.</summary>
+        public readonly List<string> LogIcons = new List<string>();
+        int eventsDone;   // events of Sim.Events already logged: commands run between ticks (the clock paused) leave events too, and the next Tick clears them
         public readonly Dictionary<string, JObject> LoreByTag = new Dictionary<string, JObject>();
         public string LoadError;
         /// <summary>Error key returned by the last Issue() (null = it succeeded). Read by the autotest runner.</summary>
@@ -125,6 +128,7 @@ namespace GS.Game
 
         void AttachSimulation(Simulation sim)
         {
+            eventsDone = 0;
             Sim = sim;
             Map.PlayerCountry = sim.State.PlayerCountry;
             Map.Build(sim, ViewData);
@@ -292,6 +296,7 @@ namespace GS.Game
             for (int i = 0; i < ticks; i++)
             {
                 Sim.Tick();
+                eventsDone = 0;   // Tick cleared the list
                 ConsumeEvents();
                 if (Player != null && !Player.Alive) { Speed = 0; break; }
             }
@@ -303,52 +308,54 @@ namespace GS.Game
         void ConsumeEvents()
         {
             int me = Sim.State.PlayerCountry;
-            foreach (var e in Sim.Events)
+            for (int ei = eventsDone; ei < Sim.Events.Count; ei++)
             {
+                var e = Sim.Events[ei];
                 switch (e.Type)
                 {
                     case SimEventType.TileControllerChanged: mapDirty = true; break;
                     case SimEventType.RegionOwnerChanged:
                         mapDirty = true;
-                        if (e.Country >= 0) AddLog(string.Format(Loc.T("ui_region_changed"), e.Text, Loc.T(Sim.State.Countries[e.Country].Tag)));
+                        if (e.Country >= 0) AddLog(string.Format(Loc.T("ui_region_changed"), e.Text, Loc.T(Sim.State.Countries[e.Country].Tag)), "region");
                         break;
                     case SimEventType.WarDeclared:
-                        AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " → " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T("ui_declare_war"));
+                        AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " → " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T("ui_declare_war"), "war");
                         if (e.Other == me || e.Country == me) Speed = 0; // HoI4-style auto-pause on war
                         break;
                     case SimEventType.PeaceMade:
-                        if (e.Country >= 0 && e.Other >= 0) AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " ↔ " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T(e.Text == "deal" ? "ui_peace_deal_made" : "ui_peace_made"));
+                        if (e.Country >= 0 && e.Other >= 0) AddLog(Loc.T(Sim.State.Countries[e.Country].Tag) + " ↔ " + Loc.T(Sim.State.Countries[e.Other].Tag) + ": " + Loc.T(e.Text == "deal" ? "ui_peace_deal_made" : "ui_peace_made"), "peace");
                         break;
-                    case SimEventType.CountryDefeated: AddLog(Loc.T(e.Text) + ": " + Loc.T("ui_capitulated")); mapDirty = true; break;
-                    case SimEventType.TechResearched: if (e.Country == me) AddLog(Loc.T("ui_research") + ": " + Loc.T(e.Text)); break;
-                    case SimEventType.FocusCompleted: if (e.Country == me) AddLog(Loc.T("ui_focus") + ": " + Loc.T(e.Text)); break;
+                    case SimEventType.CountryDefeated: AddLog(Loc.T(e.Text) + ": " + Loc.T("ui_capitulated"), "warning"); mapDirty = true; break;
+                    case SimEventType.TechResearched: if (e.Country == me) AddLog(Loc.T("ui_research") + ": " + Loc.T(e.Text), "research"); break;
+                    case SimEventType.FocusCompleted: if (e.Country == me) AddLog(Loc.T("ui_focus") + ": " + Loc.T(e.Text), "government"); break;
                     case SimEventType.SupplyPointBuilt:
                         mapDirty = true;
-                        if (e.Country == me) AddLog(Loc.T("ui_supply_point_built") + ": " + RegionIdOfTile(e.Other));
+                        if (e.Country == me) AddLog(Loc.T("ui_supply_point_built") + ": " + RegionIdOfTile(e.Other), "supply_point");
                         break;
                     case SimEventType.SupplyPointDestroyed:
                         mapDirty = true;
-                        if (e.Country == me) AddLog(Loc.T("ui_supply_point_" + e.Text) + ": " + RegionIdOfTile(e.Other));
+                        if (e.Country == me) AddLog(Loc.T("ui_supply_point_" + e.Text) + ": " + RegionIdOfTile(e.Other), "warning");
                         break;
                     case SimEventType.Message:   // "enclave:<loser>" = a cut-off pocket collapsed (EnclaveSystem); Country = the side that took it, Other = a tile of it
                         if (e.Text != null && e.Text.StartsWith("retreat:"))   // RetreatSystem: Country = the division's owner; only our own divisions are logged
                         {
                             if (e.Country != me) break;
-                            if (e.Text.StartsWith("retreat:auto") || e.Text.StartsWith("retreat:manual")) AddLog(Loc.T("ui_retreat_started"));
-                            else if (e.Text == "retreat:done") AddLog(Loc.T("ui_retreat_done"));
-                            else if (e.Text == "retreat:abort") AddLog(Loc.T("ui_retreat_abort"));
+                            if (e.Text.StartsWith("retreat:auto") || e.Text.StartsWith("retreat:manual")) AddLog(Loc.T("ui_retreat_started"), "retreat");
+                            else if (e.Text == "retreat:done") AddLog(Loc.T("ui_retreat_done"), "retreat");
+                            else if (e.Text == "retreat:abort") AddLog(Loc.T("ui_retreat_abort"), "warning");
                             break;
                         }
                         if (e.Text != null && e.Text.StartsWith("enclave:"))
                         {
                             mapDirty = true;
-                            int loser; if (int.TryParse(e.Text.Substring(8), out loser) && (loser == me || e.Country == me)) AddLog(Loc.T("ui_enclave_collapsed") + ": " + RegionIdOfTile(e.Other));
+                            int loser; if (int.TryParse(e.Text.Substring(8), out loser) && (loser == me || e.Country == me)) AddLog(Loc.T("ui_enclave_collapsed") + ": " + RegionIdOfTile(e.Other), "warning");
                         }
                         break;
-                    case SimEventType.BuildingCompleted: if (e.Country == me) AddLog(Loc.T("ui_built") + ": " + Loc.T(e.Text)); break;
-                    case SimEventType.EraAdvanced: if (e.Country == me) AddLog(Loc.T("ui_era") + ": " + Loc.T(e.Text)); break;
+                    case SimEventType.BuildingCompleted: if (e.Country == me) AddLog(Loc.T("ui_built") + ": " + Loc.T(e.Text), "build"); break;
+                    case SimEventType.EraAdvanced: if (e.Country == me) AddLog(Loc.T("ui_era") + ": " + Loc.T(e.Text), "experience"); break;
                 }
             }
+            eventsDone = Sim.Events.Count;
         }
 
         string RegionIdOfTile(int tile)
@@ -357,10 +364,10 @@ namespace GS.Game
             return r >= 0 ? Sim.State.Regions[r].Id : "#" + tile;
         }
 
-        public void AddLog(string line)
+        public void AddLog(string line, string icon = null)
         {
-            Log.Add(Sim.State.Date + "  " + line);
-            if (Log.Count > 60) Log.RemoveAt(0);
+            Log.Add(Sim.State.Date + "  " + line); LogIcons.Add(icon);
+            if (Log.Count > 60) { Log.RemoveAt(0); LogIcons.RemoveAt(0); }
         }
 
         /// <summary>UI -> simulation. Single player executes immediately; in multiplayer this becomes "send to host".</summary>
@@ -370,17 +377,13 @@ namespace GS.Game
             LastCommandError = err;
             if (err != null)
             {
-                Hud.Toast(Loc.T("err_" + err));
-                if (err == "no_access" || err.StartsWith("advance_")) AddLog(Loc.T("err_" + err));   // a closed border or a refused advance is worth a line in the log, not just a toast
+                Hud.Toast(Loc.T("err_" + err), 3f, "warning");
+                if (err == "no_access" || err.StartsWith("advance_")) AddLog(Loc.T("err_" + err), "warning");   // a closed border or a refused advance is worth a line in the log, not just a toast
                 return false;
             }
             mapDirty = true;
-            if (cmd is PeaceDealCommand)
-            {
-                var deal = (PeaceDealCommand)cmd;   // the events of a command run between ticks are not consumed: log it here
-                AddLog(Loc.T(Sim.State.Countries[deal.CountryIndex].Tag) + ": " + Loc.T("ui_peace_deal_made"));
-                foreach (int ri in deal.Regions) AddLog(string.Format(Loc.T("ui_region_changed"), Sim.State.Regions[ri].Id, Loc.T(Sim.State.Countries[Sim.State.Regions[ri].Owner].Tag)));
-            }
+            ConsumeEvents();   // events of a command run between ticks (the clock paused) go to the log now: the next Tick would clear them unseen
+            if (cmd is FormAllianceCommand) Hud.Toast(Loc.T("ui_alliance_formed"), 3f, "alliance");
             if (cmd is PeaceDealCommand || cmd is ProposePeaceCommand) { Map.Recolor(); Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; }   // land changed hands while the clock may be paused: redraw now
             if (cmd is BuildSupplyPointCommand || cmd is RemoveSupplyPointCommand) Map.RebuildCities();   // markers update at once, also while paused
             return true;
