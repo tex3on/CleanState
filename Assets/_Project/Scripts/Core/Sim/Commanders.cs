@@ -25,6 +25,46 @@ namespace GS.Core
         }
 
         /// <summary>The commander leading an army group of this country, or null.</summary>
+        /// <summary>The most divisions an army led by this commander keeps (rules.commanderDivisionLimit by level).</summary>
+        public static int DivisionLimit(Simulation sim, CommanderState m)
+        {
+            var l = sim.Db.Rules.CommanderDivisionLimit; int i = m.Level - 1; if (i < 0) i = 0; if (i >= l.Count) i = l.Count - 1;
+            return l[i];
+        }
+
+        /// <summary>The Reserve army of a country (auto-created: no front, no general), or null.</summary>
+        public static ArmyGroup ReserveOf(CountryState c) { foreach (var g in c.Groups) if (g.Reserve) return g; return null; }
+
+        /// <summary>
+        /// Command limit (batch item 13): an army with a general keeps at most DivisionLimit divisions; the surplus (the highest unit ids) moves to the country's Reserve army, which is
+        /// created when needed. Nobody is deleted and nobody moves: the divisions keep their tile, only army and front assignment change (Direction 0). Only for human countries (the AI keeps
+        /// its single army: the limit would only churn its orders). An army without a general has no limit. Returns the number of divisions moved (0 = nothing to do).
+        /// </summary>
+        public static int EnforceLimit(Simulation sim, int owner, int group)
+        {
+            var c = sim.State.Countries[owner];
+            if (c.IsAI || group == 0) return 0;
+            var g = DeleteGroupCommand.FindGroup(c, group); var m = OfArmy(c, group);
+            if (g == null || m == null || g.Reserve) return 0;
+            int limit = DivisionLimit(sim, m);
+            var units = new List<UnitState>();
+            foreach (var u in sim.State.Units) if (u.Owner == owner && u.Group == group) units.Add(u);
+            if (units.Count <= limit) return 0;
+            units.Sort((a, b) => a.Id.CompareTo(b.Id));
+            var reserve = ReserveOf(c);
+            if (reserve == null)
+            {
+                int id = 1; foreach (var x in c.Groups) if (x.Id >= id) id = x.Id + 1;
+                reserve = new ArmyGroup { Id = id, Name = "Reserve", Reserve = true };
+                c.Groups.Add(reserve);
+            }
+            int moved = 0;
+            for (int i = limit; i < units.Count; i++) { units[i].Group = reserve.Id; units[i].Direction = 0; moved++; }
+            sim.Emit(SimEventType.Message, owner, group, "reserve:" + reserve.Id + ":" + moved);
+            sim.Cache.FrontsDirty = true;
+            return moved;
+        }
+
         public static CommanderState OfArmy(CountryState c, int groupId)
         {
             if (groupId == 0) return null;

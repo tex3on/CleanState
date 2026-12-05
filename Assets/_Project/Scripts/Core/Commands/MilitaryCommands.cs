@@ -101,6 +101,7 @@ namespace GS.Core
                 UnitState u;
                 if (sim.Cache.UnitById.TryGetValue(id, out u) && u.Owner == CountryIndex) u.Group = GroupId;
             }
+            Commanders.EnforceLimit(sim, CountryIndex, GroupId);   // an army with a general never grows past its command limit
         }
     }
 

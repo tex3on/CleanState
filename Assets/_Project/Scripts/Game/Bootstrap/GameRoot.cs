@@ -426,6 +426,17 @@ namespace GS.Game
                             else if (e.Text == "retreat:abort") AddLog(Loc.T("ui_retreat_abort"), "warning");
                             break;
                         }
+                        if (e.Text != null && e.Text.StartsWith("reserve:"))   // CommandLimit (Commanders.EnforceLimit): "reserve:<group>:<n>", Country = the owner
+                        {
+                            if (e.Country != me) break;
+                            var rp = e.Text.Split(':'); int moved; var cg = DeleteGroupCommand.FindGroup(Sim.State.Countries[me], e.Other); var cm = cg != null ? Commanders.OfArmy(Sim.State.Countries[me], e.Other) : null;
+                            if (rp.Length == 3 && int.TryParse(rp[2], out moved))
+                            {
+                                AddLog(string.Format(Loc.T("ui_reserve_log"), moved, cm != null ? Commanders.DivisionLimit(Sim, cm) : 0), "warning");
+                                Hud.Toast(string.Format(Loc.T("ui_reserve_moved"), moved), 5f, "warning");
+                            }
+                            break;
+                        }
                         if (e.Text != null && e.Text.StartsWith("enclave:"))
                         {
                             mapDirty = true;

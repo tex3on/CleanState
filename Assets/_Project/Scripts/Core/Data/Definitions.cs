@@ -425,6 +425,8 @@ namespace GS.Core
         public int CommanderMaxLevel = 5;
         /// <summary>XP needed to reach level 2, 3, 4, 5 (one entry per level step).</summary>
         public List<double> CommanderXpLevels = new List<double> { 50, 150, 350, 700 };
+        /// <summary>Command limit: the most divisions an army with a general of level 1, 2, 3, 4, 5 keeps (levels 1-2 major general, 3-4 lieutenant general, 5 general). Applies to human countries; the surplus goes to the Reserve army.</summary>
+        public List<int> CommanderDivisionLimit = new List<int> { 12, 12, 18, 18, 24 };
         public double CommanderXpPerBattleDay = 2.0;    // per battle day, once per commander (not per division)
         public double CommanderLevelBonus = 0.02;       // attack AND defense bonus per level, even without traits
         public double CommanderTraitLevelScale = 0.15;  // trait modifiers are multiplied by 1 + this x (level - 1)

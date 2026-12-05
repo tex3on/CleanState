@@ -85,7 +85,7 @@ rules = {
  # combat channels
  "trenchPerDay":0.004,"trenchMax":0.20,"experiencePerBattleDay":0.5,"experienceMax":100,"experienceBonusMax":0.15,
  # commanders (generated per country at start: base + 1 per N regions), training, reinforcement priority
- "commanderBaseCount":3,"commanderRegionsPerExtra":10,"commanderMaxLevel":5,"commanderXpLevels":[50,150,350,700],"commanderXpPerBattleDay":2.0,
+ "commanderBaseCount":3,"commanderRegionsPerExtra":10,"commanderMaxLevel":5,"commanderXpLevels":[50,150,350,700],"commanderDivisionLimit":[12,12,18,18,24],"commanderXpPerBattleDay":2.0,
  "commanderLevelBonus":0.02,"commanderTraitLevelScale":0.15,"commanderTraitLevel":3,
  "trainingMinDays":5,"trainingMaxDays":90,"trainingExperiencePerDay":1.0,"trainingExperienceCap":50,"trainingMoneyPerDay":1.0,"trainingManpowerPerDay":10,
  "reinforceStrengthPerDay":3.0}
@@ -514,6 +514,8 @@ ARMY_EN = {
  "ui_form_army":"Form army ({0})","ui_army_default_name":"Army {0}","ui_army_name":"Name of the new army","ui_create":"Create","ui_cancel":"Cancel",
  "ui_army_formed":"Army \"{0}\" formed from {1} divisions","ui_tip_form_army":"Make an army (an army group) from the selected divisions. Drag a rectangle on the map to select divisions; hold Shift to add.",
  "ui_general":"General","ui_no_traits":"no traits","ui_tip_no_general":"No general. Use Assign general: free generals are listed with their traits.",
+ "ui_reserve_army":"Reserve","ui_reserve_moved":"{0} divisions moved to Reserve","ui_reserve_log":"Command limit {1}: {0} divisions moved to Reserve","ui_rank_major":"Major general","ui_rank_lieutenant":"Lieutenant general","ui_rank_general":"General","ui_command_limit":"Command limit",
+ "ui_tip_general_limit":"Command limit of this rank: {0} divisions. An army with this general keeps at most that many; the surplus moves to the Reserve army (nothing is lost, nobody walks away). A higher rank commands more; without a general an army has no limit. To command more: assign a higher-rank general or split the army.",
  "ui_divisions_count":"Divisions","ui_strength":"Strength","ui_organization":"Organization",
  "ui_tip_army_strength":"Average strength of the divisions of this army (how many men are left).","ui_tip_army_org":"Average organization: fighting spirit. It falls in battle and out of supply.",
  "ui_create_front":"Create front","ui_tip_create_front":"Pick a border: hover any border of your country with a neighbour. Click: whole border. Shift+drag: only a part. Hotkey F. Esc or right click cancels.",
@@ -580,6 +582,8 @@ ARMY_RU = {
  "ui_form_army":"Сформировать армию ({0})","ui_army_default_name":"Армия {0}","ui_army_name":"Название новой армии","ui_create":"Создать","ui_cancel":"Отмена",
  "ui_army_formed":"Армия «{0}» сформирована из {1} дивизий","ui_tip_form_army":"Создать армию (армейскую группу) из выбранных дивизий. Выделяйте дивизии рамкой на карте; Shift добавляет к выделению.",
  "ui_general":"Генерал","ui_no_traits":"без черт","ui_tip_no_general":"Генерала нет. Нажмите «Назначить генерала»: свободные генералы показаны с чертами.",
+ "ui_reserve_army":"Резерв","ui_reserve_moved":"Дивизий переведено в резерв: {0}","ui_reserve_log":"Лимит командования {1}: в резерв переведено дивизий: {0}","ui_rank_major":"Генерал-майор","ui_rank_lieutenant":"Генерал-лейтенант","ui_rank_general":"Генерал","ui_command_limit":"Лимит командования",
+ "ui_tip_general_limit":"Лимит командования этого звания: {0} дивизий. Армия с этим генералом держит не больше; остальные переходят в армию «Резерв» (ничего не пропадает, никто не уходит с места). Чем выше звание, тем больше лимит; у армии без генерала лимита нет. Чтобы командовать большим числом: назначьте генерала повыше или разделите армию.",
  "ui_divisions_count":"Дивизий","ui_strength":"Сила","ui_organization":"Организация",
  "ui_tip_army_strength":"Средняя сила дивизий этой армии (сколько в них людей).","ui_tip_army_org":"Средняя организация: боевой дух. Падает в бою и без снабжения.",
  "ui_create_front":"Создать фронт","ui_tip_create_front":"Выберите границу: наведите на любую границу вашей страны с соседом. Щелчок: вся граница. Shift+протяжка: только часть. Клавиша F. Esc или правый щелчок — отмена.",

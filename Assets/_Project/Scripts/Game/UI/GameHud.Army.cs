@@ -232,8 +232,11 @@ namespace GS.Game
         string CommanderTip(CommanderState m)
         {
             var sb = new StringBuilder();
+            int limit = Commanders.DivisionLimit(Root.Sim, m);
+            sb.Append("<b>").Append(Loc.T(m.Level >= 5 ? "ui_rank_general" : (m.Level >= 3 ? "ui_rank_lieutenant" : "ui_rank_major"))).Append("</b> · ").Append(Loc.T("ui_command_limit")).Append(": ").Append(limit).Append("\n");
             sb.Append(Loc.T("ui_xp")).Append(": ").Append(Fx.Format(m.Xp, 0));
             foreach (var t in m.Traits) sb.Append("\n\n").Append(TraitLine(t));
+            sb.Append("\n\n<color=" + UiStyle.HexMuted + ">").Append(string.Format(Loc.T("ui_tip_general_limit"), limit)).Append("</color>");
             return sb.ToString();
         }
 

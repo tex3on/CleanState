@@ -24,7 +24,7 @@ namespace GS.Core
             return null;
         }
 
-        public override void Execute(Simulation sim) { Commanders.Find(C(sim), Commander).AssignedArmy = Army; }
+        public override void Execute(Simulation sim) { Commanders.Find(C(sim), Commander).AssignedArmy = Army; Commanders.EnforceLimit(sim, CountryIndex, Army); }
     }
 
     public sealed class UnassignCommanderCommand : CommandBase

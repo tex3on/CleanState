@@ -12,7 +12,7 @@ namespace GS.Core
     public sealed class GameState
     {
         /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest; 9 = days a division has waited on an order without progress). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 10;
+        public const int CurrentVersion = 11;   // 11: ArmyGroup.Reserve (general command limit)
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -126,7 +126,7 @@ namespace GS.Core
         public bool Auto;                   // created by the game / AI
     }
 
-    public sealed class ArmyGroup { public int Id; public string Name; }
+    public sealed class ArmyGroup { public int Id; public string Name; public bool Reserve; /* the auto-created army that takes the divisions over the command limit of a general (no front) */ }
 
     /// <summary>
     /// A general. Leads one army group: its divisions get the commander's level bonus and trait modifiers (see Commanders).

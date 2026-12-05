@@ -157,6 +157,13 @@
     350,
     700
   ],
+  "commanderDivisionLimit": [
+    12,
+    12,
+    18,
+    18,
+    24
+  ],
   "commanderXpPerBattleDay": 2.0,
   "commanderLevelBonus": 0.02,
   "commanderTraitLevelScale": 0.15,
