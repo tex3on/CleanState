@@ -86,8 +86,8 @@ namespace UnityEngine
         public static Vector2 BeginScrollView(Vector2 v, params GUILayoutOption[] o) { return v; } public static void EndScrollView() { } public static void Space(float f) { } public static void FlexibleSpace() { }
         public static GUILayoutOption Width(float f) { return null; } public static GUILayoutOption Height(float f) { return null; } public static GUILayoutOption ExpandWidth(bool b) { return null; } public static GUILayoutOption ExpandHeight(bool b) { return null; } public static GUILayoutOption MinHeight(float f) { return null; }
         public static float HorizontalSlider(float v, float a, float b, params GUILayoutOption[] o) { return v; } public static bool Toggle(bool v, string s, params GUILayoutOption[] o) { return v; } public static bool Toggle(bool v, string s, GUIStyle st, params GUILayoutOption[] o) { return v; } }
-    public class Event { public static Event current; public EventType type; public bool shift; public Vector2 mousePosition; public KeyCode keyCode; public int button; public void Use() { } }
-    public enum EventType { Repaint, Layout, MouseDown, MouseUp, KeyDown }
+    public class Event { public static Event current; public EventType type; public bool shift; public Vector2 mousePosition, delta; public KeyCode keyCode; public int button; public void Use() { } }
+    public enum EventType { Repaint, Layout, MouseDown, MouseUp, KeyDown, ScrollWheel }
     public static class GUIUtility { public static float pixelsPerPoint = 1f; public static int GetControlID(FocusType f) { return 0; } public static int hotControl; public static Vector2 GUIToScreenPoint(Vector2 p) { return p; } }
     public static class GUILayoutUtility { public static Rect GetLastRect() { return new Rect(); } public static Rect GetRect(float w, float h, params GUILayoutOption[] o) { return new Rect(); } public static Rect GetRect(GUIContent c, GUIStyle s, params GUILayoutOption[] o) { return new Rect(); } }
     public static class Gizmos { }

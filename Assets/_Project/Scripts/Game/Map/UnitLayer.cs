@@ -157,6 +157,13 @@ namespace GS.Game
             foreach (var tk in tokens.Values) tk.Root.transform.position = Vector3.Lerp(tk.Root.transform.position, tk.Target, t);
         }
 
+        /// <summary>Where the token of a division is drawn now (it glides between tiles); the tile centre when it has no token yet.</summary>
+        public Vector2 TokenWorld(int unitId)
+        {
+            Token t; if (tokens.TryGetValue(unitId, out t)) return new Vector2(t.Root.transform.position.x, t.Root.transform.position.y);
+            UnitState u; return sim.Cache.UnitById.TryGetValue(unitId, out u) ? MapSpace.Center(sim.Graph, u.Tile) : Vector2.zero;
+        }
+
         /// <summary>Hide tokens when zoomed far out (the map stays readable).</summary>
         public void SetVisible(bool v) { foreach (var tk in tokens.Values) if (tk.Root.activeSelf != v) tk.Root.SetActive(v); }
     }

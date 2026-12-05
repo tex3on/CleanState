@@ -403,6 +403,18 @@ namespace GS.Game
                         if (id == 0) { r.Fail("no free commander"); return; }
                         ok = hud.AssignGeneral(id); r.Detail = "commander " + id; break;
                     }
+                case "army_select_ui":     // click on an army counter / card: select it and open its window; "focus":true = a double click (the camera goes there)
+                case "army_card_click":
+                    {
+                        string name = (string)s["name"]; int id = 0;
+                        foreach (var g in me.Groups) if (name == null || g.Name == name || (g.Reserve && name == "Reserve")) id = g.Id;
+                        if (id == 0) { r.Fail("no army group '" + name + "'"); return; }
+                        if (action == "army_card_click") hud.ArmyCardClick(id); else ok = hud.SelectArmyUi(id, s["focus"] != null && (bool)s["focus"]);
+                        break;
+                    }
+                case "army_window": if (s["open"] == null || (bool)s["open"]) { if (!hud.ArmyWindowOpen) hud.ToggleArmyWindow(); } else hud.CloseArmyWindow(); break;
+                case "army_section": hud.ArmySectionToggle((string)s["key"]); break;      // front | train | plans | general | divs: open / close that section of the army window
+                case "close_panel": hud.ClosePanel(); break;                              // Esc
                 case "general_list": hud.SetGeneralList(s["open"] == null || (bool)s["open"]); break;
                 case "front_pick": ok = hud.StartFrontPick(); break;                                   // Create front / hotkey F: enters (or leaves) the border picking mode
                 case "pick_hover": hud.HoverBorder(s["tile"] == null ? -1 : Tile(s["tile"])); break;   // the mouse stands on this tile: its stretch lights up
@@ -513,6 +525,16 @@ namespace GS.Game
                 r.Detail = "unsupplied own tiles reachable from tile " + (from != null ? from.Tile : -1) + ": " + string.Join(",", found);
                 Note("find_unsupplied: " + r.Detail);
                 return;
+            }
+            if (what == "add_divisions")   // n new divisions of the first template appear in a named army, on the tile of its first division (to test the command limit)
+            {
+                string an = (string)s["army"]; int n = (int?)s["n"] ?? 1; ArmyGroup ag = null;
+                foreach (var gg in root.Player.Groups) if (gg.Name == an) ag = gg;
+                if (ag == null) { r.Fail("no army '" + an + "'"); return; }
+                UnitState first = null; foreach (var uu in st.Units) if (uu.Owner == root.Player.Index && uu.Group == ag.Id) { first = uu; break; }
+                if (first == null) { r.Fail("army has no division"); return; }
+                for (int i = 0; i < n; i++) sim.SpawnUnit(root.Player.Index, root.Player.Templates[0].Id, first.Tile).Group = ag.Id;
+                root.Units.Sync(); r.Detail = n + " divisions added to " + an; return;
             }
             if (what == "rearm_start_hint") { root.RearmStartHint(); r.Detail = "start hint re-armed"; return; }
             if (what == "remove_hubs")   // every supply hub of a country is gone (a country with almost no supply, for the start hint)
@@ -738,6 +760,20 @@ namespace GS.Game
                         int c = Country(s["country"]);
                         r.Detail = "tile " + debugTile + " is held by " + (st.Tiles[debugTile].Controller >= 0 ? st.Countries[st.Tiles[debugTile].Controller].Tag : "nobody");
                         if (debugTile < 0 || st.Tiles[debugTile].Controller != c) r.Fail(r.Detail + ", expected " + st.Countries[c].Tag);
+                        break;
+                    }
+                case "army_window":   // the army window is open / closed: {"open": true|false}
+                    {
+                        bool want = (bool?)s["open"] ?? true; r.Detail = "army window " + (root.Hud.ArmyWindowOpen ? "open" : "closed");
+                        if (root.Hud.ArmyWindowOpen != want) r.Fail(r.Detail + ", expected " + (want ? "open" : "closed"));
+                        break;
+                    }
+                case "army_divisions":   // an army has `count` divisions: {"name": "Alpha" | "Reserve", "count": n}
+                    {
+                        string an = (string)s["name"]; int n = 0, want = (int)s["count"];
+                        foreach (var gg in root.Player.Groups) if (gg.Name == an) foreach (var uu in st.Units) if (uu.Owner == root.Player.Index && uu.Group == gg.Id) n++;
+                        r.Detail = an + " has " + n + " divisions";
+                        if (n != want) r.Fail(r.Detail + ", expected " + want);
                         break;
                     }
                 case "start_hint":   // the persistent supply hint chip: {"on": true|false}

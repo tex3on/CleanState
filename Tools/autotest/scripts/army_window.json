@@ -1,0 +1,260 @@
+{
+  "name": "army_window",
+  "timeout": 300,
+  "steps": [
+    {
+      "op": "log",
+      "text": "Army UI (batch items 10-14): counters and plaque on the map, the strip of armies, the army window, the general command limit. Run at 1280x720 and 1920x1080, EN and GS_LANG=ru, and READ every screenshot"
+    },
+    {
+      "op": "start_game",
+      "country": "LAB"
+    },
+    {
+      "op": "set_speed",
+      "n": 5
+    },
+    {
+      "op": "click_tile",
+      "tile": "LAB"
+    },
+    {
+      "op": "camera",
+      "tile": "LAB",
+      "size": 9
+    },
+    {
+      "op": "box_select",
+      "from": "LAB",
+      "to": "LAB"
+    },
+    {
+      "op": "ui",
+      "action": "form_army",
+      "name": "Alpha"
+    },
+    {
+      "op": "select_units",
+      "tile": 9
+    },
+    {
+      "op": "ui",
+      "action": "form_army",
+      "name": "Bravo"
+    },
+    {
+      "op": "select_units",
+      "tile": 14
+    },
+    {
+      "op": "ui",
+      "action": "form_army",
+      "name": "Charlie"
+    },
+    {
+      "op": "wait_days",
+      "n": 1
+    },
+    {
+      "op": "set_speed",
+      "n": 0
+    },
+    {
+      "op": "camera",
+      "tile": "LAB",
+      "size": 16
+    },
+    {
+      "op": "log",
+      "text": "1. nothing selected: a small counter with the division count above every army, and the strip of armies"
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Alpha"
+    },
+    {
+      "op": "select_units",
+      "tile": "LAB"
+    },
+    {
+      "op": "screenshot",
+      "name": "01_counters_and_strip_one_selected"
+    },
+    {
+      "op": "log",
+      "text": "2. click on a counter / card: the army is selected, its window opens; the selected army has a ring, corner marks and ONE plaque"
+    },
+    {
+      "op": "ui",
+      "action": "army_select_ui",
+      "name": "Bravo"
+    },
+    {
+      "op": "assert",
+      "what": "army_window",
+      "open": true
+    },
+    {
+      "op": "screenshot",
+      "name": "02_selected_bravo_ring_plaque_window"
+    },
+    {
+      "op": "log",
+      "text": "3. a double click on a card focuses the camera on the army"
+    },
+    {
+      "op": "camera",
+      "tile": "LAB",
+      "size": 30
+    },
+    {
+      "op": "ui",
+      "action": "army_card_click",
+      "name": "Charlie"
+    },
+    {
+      "op": "ui",
+      "action": "army_card_click",
+      "name": "Charlie"
+    },
+    {
+      "op": "screenshot",
+      "name": "03_double_click_focus_charlie"
+    },
+    {
+      "op": "log",
+      "text": "4. sections of the window: open them one by one"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "train"
+    },
+    {
+      "op": "screenshot",
+      "name": "04_window_front_and_train_open"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "train"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "plans"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "general"
+    },
+    {
+      "op": "ui",
+      "action": "general_list",
+      "open": true
+    },
+    {
+      "op": "screenshot",
+      "name": "05_window_plans_general_list"
+    },
+    {
+      "op": "ui",
+      "action": "assign_general",
+      "index": 0
+    },
+    {
+      "op": "ui",
+      "action": "general_list",
+      "open": false
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "plans"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "front"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "divs"
+    },
+    {
+      "op": "screenshot",
+      "name": "06_window_general_and_divisions"
+    },
+    {
+      "op": "log",
+      "text": "5. the command limit: 20 more divisions in an army with a general -> the surplus goes to Reserve"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "divs"
+    },
+    {
+      "op": "ui",
+      "action": "army_section",
+      "key": "front"
+    },
+    {
+      "op": "debug",
+      "what": "add_divisions",
+      "army": "Charlie",
+      "n": 20
+    },
+    {
+      "op": "ui",
+      "action": "assign_general",
+      "index": 0
+    },
+    {
+      "op": "ui",
+      "action": "army_select_ui",
+      "name": "Charlie"
+    },
+    {
+      "op": "screenshot",
+      "name": "07_limit_toast_reserve"
+    },
+    {
+      "op": "ui",
+      "action": "army_select_ui",
+      "name": "Reserve"
+    },
+    {
+      "op": "screenshot",
+      "name": "08_reserve_army_selected"
+    },
+    {
+      "op": "log",
+      "text": "6. Esc closes the window first"
+    },
+    {
+      "op": "ui",
+      "action": "close_panel"
+    },
+    {
+      "op": "assert",
+      "what": "army_window",
+      "open": false
+    },
+    {
+      "op": "screenshot",
+      "name": "09_window_closed"
+    },
+    {
+      "op": "assert",
+      "what": "no_command_errors"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
+  ]
+}

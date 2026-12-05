@@ -11,7 +11,7 @@ namespace GS.Game
     // Every button calls a public method below; the autotest drives the same methods.
     public sealed partial class GameHud
     {
-        const float ArmyBarH = 246f, SupplyRowH = 34f;
+        const float ArmyBarH = 160f, SupplyRowH = 0f;
 
         /// <summary>Height of the army panel: one more row (supply of the front + the one-click button) while a front of the army has tiles without supply.</summary>
         float ArmyBarHeight(int group) { return ArmyBarH + (WorstSupplyDirection(group) != null ? SupplyRowH : 0f); }
@@ -110,7 +110,7 @@ namespace GS.Game
             return true;
         }
 
-        public void SetGeneralList(bool open) { generalList = open; if (open) naming = false; }
+        public void SetGeneralList(bool open) { generalList = open; if (open) { naming = false; armyWindowOpen = true; armySecClosed.Remove("general"); } }   // the list lives in the army window
 
         public void BeginNaming() { naming = true; generalList = false; armyName = NextArmyName(); }
 
@@ -219,16 +219,15 @@ namespace GS.Game
             float barH = showPanel ? ArmyBarHeight(group) : ArmyBarH;
             float y = H - barH - 8;
 
-            if (showPanel) DrawArmyPanel(new Rect(x, y, w, barH), group);
-            else { generalList = false; disbandGroup = 0; }
+            if (showPanel) { DrawArmyPanel(new Rect(x, y, w, barH), group); if (!CanFormArmy(group)) DrawArmyWindow(W, H, new Rect(x, y, w, barH), group); }
+            else { generalList = false; disbandGroup = 0; armyWindowOpen = false; }
             if (showPanel && disbandGroup != 0 && disbandGroup != group) disbandGroup = 0;
-            if (CanFormArmy(group) && !generalList)
+            if (CanFormArmy(group))
             {
                 float by = (showPanel ? y : H) - 8 - 40;
                 DrawFormArmy(new Rect(x + w / 2 - 120, by, 240, 40), x, w);
             }
             else naming = false;
-            if (generalList && showPanel) DrawGeneralList(new Rect(x, y - 8, w, 0), group);
             DrawBorderPickBanner(W);
         }
 
@@ -264,7 +263,7 @@ namespace GS.Game
             DrawPortrait(portrait, cm);
             TipRoot(portrait, cm != null ? CommanderTip(cm) : Loc.T("ui_tip_no_general"));
             var nameSt = new GUIStyle(label) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = false };
-            GUI.Label(new Rect(r.x + 82, r.y + 6, r.width - 300, 30), g != null ? g.Name : "?", nameSt);   // the badge on the left is the army portrait (general icon)
+            GUI.Label(new Rect(r.x + 82, r.y + 6, r.width - 300, 30), g != null ? ArmyName(g) : "?", nameSt);   // the badge on the left is the army portrait (general icon)
             string general = cm == null ? "<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_commander") + "</color>" : "<b>" + cm.Name + "</b> · " + Loc.T("ui_level") + " " + cm.Level;
             GUI.Label(new Rect(r.x + 82, r.y + 33, r.width - 300, 22), Loc.T("ui_general") + ": " + general, small);
             var traits = new StringBuilder();
@@ -281,18 +280,14 @@ namespace GS.Game
             DrawBar(new Rect(bx, r.y + 32, 204, 16), Loc.T("ui_strength"), strF, Loc.T("ui_tip_army_strength"));
             DrawBar(new Rect(bx, r.y + 52, 204, 16), Loc.T("ui_organization"), orgF, Loc.T("ui_tip_army_org"));
 
-            // buttons
-            float bw = (r.width - 24 - 16) / 3f, by = r.y + 80;
-            var dirs = ArmyDirections(group);
-            // 1. create front
-            float unit = (r.width - 24f - 20f) / 3.3f;   // Create front 1.0, Hold 0.65, Attack 0.65, general 1.0
-            var front = new Rect(r.x + 12, by, unit, 30);
+            // quick actions (the rest of the army lives in the army window, batch item 11): create front, hold, attack, and the window itself
+            float by = r.y + 80, unit = (r.width - 24f - 24f) / 4f;
+            var dirs = ArmyDirections(group); var warDirs = ArmyDirections(group, true);
+            bool attack = warDirs.Count > 0; foreach (var d in warDirs) if (d.Mode != 1) attack = false;
+            var front = new Rect(r.x + 12, by, unit * 1.3f, 30);
             if (Btn(front, Loc.T("ui_create_front") + " (F)", picking ? buttonOnC : buttonC, "fronts")) StartFrontPick();   // a second click leaves the mode
             TipRoot(front, Loc.T("ui_tip_create_front"));
-            // 2. hold / attack
-            var warDirs = ArmyDirections(group, true);
-            bool attack = warDirs.Count > 0; foreach (var d in warDirs) if (d.Mode != 1) attack = false;
-            var hold = new Rect(front.xMax + 8, by, unit * 0.65f, 30); var att = new Rect(hold.xMax + 4, by, unit * 0.65f, 30);
+            var hold = new Rect(front.xMax + 8, by, unit * 0.85f, 30); var att = new Rect(hold.xMax + 8, by, unit * 0.85f, 30);
             GUI.enabled = dirs.Count > 0;
             if (Btn(hold, Loc.T("ui_hold"), dirs.Count > 0 && !attack ? buttonOnC : buttonC, "hold")) SetArmyMode(false);
             GUI.enabled = warDirs.Count > 0;   // in peace Attack is off (the tooltip says why)
@@ -300,91 +295,19 @@ namespace GS.Game
             GUI.enabled = true;
             TipRoot(hold, dirs.Count > 0 ? Loc.T("ui_tip_hold") : Loc.T("ui_tip_need_front"));
             TipRoot(att, dirs.Count == 0 ? Loc.T("ui_tip_need_front") : (warDirs.Count == 0 ? Loc.T("ui_tip_attack_peace") : Loc.T("ui_tip_attack")));
-            // 3. assign general
-            var gen = new Rect(att.xMax + 8, by, r.xMax - 12 - (att.xMax + 8), 30);
-            if (Btn(gen, Loc.T(cm == null ? "ui_assign_general" : "ui_change_general") + " ▲", generalList ? buttonOnC : buttonC, "general")) SetGeneralList(!generalList);
-            TipRoot(gen, Loc.T("ui_tip_assign_general"));
+            var win = new Rect(att.xMax + 8, by, r.xMax - 12 - (att.xMax + 8), 30);
+            if (Btn(win, Loc.T("ui_orders_btn") + (armyWindowOpen ? " ▼" : " ▲"), armyWindowOpen ? buttonOnC : buttonC)) ToggleArmyWindow();
+            TipRoot(win, Loc.T("ui_tip_orders_btn"));
 
-            // 4. train (+ length) and 5. reinforce
-            int trainingN = 0, longest = 0, belowFull = 0, reinfOn = 0; long menPerDay = 0;
-            long perDay = Fx.FromDouble(rules.ReinforceStrengthPerDay);
-            foreach (var u in units)
-            {
-                if (u.TrainingDays > 0) { trainingN++; if (u.TrainingDays > longest) longest = u.TrainingDays; }
-                var st = Divisions.StatsOf(sim, u);
-                if (u.Reinforce) reinfOn++;
-                if (u.Strength < st.MaxStrength && st.MaxStrength > 0) { belowFull++; long add = System.Math.Min(perDay, st.MaxStrength - u.Strength); menPerDay += st.Manpower * add / st.MaxStrength; }
-            }
-            float by2 = by + 36;
-            var train = new Rect(r.x + 12, by2, bw, 30);
-            GUI.enabled = units.Count > 0;
-            if (Btn(train, trainingN > 0 ? Loc.T("ui_stop_training") : string.Format(Loc.T("ui_train_days"), trainDays), trainingN > 0 ? buttonOnC : buttonC, "training")) TrainArmy();
-            GUI.enabled = true;
-            TipRoot(train, string.Format(Loc.T("ui_tip_train"), rules.TrainingMoneyPerDay, rules.TrainingManpowerPerDay, rules.TrainingExperienceCap));
-            var days = new Rect(train.xMax + 8, by2, bw / 2 - 2, 30);
-            if (Btn(days, trainDays + " " + Loc.T("ui_days"), buttonC)) trainDays = trainDays >= 60 ? 10 : (trainDays >= 30 ? 60 : 30);
-            TipRoot(days, Loc.T("ui_tip_train_days"));
-            var rein = new Rect(days.xMax + 12, by2, r.xMax - 12 - days.xMax - 12, 30);
-            bool allOn = units.Count > 0 && reinfOn == units.Count;
-            GUI.enabled = units.Count > 0;
-            if (Btn(rein, Loc.T("ui_reinforce") + ": " + Loc.T(allOn ? "ui_on" : "ui_off"), allOn ? buttonOnC : buttonC, "reinforce")) ToggleReinforce();
-            GUI.enabled = true;
-            TipRoot(rein, Loc.T("ui_tip_reinforce"));
-
-            // row 3: retreat, disband (confirm step), auto-cover borders (country policy)
-            float row3 = by2 + 72, w3 = (r.width - 24 - 16) / 3f;
-            var ids = new List<int>(); foreach (var u in units) ids.Add(u.Id);
-            var retreat = new RetreatCommand { CountryIndex = me.Index, UnitIds = ids };
-            string retreatErr = ids.Count == 0 ? "no_units" : retreat.Validate(sim);
-            var retRect = new Rect(r.x + 12, row3, w3 - 20, 28);
-            GUI.enabled = retreatErr == null;
-            if (Btn(retRect, Loc.T("ui_retreat"), buttonC, "retreat")) Root.Issue(retreat);
-            GUI.enabled = true;
-            TipRoot(retRect, retreatErr == null || retreatErr == "retreat_not_needed" || retreatErr == "no_units"
-                ? string.Format(Loc.T("ui_tip_retreat"), (int)System.Math.Round(rules.RetreatOrgThreshold * 100), rules.RetreatCutoffDays, rules.RetreatSiegeDays, rules.RetreatCooldownDays) + (retreatErr != null ? "\n" + Loc.T("err_" + retreatErr) : "")
-                : Loc.T("err_" + retreatErr));
-            var disb = new Rect(retRect.xMax + 8, row3, w3 - 20, 28);
-            string disbandErr = ids.Count == 0 ? "no_units" : new DisbandUnitsCommand { CountryIndex = me.Index, UnitIds = ids }.Validate(sim);
-            GUI.enabled = disbandErr == null;
-            if (Btn(disb, Loc.T("ui_disband"), disbandGroup == group ? buttonOnC : buttonC, "disband")) { disbandGroup = disbandGroup == group ? 0 : group; if (disbandGroup != 0) panel = Panel.None; }   // first click: ask (the slide-out panel closes so the question stands on bare map)
-            GUI.enabled = true;
-            TipRoot(disb, Loc.T("ui_tip_disband") + (disbandErr != null ? "\n" + Loc.T("err_" + disbandErr) : ""));
-            var cover = new Rect(disb.xMax + 8, row3, r.xMax - 12 - disb.xMax - 8, 28);
-            if (Btn(cover, Loc.T("ui_auto_cover") + ": " + Loc.T(me.AutoCover ? "ui_on" : "ui_off"), me.AutoCover ? buttonOnC : buttonC)) ToggleAutoCover();
-            TipRoot(cover, Loc.T("ui_tip_auto_cover"));
-
-            // what the army holds: "Front: LAT border, 14 tiles, 4 divisions" (one entry per neighbour)
-            var frontRect = new Rect(r.x + 12, cover.yMax + 6, r.width - 24, 22);
+            // what the army holds ("Front: LAT border, 14 tiles, 4 divisions") and, when part of it has no supply, how much
+            var frontRect = new Rect(r.x + 12, by + 36, r.width - 24, 22);
             string frontLine = ArmyFrontLine(group);
+            var worst = WorstSupplyDirection(group);
+            if (worst != null) frontLine += " · " + SupplyCoverText(StretchSupply.SuppliedCount(sim, me.Index, worst.Tiles), worst.Tiles.Count);
             GUI.Label(frontRect, UiStyle.Ellipsize(frontLine, small, frontRect.width), small);
             TipRoot(frontRect, frontLine);
-            var worst = WorstSupplyDirection(group);   // a direction of this army with tiles that have no supply: its coverage and the one-click fix get a row of their own
-            if (worst != null)
-            {
-                var fix = FixFor(worst.Tiles);
-                int sup = StretchSupply.SuppliedCount(sim, me.Index, worst.Tiles);
-                var supRect = new Rect(r.x + 12, frontRect.yMax + 6, r.width - 24 - 244, 24);
-                string supLine = SupplyCoverText(sup, worst.Tiles.Count) + (sup == 0 ? ": " + Loc.T("ui_pick_no_supply") : "");
-                GUI.Label(supRect, UiStyle.Ellipsize(supLine, small, supRect.width), small);
-                TipRoot(supRect, supLine + "\n\n" + string.Format(Loc.T("ui_tip_line_supply"), sup, worst.Tiles.Count));
-                var fixBtn = new Rect(r.xMax - 12 - 236, frontRect.yMax + 4, 236, 28);
-                if (Btn(fixBtn, FixButtonText(fix), buttonC)) BuildSupplyForArmy();   // a click that cannot work says why in a toast
-                TipRoot(fixBtn, Loc.T("ui_fix_supply") + "\n\n" + FixTip(fix));
-            }
-
-            // progress and cost lines
-            long avgXp = 0; foreach (var u in units) avgXp += u.Experience; if (units.Count > 0) avgXp /= units.Count;
-            string trainLine = trainingN > 0
-                ? string.Format(Loc.T("ui_training_progress"), trainingN, units.Count, longest, Fx.Format(trainingN * Fx.FromDouble(rules.TrainingMoneyPerDay), 0), trainingN * rules.TrainingManpowerPerDay)
-                : string.Format(Loc.T("ui_training_cost"), Fx.Format(units.Count * Fx.FromDouble(rules.TrainingMoneyPerDay), 0), units.Count * rules.TrainingManpowerPerDay, Fx.Format(avgXp, 0), rules.TrainingExperienceCap);
-            string reinLine = string.Format(Loc.T("ui_reinforce_status"), reinfOn, units.Count, belowFull, menPerDay);
-            // one line each, cut with an ellipsis; the full text is the tooltip (secondary info lives in tooltips)
-            var trainRect = new Rect(r.x + 12, by2 + 33, r.width - 24, 20); var reinRect = new Rect(r.x + 12, by2 + 51, r.width - 24, 20);
-            GUI.Label(trainRect, UiStyle.Ellipsize(trainLine, small, trainRect.width), small);
-            GUI.Label(reinRect, UiStyle.Ellipsize(reinLine, small, reinRect.width), small);
-            TipRoot(trainRect, trainLine); TipRoot(reinRect, reinLine);
-
-            if (disbandGroup == group) DrawDisbandConfirm(r, disb, g != null ? g.Name : "?", ids);
+            var ids = new List<int>(); foreach (var u in units) ids.Add(u.Id);
+            if (disbandGroup == group) DrawDisbandConfirm(r, new Rect(r.xMax - 150, r.y, 100, 28), g != null ? ArmyName(g) : "?", ids);
         }
 
         /// <summary>First click of Disband (button and autotest): asks for the confirmation. False when the army cannot be disbanded now (at war, in battle, empty).</summary>

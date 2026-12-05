@@ -16,12 +16,12 @@ Regenerating data: only `python Tools/regen_all.py` (it also rewrites Docs/zemly
 | 6 | Division spread | done (peace probe: two divisions at 56 %, proposal not applied) | dc8b59e |
 | 8 | Map borders | done | bdeaffa |
 | 9 | Log dedupe | done | 5dbcbd4 |
-| 10 | Army counters on the map | todo | |
-| 11 | Army window | todo | |
-| 12 | Army strip | todo | |
+| 10 | Army counters on the map | code written + compiles + autotest army_window passes; SCREENSHOTS NOT READ, not committed separately | WIP commit below |
+| 11 | Army window | same as 10 (GameHud.ArmyUi.cs) | WIP commit below |
+| 12 | Army strip | same as 10 | WIP commit below |
 | 13 | General command limit | todo | |
-| 14 | Tests + army_window autotest | todo | |
-| 15 | ROADMAP + Bible + UI docs | todo | |
+| 14 | Tests + army_window autotest | GeneralLimitTests done (c1a7aaf); army_window.json passes at 1280/1920 EN; RU run and screenshot review not done | WIP commit below |
+| 15 | ROADMAP + Bible + UI docs | NOT DONE (ROADMAP has only the section-1 inventory; Bible/UI_MAP/UI_STYLE not updated) | |
 
 Phase gates: phase 1 = GATE GREEN (ALL OK, VIEW OK, determinism OK 1137229015304869464), autotests smoke/front_pick/army/war_peace/hubs_view passed at 1280x720 + 1920x1080 (EN) and 1280x720 (RU); phase 2 = GATE GREEN (ALL OK, VIEW OK, determinism OK 1137229015304869464), autotests smoke/front_pick/army/ui_tour/style_sample/food_tip/order_warning/start_hint/map_borders passed at 1280x720 + 1920x1080 (EN) and 1280x720 (RU; order_warning RU fails by design: the script asserts English text and switches language itself); phase 3 = not done.
 
@@ -31,3 +31,7 @@ Phase gates: phase 1 = GATE GREEN (ALL OK, VIEW OK, determinism OK 1137229015304
 - Item 1 state: hash after = 8447107661029928384; 91 hubs; budget = 10 % of day-1 gross income / 0.5 upkeep (Tools/start_hub_income.json, test-checked).
 - Legacy tests that assumed an empty supply map were adapted (FoundationTest supply section and AI-supply section start on a bare map; OrderSupply.NoSupply now follows the division rule: adjacent supply counts).
 - Tools/headless/out/*.md are tracked: `git checkout` them after probes unless a report is meant to be committed.
+
+## Where it stopped (usage limit)
+- Phase 3 is NOT finished and NOT pushed: gate was green after items 10-12 compiled (ALL OK/VIEW OK before the army UI autotest), but the Phase 3 gate on the final tree, the RU/ui_tour/style_sample/smoke autotests, reading the army_window screenshots, item 15 docs and the final report are still to do.
+- Items 10-12 + army_window autotest scripts are in one WIP commit (GameHud.ArmyUi.cs, compact bottom army panel in GameHud.ArmyBar.cs, army_window.json).

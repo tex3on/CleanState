@@ -69,6 +69,7 @@ namespace GS.Game
         {
             if (dealWar != 0) { CloseDeal(); return true; }   // the deal screen is a sub-screen of Diplomacy > Wars: Esc goes back to the war list first
             if (naming || generalList || picking || disbandGroup != 0) { naming = false; generalList = false; disbandGroup = 0; CancelBorderPick(); return true; }   // modal bits first
+            if (armyWindowOpen) { armyWindowOpen = false; return true; }   // the army window (batch item 11): Esc closes it before anything else
             if (panel == Panel.None) return false;
             panel = Panel.None;
             return true;
@@ -164,7 +165,9 @@ namespace GS.Game
             DrawMapModes(W, H);
             DrawLog(H);
             DrawStartHint(W, H);
+            DrawArmyStrip(W, H);
             DrawArmyBar(W, H);
+            DrawArmyMap(W, H);
         }
 
         float mapModesNow = MapModesW;   // width of the map mode bar as drawn (the labels decide)
