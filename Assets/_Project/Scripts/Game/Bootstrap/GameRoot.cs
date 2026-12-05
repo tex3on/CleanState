@@ -448,8 +448,14 @@ namespace GS.Game
             return r >= 0 ? Sim.State.Regions[r].Id : "#" + tile;
         }
 
+        long logTick = -1; readonly HashSet<string> logThisTick = new HashSet<string>();
+
         public void AddLog(string line, string icon = null)
         {
+            // an identical line produced in the same tick is one line ("Order: no supply at for_13" came twice for one order)
+            long tick = Sim != null ? Sim.State.Tick : 0;
+            if (tick != logTick) { logTick = tick; logThisTick.Clear(); }
+            if (!logThisTick.Add(line)) return;
             Log.Add(Sim.State.Date + "  " + line); LogIcons.Add(icon);
             if (Log.Count > 60) { Log.RemoveAt(0); LogIcons.RemoveAt(0); }
         }
