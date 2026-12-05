@@ -1,0 +1,18 @@
+{
+  "name": "food_tip",
+  "timeout": 300,
+  "steps": [
+    { "op": "log", "text": "Food chip tooltip: LAB starts with a food shortage in every region; the tip says what it does per day" },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "wait_days", "n": 10 },
+    { "op": "hover", "x": 866, "y": 28 },
+    { "op": "screenshot", "name": "tip_food" },
+    { "op": "hover", "x": 480, "y": 28 },
+    { "op": "screenshot", "name": "tip_stability" },
+    { "op": "hover" },
+    { "op": "assert", "what": "days_elapsed", "min": 10 },
+    { "op": "assert", "what": "no_command_errors" },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

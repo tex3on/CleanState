@@ -63,7 +63,7 @@ Tile stacks at the end (tile: divisions / StackSoft / supplied):
 - tile 24: 1 / 2 / True
 - tile 37: 2 / 2 / True
 
-Food: balance per day -200.4, stability 0%, money 10173, manpower 653849
+Food: balance per day -200.4, stability 0%, money 10175, manpower 653849
 
 ## Scenario b_autocover
 
@@ -124,7 +124,7 @@ Tile stacks at the end (tile: divisions / StackSoft / supplied):
 - tile 645: 1 / 3 / True
 - tile 648: 1 / 3 / True
 
-Food: balance per day -200.4, stability 0%, money 10173, manpower 653849
+Food: balance per day -201.1, stability 0%, money 10164, manpower 653849
 
 ## Scenario c_move_to_border
 
@@ -180,7 +180,7 @@ Tile stacks at the end (tile: divisions / StackSoft / supplied):
 - tile 157: 3 / 2 / False  **OVER**
 - tile 476: 6 / 3 / False  **OVER**
 
-Food: balance per day -200.4, stability 0%, money 10173, manpower 653849
+Food: balance per day -200.4, stability 0%, money 10175, manpower 653849
 
 ## Scenario d_front_then_autocover
 
@@ -241,5 +241,45 @@ Tile stacks at the end (tile: divisions / StackSoft / supplied):
 - tile 645: 1 / 3 / True
 - tile 648: 1 / 3 / True
 
-Food: balance per day -200.4, stability 0%, money 10173, manpower 653849
+Food: balance per day -201.1, stability 0%, money 10164, manpower 653849
+
+## Food
+
+Rules: foodPerMillionPeople 4, peoplePerFoodSurplus 5 (people per day per food point of the REGION's own surplus), popPerWorkedTile 20000.
+
+Day 1, every country (balance = sum over regions of tile+building food minus 4/M people; deficits and surpluses of regions are NOT pooled):
+
+| country | food balance/day | regions in deficit / total | sum of deficits | sum of surpluses | population | stability |
+|---|---|---|---|---|---|---|
+| LAB | -205.7 | 38 / 38 | -205.7 | 0.0 | 97998972 | 78% |
+| LIT | 40.4 | 4 / 18 | -1.4 | 41.8 | 13000230 | 43% |
+| FOR | 27.8 | 7 / 21 | -2.3 | 30.1 | 17000158 | 57% |
+| VAL | 23.5 | 7 / 19 | -5.1 | 28.6 | 20000133 | 75% |
+| TNR | 44.7 | 1 / 17 | -0.9 | 45.6 | 9000233 | 46% |
+| VER | 12.2 | 0 / 6 | 0.0 | 12.2 | 1000068 | 37% |
+| TUG | -132.8 | 6 / 6 | -132.8 | 0.0 | 39999336 | 52% |
+| HOT | -41.8 | 3 / 3 | -41.7 | 0.0 | 13999792 | 84% |
+| FES | -24.3 | 9 / 11 | -25.5 | 1.2 | 15999878 | 49% |
+| GRE | -33.1 | 13 / 13 | -33.1 | 0.0 | 10999834 | 55% |
+| SOI | 1.5 | 9 / 20 | -4.2 | 5.7 | 8999996 | 72% |
+| TAR | -278.1 | 68 / 74 | -285.9 | 7.8 | 109998610 | 81% |
+| LAT | 53.3 | 2 / 18 | -1.4 | 54.7 | 13000331 | 69% |
+| IST | 54.4 | 0 / 14 | 0.0 | 54.4 | 7000349 | 66% |
+| TOM | -1.5 | 13 / 18 | -5.3 | 3.8 | 4999991 | 55% |
+| SAN | 7.9 | 5 / 9 | -7.3 | 15.2 | 4000057 | 63% |
+| SAA | 15.1 | 2 / 12 | -1.4 | 16.4 | 2500074 | 46% |
+| OPA | -10.4 | 23 / 29 | -18.5 | 8.1 | 11499945 | 60% |
+| KON | 20.4 | 0 / 7 | 0.0 | 20.4 | 2000106 | 34% |
+
+LAB over a year, doing nothing (population of own regions, manpower pool, stability):
+
+| day | food/day | population | change since day 1 | manpower | stability | state | money |
+|---|---|---|---|---|---|---|---|
+| 30 | -205.6 | 97969742 | -29230 | 179748 | 76% | peace | 3072 |
+| 60 | -205.4 | 97939532 | -59440 | 339468 | 73% | war | 5460 |
+| 120 | -200.4 | 97880492 | -118480 | 653849 | 67% | war | 10175 |
+| 240 | -200.0 | 97762559 | -236413 | 961838 | 55% | war | 18753 |
+| 365 | -204.2 | 97638179 | -360793 | 976572 | 56% | peace | 22281 |
+
+Worst regions of LAB now (region: food yield, eaten, balance, population): lab_01: 5.8, 34.5, -28.7, 8628244; lab_29: 0.8, 11.3, -10.5, 2836393; lab_21: 3.3, 13.2, -9.9, 3294469; lab_22: 2.4, 10.9, -8.5, 2725928; lab_30: 2.4, 10.9, -8.5, 2725928
 

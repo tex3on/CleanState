@@ -341,3 +341,75 @@ Reading (honest):
 * Pinned divisions are never shed (spec). The classifier does not split pinned from unpinned occupants; after commit 1 it finds no "all occupants idle" case left, so pinned idle divisions are not a visible source of deadlocks in these games.
 * Two decisions to confirm (Bible 10): a human country without auto-cover only has divisions shed that sit on a direction (what the player never assigned stays where it stands), and the reset also cancels a manual (Pinned) order that has been blocked for 30 days.
 * `Tools/gen_data.py` is changed, `defs/rules.json` was edited by hand with the same two lines because this machine has no Python; regenerate once with `python3 Tools/gen_data.py` (it should produce no diff).
+
+---
+
+## Peace army: organization 21 % / 3 % and the food shortage (2026-12-05, session 19)
+
+Tool: `bash Tools/headless/run_tests.sh peace [tag=LAB] [days=120]` (`Tools/headless/PeaceArmyProbe.cs`) -> `out/peace_army_report.md` (after) and `out/peace_army_report_before.md` (before any fix). The human country (= `GameRoot.StartAs`: no AI, no auto-cover) plays 120 days from 02.01.1345 in four ways while every other country stays AI; the day-by-day timeline, organization of every division every 10 days, tile stacks against `StackSoft`, organization lost per cause, retreat starts and a food section are in the report. The simulation is deterministic, so the same seed gives the same war: **VAL attacks TNR on day 59 (02.03.1345) and LAB takes part in it** (the other members in the probe's log: VAL, VER, TNR), so "peacetime" in the user's screenshots was peace only until 02.03.
+
+### Step 1: reproduction (before any fix)
+
+| scenario | org min / mean at day 30 | at day 40 | at day 120 (min / mean, strength mean) | retreats started | division-days unsupplied / over the soft stack limit |
+|---|---|---|---|---|---|
+| a nothing touched | 100 / 100 % | 100 / 100 % | 100 / 100 %, 100 % | 0 | 0 / 0 |
+| b auto-cover on (SetAutoCover + a standing front against every neighbour, what the Army button does) | 6 / 45 % | 0 / 26 % | 0 / 24 %, 78 % | 71 (all `org`, all in the war) | 448 / 45 |
+| c all nine divisions ordered to ONE own border tile | 0 / 12 % | 0 / 1 % | 0 / 0 %, 50 % | 0 | 884 / 900 (83 %) |
+| d a standing front against the biggest neighbour with directions, then auto-cover | same as b (same numbers) | | 0 / 24 %, 78 % | 71 | 448 / 45 |
+
+The user's numbers (21 % and 3 % organization, strength 93 %, three "Division retreating" lines) have the shape of b/d: day 35 (05.02) is mean 26-45 % with strength 93-96 %; the three retreat lines of 07.04 (day 94-96) are exactly the three `retreat:auto:org` starts of the report in the war.
+
+### Step 2: cause (evidence)
+
+1. **Not the start deployment.** Day 0 stacks of LAB: 2/2, 2/2, 2/2, 1/2, 2/2 divisions against `StackSoft` (tile 9, 10, 14, 24, 37): nobody is over the limit, scenario a stays at 100 % for 120 days (it is also at 100 % during the war: divisions "at home" on supplied own land never retreat).
+2. **Not the stack soft limit** (in b: 45 of 1080 division-days = 4 %; the loss attributed to it is 2-18 organization points per division against 60-100 points lost to supply) and **not movement** (nothing in `MovementSystem` costs organization; walking only makes a step 1.5x slower out of supply).
+3. **Not RetreatSystem starting retreats at home**: `Retreat.Need` returns null in peace (`!IsAtAnyWar`) and for any division that is "home" (own tile, in the network, supplied). In the log every start has `home False supplied False` and `war=True`; the retreat is the *consequence* (organization already below 20 %).
+4. **The cause: supply.** At day 1 LAB has supply on 127 of 820 own tiles and on 3 of its 80 border tiles (FOR 3 of 38, LIT 0 of 12, VAL 0 of 9, TNR 0 of 21; the capital range is 8 steps, the nearest border is 7-30 steps away; there are no starting supply points). `FrontSystem.Order` (hold branch, directions without `Group`, i.e. every auto-cover direction) picked the best tile of the direction line by friends, distance and terrain, **without asking for supply**. The division walks to an unsupplied border tile; `SupplySystem` takes `outOfSupplyOrgLossPerDay` 3 organization (and 0.5 strength) a day: 100 % -> 0 % in about 33 days, strength -0.5 %/day. Organization lost to supply in b: 32-84 points per division, to the stack limit: 0-18. At the war start three more divisions leave for the unsupplied line (tiles 717, 721) and reach 0 % within 20 days. Scenario c is the same with the player as the author of the order (and nine divisions on a tile with `StackSoft` 2).
+5. In the hold branch of `Order` a division standing on the unsupplied line tile also counted as "already on the line" and never moved on; only a group direction (4.23) already restricted itself to supplied tiles.
+
+### Step 3: fix (commits "Auto-cover holds only supplied line tiles" and "Supplied-hold rule for human countries only")
+
+`FrontSystem.Order`, hold branch: a division of a **human** country stays on a supplied line tile; on an unsupplied line tile it moves to a supplied one with room (stack soft limit counting the divisions already on their way); with no supplied tile it does not move. Applies in peace and war (supply must be known: `SimCache.SupplyReady`); AI countries are unchanged (see the table below). Test (`StandingFrontTests`): no idle division on a direction ever stands on an unsupplied tile in 90 days, none below 90 % organization after spreading out. Save version unchanged (no state changed), `determinism OK` hash unchanged.
+
+Organization over 120 days, before -> after the final rule (full timelines in the two reports):
+
+| scenario | min org at day 30 / 60 / 120 | mean org day 120 | retreats | unsupplied division-days |
+|---|---|---|---|---|
+| a nothing | 100 / 100 / 100 -> same | 100 -> 100 | 0 -> 0 | 0 -> 0 |
+| b auto-cover | 6 / 0 / 0 -> **100 / 100 / 100** | 24 -> **100** | 71 -> **0** | 448 -> **0** |
+| c manual move to one border tile | 0 / 0 / 0 -> 0 / 0 / 0 (unchanged) | 0 -> 0 | 0 -> 0 | 884 -> 884 |
+| d front + auto-cover | 6 / 0 / 0 -> **100 / 100 / 100** | 24 -> **100** | 71 -> **0** | 448 -> **0** |
+
+**Scenario c is NOT fixed on purpose.** It is a manual order: the division goes where the player sends it. Out of supply a division bleeds 3 organization a day (HoI4 rule), stacks above `StackSoft` lose 2 per division above the limit. What the game does not do is tell the player: a proposal (not done): a toast and a line in the army panel when the destination of a move order has no supply or already holds `StackSoft` divisions ("this tile has no supply: organization falls by 3 per day"), the one-click supply point of 4.23 already exists. Also not done: with auto-cover on and no supplied tile on a border, the army stays away from it (the border is held by nobody) and the player gets no hint; the 4.23 warning ("No supply on this border") is only for stretches given to an army.
+
+Which countries the rule applies to (a measured decision, three variants, balance 5 seeds x 20 years, all-AI; before = commit `0d92371` re-run today):
+
+| | before (HEAD) | rule for everyone, peace and war | rule for everyone in peace only | **kept: human countries only** |
+|---|---|---|---|---|
+| wars / per year | 119 / 1.19 | 117 / 1.17 | 119 / 1.19 | 119 / 1.19 |
+| regions that changed owner per year | 1.01 | 1.01 | 1.03 | 1.01 |
+| divisions destroyed | 911 | 902 | 1008 | 911 |
+| war outcomes: attacker won / stalemate | 105 / 10 | 98 / **17** | 106 / 9 | 105 / 10 |
+| futile / costly / suicidal (P7) wars | 2 / 4 / 1 | **6 / 8 / 3** | 3 / 4 / 2 | 2 / 4 / 1 |
+| stuck division-days (P3) | 7 | 28 | 10 | 7 |
+| T1 / T3 / T4 | PASS | PASS | PASS | PASS |
+| T2 | **FAIL** (VER, seed 2, year 1: 2.01 % against 2.00 %) | PASS | FAIL (same case) | **FAIL** (same case) |
+
+Reading (honest):
+* The rule for everyone makes the AI's wars worse (stalemates 10 -> 17, futile 2 -> 6, costly 4 -> 8, P7 1 -> 3): an AI division on the front line is worth more there than its organization, and the AI buys supply points on its own schedule. So the rule is for **human countries only** (`!IsAI`); the balance report of the kept variant is identical to HEAD (119 / 1.01 / 911 / 631 supply points), because the AI does not take this branch with the new condition.
+* "Peace only" for everyone is not neutral either (+11 % divisions destroyed): the front object of a finished war lives a few days until the next refresh, and the first days of a new war, so the rule fires for the AI in short windows and the chaotic run diverges. That is my reading [Likely], not something I traced.
+* **T2 FAILS at HEAD already** (before this session's change): one case, VER seed 2 year 1, 2.01 % of the population in the pool (limit 2.00 %), a grant still melting at 5 % a day. It flips between PASS and FAIL with every variant (the all-time rule happened to give 1.55 %), so it is a knife-edge in year 1, not an effect of the supply rule. I did not touch economy rules; flagged, not fixed.
+* A war of a human with auto-cover is covered by the peace probe (scenario b and d, days 59-120 are war): 0 retreats, 0 unsupplied division-days, organization 100 %.
+
+### Step 4: food
+
+**What a food shortage does in the simulation** (code: `EconomySystem`, `PopulationSystem`, `Economy.RegionPopGrowth/Food`; every use of `FoodBalance`: the HUD chip and the AI choosing a `farm` when it is negative):
+* Food of a region = tile yields (scaled by how many tiles the population can work) + building yields (`farm` +3, max 4 per region). It eats `foodPerMillionPeople` (4) per million inhabitants. **Regions do not share food**; the country balance is only the sum for the HUD.
+* A region below zero loses `peoplePerFoodSurplus` (5) people per day per missing food point; a region above zero gains the same (growth, not loss, is multiplied by development and growth modifiers). That is the whole effect. The loss lowers the manpower pool through the population (`recruitableFraction`, pool cap 1 % of the population), nothing else.
+* **No effect** on stability (the stability code has no food term), unrest, money, production, divisions, supply or recruitment speed. Verified by grep (no other reader of the number) and by the year run below.
+* The numbers for LAB: balance -205.7/day, 38 of 38 regions in shortage, population 97,998,972 -> -1,008 people per day = -0.38 % per year; after a full year of doing nothing the population is 360,848 lower (97,638,124). TAR -278/day (-0.3 %/year), TUG -133/day. **The shortage is numerically harmless**: 5 people per food point is tiny against 98 million.
+* **Stability 75 -> 69 % is not food.** `EconomySystem` moves stability 0.1 % per day toward `50 % + modifiers x 3 + development bonus`, minus 10 points while at war, minus 20 with a negative treasury, minus for freshly annexed regions. LAB starts at 78 % (scenario value) above its target, so it drifts down in peace (day 30: 76 %), and the war from day 59 lowers the target by 10 more (day 120: 67 %, day 240: 55 %, back in peace at day 365: 56 %). The probe shows the same fall with food ignored.
+
+**Why LAB starts at about -200/day: unintentional.** Population comes from the author's figures (LAB 98.0M, TAR 110M, TUG 40M) and the generic tile yields (0.1-0.4 food per tile) cannot feed them: LAB eats 392 and grows 186 (47 %); TAR 440 / 162 (37 %), TUG 160 / 27 (17 %), HOT 56 / 14, GRE 44 / 11. Small countries with 2-20M people are in surplus (LIT +40, FOR +28, VAL +23, IST +54, LAT +53, KON +20). Nowhere does the Bible or the generator say that large countries should start starving; the "risk (3)" of section 9 (strange population density of TUG/HOT) is the same thing.
+* **Proposal, not applied** (data, `Tools/gen_data.py` rules): `foodPerMillionPeople` 4.0 -> 2.0. Then LAB -9.7/day (from -205.7), TAR -58 (-278), TUG -53 (-133), HOT -14, GRE -11, every other country stays in surplus (and grows faster: a +40 country goes to +66, +330 people per day on 13M = 0.9 %/year). With the 5-people factor none of this matters for the economy, so the other option is to leave the numbers and only stop the HUD from painting a harmless shortage red (a design decision).
+* **Tooltip** of the Food chip (`GameHud.TopBar.FoodTip`, keys `ui_tip_food`, `ui_tip_food_short`, `ui_tip_food_spare`, `ui_tip_food_ok` in `gen_data.py`, en + ru): the rule in plain words, then the current numbers per day (shortage, regions in shortage, population change per day and per year). Seen on screenshots at 1600x900 and 1280x720 (`food_tip` autotest): readable, nothing overlaps or is cut. The formula lives in `Economy.RegionPopGrowth` and is shared with `PopulationSystem` (refactor: the hash of the 5-year determinism run is unchanged); `EconomySinkTests` checks that the tooltip numbers equal what the population system does the next day.

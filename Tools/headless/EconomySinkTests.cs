@@ -53,6 +53,29 @@ public static class EconomySinkTests
         GameState st; var sim = Build(db, sc, map, out st);
         int n = st.Countries.Count;
 
+        // ---------------------------------------------------------------- food: the tooltip's numbers are what the population system does (session 19)
+        bool foodSum = true, foodPop = true; string foodBad = "";
+        var popBefore = new long[n]; var rep = new Economy.FoodReport[n];
+        for (int i = 0; i < n; i++)
+        {
+            var c = st.Countries[i]; if (!c.Alive) continue;
+            rep[i] = Economy.Food(sim, i);
+            long fd = rep[i].Surplus - rep[i].Deficit - c.FoodBalance; if (fd < 0) fd = -fd;
+            if (fd > 100 + Math.Abs(c.FoodBalance) / 1000) { foodSum = false; foodBad += " " + c.Tag + " sum off by " + fd; }   // the balance was taken before today's population change, so a few thousandths of a point differ
+            foreach (var r in st.Regions) if (r.Owner == i && r.Controller == i) popBefore[i] += r.Population;
+        }
+        sim.Tick();
+        for (int i = 0; i < n; i++)
+        {
+            var c = st.Countries[i]; if (!c.Alive) continue;
+            long after = 0; foreach (var r in st.Regions) if (r.Owner == i && r.Controller == i) after += r.Population;
+            long real = after - popBefore[i], diff = real - rep[i].PopChange; if (diff < 0) diff = -diff;
+            if (diff > 50 + Math.Abs(real) / 100) { foodPop = false; foodBad += " " + c.Tag + " pop " + rep[i].PopChange + " vs " + real; }
+        }
+        Check(foodSum, "Economy.Food: surplus - deficit = the country's food balance (within rounding), for every country");
+        Check(foodPop, "Economy.Food: PopChange is what PopulationSystem applies on the next day" + foodBad);
+        Check(rep[st.PlayerCountry >= 0 ? st.PlayerCountry : 0].Regions > 0, "Economy.Food counts the regions of the country");
+
         // ---------------------------------------------------------------- money bookkeeping
         bool rate = true, sumOk = true;
         for (int i = 0; i < n; i++)

@@ -121,6 +121,37 @@ namespace GS.Core
             return pop;
         }
 
+        /// <summary>People gained (+) or lost (-) per day by one region: 5 (peoplePerFoodSurplus) per point of the REGION's own food surplus (tile and building food minus
+        /// foodPerMillionPeople per million inhabitants); regions never share food. Growth (not loss) is multiplied by the population-growth modifiers and development.
+        /// The one formula of PopulationSystem and of the food tooltip, before the floor of 1000 inhabitants.</summary>
+        public static long RegionPopGrowth(Simulation sim, RegionState r, CountryState c)
+        {
+            var rules = sim.Db.Rules;
+            long surplus = r.FoodFx - Fx.Mul(Fx.FromDouble(rules.FoodPerMillionPeople), r.Population * Fx.One / 1000000);
+            long growth = Fx.Mul(surplus, Fx.FromDouble(rules.PeoplePerFoodSurplus)) / Fx.One;
+            growth += Fx.Mul(growth < 0 ? 0 : growth, c.Mod(Modifiers.PopulationGrowth) + Fx.FromDouble(rules.DevPopGrowthPerLevel) * r.Development);
+            return growth;
+        }
+
+        /// <summary>What the food balance of a country does, region by region (HUD tooltip, balance notes). Deficit and Surplus are Fx food points per day (positive numbers),
+        /// Surplus - Deficit = CountryState.FoodBalance. PopChange = people per day over the regions the country owns and controls (what PopulationSystem applies).</summary>
+        public struct FoodReport { public long Deficit, Surplus, PopChange, Population; public int ShortRegions, Regions; }
+
+        public static FoodReport Food(Simulation sim, int country)
+        {
+            var rep = new FoodReport(); var s = sim.State; var c = s.Countries[country];
+            long perMillion = Fx.FromDouble(sim.Db.Rules.FoodPerMillionPeople);
+            foreach (var r in s.Regions)
+            {
+                if (r.Controller != country) continue;
+                rep.Regions++;
+                long x = r.FoodFx - Fx.Mul(perMillion, r.Population * Fx.One / 1000000);
+                if (x < 0) { rep.Deficit -= x; rep.ShortRegions++; } else rep.Surplus += x;
+                if (r.Owner == country) { rep.Population += r.Population; rep.PopChange += RegionPopGrowth(sim, r, c); }
+            }
+            return rep;
+        }
+
         /// <summary>Manpower pool cap in people (manpowerPoolCapShare x population under control); 0 = no cap.</summary>
         public static long PoolCap(Simulation sim, int country)
         {

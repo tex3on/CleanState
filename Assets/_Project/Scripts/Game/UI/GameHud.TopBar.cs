@@ -31,6 +31,19 @@ namespace GS.Game
             return d >= 3 ? 1 : (d <= -3 ? -1 : 0);
         }
 
+        /// <summary>Plain-words food tooltip: the rule, then what the CURRENT balance does per day (same formula as PopulationSystem, Economy.Food).</summary>
+        string FoodTip(CountryState me)
+        {
+            var rules = Root.Sim.Db.Rules;
+            var f = Economy.Food(Root.Sim, me.Index);
+            string rule = string.Format(Loc.T("ui_tip_food"), rules.PeoplePerFoodSurplus.ToString("0.#"));
+            double yearPct = f.Population > 0 ? f.PopChange * 365.0 * 100.0 / f.Population : 0;
+            string now = f.ShortRegions == 0
+                ? string.Format(Loc.T("ui_tip_food_ok"), f.PopChange.ToString("N0"))
+                : string.Format(Loc.T("ui_tip_food_short"), Fx.Format(f.Deficit, 1), f.ShortRegions, f.Regions, f.Surplus > 0 ? string.Format(Loc.T("ui_tip_food_spare"), Fx.Format(f.Surplus, 1)) : "", (f.PopChange >= 0 ? "+" : "") + f.PopChange.ToString("N0"), (yearPct >= 0 ? "+" : "") + yearPct.ToString("0.00"));
+            return rule + "\n" + now;
+        }
+
         float Chip(float x, float w, string caption, string value, string tip)
         {
             var r = new Rect(x, 6, w, 44);
@@ -76,7 +89,7 @@ namespace GS.Game
             x = Chip(x, base_[4] * k, Loc.T("ui_production_short"), "<b>" + Fx.Format(me.MilitaryProductionRate, 1) + "</b>",
                      string.Format(Loc.T("ui_tip_production"), Fx.Format(me.MilitaryProductionRate, 1), Fx.Format(me.ConstructionRate, 1)));
             x = Chip(x, base_[5] * k, Loc.T("ui_food"), "<b>" + (me.FoodBalance >= 0 ? "<color=" + UiStyle.HexGood + ">+" : "<color=" + UiStyle.HexBad + ">") + Fx.Format(me.FoodBalance, 1) + "</color></b>",
-                     Loc.T("ui_tip_food"));
+                     FoodTip(me));
             Chip(x, base_[6] * k, Loc.T("ui_science"), "<b>" + Fx.Format(me.ScienceRate, 1) + "</b>", Loc.T("ui_tip_science"));
 
             // top-right: Fronts, date, pause, speed 1-5

@@ -142,8 +142,6 @@ namespace GS.Core
         public void Tick(Simulation sim)
         {
             var s = sim.State; var rules = sim.Db.Rules;
-            long foodPerMillion = Fx.FromDouble(rules.FoodPerMillionPeople);
-            long peoplePerFood = Fx.FromDouble(rules.PeoplePerFoodSurplus);
             long recruitable = Fx.FromDouble(rules.RecruitableFraction);
             var poolBefore = new long[s.Countries.Count];
             foreach (var c in s.Countries) poolBefore[c.Index] = c.Manpower - sim.Flow[c.Index].ManpowerIntake;   // the pool as it was before today's barracks (EconomySystem already added them)
@@ -152,9 +150,7 @@ namespace GS.Core
             {
                 if (r.Owner < 0 || r.Controller != r.Owner) continue;
                 var c = s.Countries[r.Owner];
-                long surplus = r.FoodFx - Fx.Mul(foodPerMillion, r.Population * Fx.One / 1000000);
-                long growth = Fx.Mul(surplus, peoplePerFood) / Fx.One;               // people per day
-                growth += Fx.Mul(growth < 0 ? 0 : growth, c.Mod(Modifiers.PopulationGrowth) + Fx.FromDouble(rules.DevPopGrowthPerLevel) * r.Development);
+                long growth = Economy.RegionPopGrowth(sim, r, c);                   // people per day (the food rule lives in Economy so the HUD tooltip shows the same numbers)
                 r.Population += growth;
                 if (r.Population < 1000) r.Population = 1000;
 

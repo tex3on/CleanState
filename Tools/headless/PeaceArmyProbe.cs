@@ -27,6 +27,7 @@ public static class PeaceArmyProbe
         sb.AppendLine();
         foreach (string mode in new[] { "a_nothing", "b_autocover", "c_move_to_border", "d_front_then_autocover" })
             Run(db, sc, map, tag, days, mode, sb);
+        FoodSection(db, sc, map, tag, sb);
         string dir = "Tools/headless/out"; System.IO.Directory.CreateDirectory(dir);
         System.IO.File.WriteAllText(dir + "/peace_army_report.md", sb.ToString());
         Console.Write(sb.ToString());
@@ -166,6 +167,50 @@ public static class PeaceArmyProbe
         foreach (var g in fin) o.AppendLine("- tile " + g.Key + ": " + g.Count() + " / " + sim.StackSoft(g.Key) + " / " + sim.Cache.IsSupplied(ci, g.Key) + (g.Count() > sim.StackSoft(g.Key) ? "  **OVER**" : ""));
         o.AppendLine();
         o.AppendLine("Food: balance per day " + Fx.Format(me.FoodBalance, 1) + ", stability " + Fx.Format(me.Stability * 100 / Fx.One, 0) + "%, money " + Fx.Format(me.Money, 0) + ", manpower " + me.Manpower);
+        o.AppendLine();
+    }
+
+    /// <summary>What a food deficit does: per-region surplus table of every country on day 1, then the player's country over a year (population, manpower, stability, money).</summary>
+    static void FoodSection(Database db, ScenarioDef sc, MapData map, string tag, StringBuilder o)
+    {
+        var st = ScenarioBuilder.Build(db, sc, map); var sim = ScenarioBuilder.StartGame(db, st, sc);
+        var me = st.Countries.First(c => c.Tag == tag); int ci = me.Index; st.PlayerCountry = ci; me.IsAI = false; me.AutoCover = false;
+        long perMillion = Fx.FromDouble(db.Rules.FoodPerMillionPeople);
+        o.AppendLine("## Food");
+        o.AppendLine();
+        o.AppendLine("Rules: foodPerMillionPeople " + db.Rules.FoodPerMillionPeople + ", peoplePerFoodSurplus " + db.Rules.PeoplePerFoodSurplus + " (people per day per food point of the REGION's own surplus), popPerWorkedTile " + db.Rules.PopulationPerWorkedTile + ".");
+        o.AppendLine();
+        sim.Tick();
+        o.AppendLine("Day 1, every country (balance = sum over regions of tile+building food minus 4/M people; deficits and surpluses of regions are NOT pooled):");
+        o.AppendLine();
+        o.AppendLine("| country | food balance/day | regions in deficit / total | sum of deficits | sum of surpluses | population | stability |");
+        o.AppendLine("|---|---|---|---|---|---|---|");
+        foreach (var c in st.Countries.Where(x => x.Alive))
+        {
+            long def = 0, sur = 0, pop = 0; int nd = 0, n = 0;
+            foreach (var r in st.Regions) { if (r.Owner != c.Index) continue; n++; pop += r.Population; long x = r.FoodFx - Fx.Mul(perMillion, r.Population * Fx.One / 1000000); if (x < 0) { def += x; nd++; } else sur += x; }
+            o.AppendLine("| " + c.Tag + " | " + Fx.Format(c.FoodBalance, 1) + " | " + nd + " / " + n + " | " + Fx.Format(def, 1) + " | " + Fx.Format(sur, 1) + " | " + pop + " | " + (c.Stability / 10) + "% |");
+        }
+        o.AppendLine();
+        long pop0 = st.Regions.Where(r => r.Owner == ci).Sum(r => r.Population), man0 = me.Manpower, stab0 = me.Stability;
+        var trace = new List<string>();
+        for (int d = 2; d <= 365; d++)
+        {
+            sim.Tick();
+            if (d == 30 || d == 60 || d == 120 || d == 240 || d == 365)
+            {
+                long pop = st.Regions.Where(r => r.Owner == ci).Sum(r => r.Population);
+                trace.Add("| " + d + " | " + Fx.Format(me.FoodBalance, 1) + " | " + pop + " | " + (pop - pop0) + " | " + me.Manpower + " | " + (me.Stability / 10) + "% | " + (sim.IsAtAnyWar(ci) ? "war" : "peace") + " | " + Fx.Format(me.Money, 0) + " |");
+            }
+        }
+        o.AppendLine(tag + " over a year, doing nothing (population of own regions, manpower pool, stability):");
+        o.AppendLine();
+        o.AppendLine("| day | food/day | population | change since day 1 | manpower | stability | state | money |");
+        o.AppendLine("|---|---|---|---|---|---|---|---|");
+        foreach (var t in trace) o.AppendLine(t);
+        o.AppendLine();
+        var rows = st.Regions.Where(r => r.Owner == ci).Select(r => new { r, x = r.FoodFx - Fx.Mul(perMillion, r.Population * Fx.One / 1000000) }).OrderBy(z => z.x).Take(5).ToList();
+        o.AppendLine("Worst regions of " + tag + " now (region: food yield, eaten, balance, population): " + string.Join("; ", rows.Select(z => z.r.Id + ": " + Fx.Format(z.r.FoodFx, 1) + ", " + Fx.Format(Fx.Mul(perMillion, z.r.Population * Fx.One / 1000000), 1) + ", " + Fx.Format(z.x, 1) + ", " + z.r.Population)));
         o.AppendLine();
     }
 
