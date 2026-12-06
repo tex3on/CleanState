@@ -32,4 +32,15 @@ Checked in the code and the generated data on 2026-12-05 (`Tools/build_world.py`
 
 ## 2. User wishes (not to build now)
 
-(Filled in by batch item 15.)
+Nothing here is started. Recorded on 2026-12-06 from the user's list; section 1 says what the map data would need for the visual ones.
+
+1. **Rail first.** Units move primarily by rail: a rail link gives a large speed boost and pathfinding prefers it. Needs tile-level rail edges in the saved state (today rails are region links only, section 1), a save version bump, a `Pathfinder` cost change and building commands.
+2. **Trucks.** Supply by truck gives a speed bonus (a unit or building type that raises the movement speed of supplied divisions along the supply route).
+3. **Terrain on the main map.** Mountains, rivers, lakes and railways visible on the main map; Terrain mode emphasises them (hill-shade from the `elev` raster, river and lake polylines, rail / road lines between cities: section 1, "drawing only" column).
+4. **Landmarks and wonders.** Lore landmarks and wonders for countries (the author's list: a new optional lore key like `supply_sites`; drawn on the map, maybe with a bonus).
+5. **Ocean.** A much more detailed, animated anime-style ocean: waves and movement instead of one flat colour (a shader on the sea background plus coast foam; sea zones have no geometry today).
+6. **Globe.** A small globe of the world in the bottom right that opens into the map-mode choice and holds rarely used utilities (settings, help, save / load).
+7. **Ports and ships.** Capturing a port lets the player capture the ships there (or the ships flee heavily damaged). Needs ports (a coast + city flag), ships and sea zones with geometry.
+8. **Airfields.** Airfields are captured like supply hubs (the hub rule of `Simulation.TransferSupplyPoint` is the model) together with the aircraft on them.
+9. **Real flags.** Country flags as pictures instead of the colour window with a code (`flag_frame`).
+10. **Unit tokens.** A redesign of the division tokens on the map (`UnitLayer`).

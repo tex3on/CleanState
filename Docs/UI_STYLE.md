@@ -94,6 +94,20 @@ The underline is inset from the rounded ends. Disabled controls keep a tooltip t
 
 **Text field.** `Ink` plate, 1 px `LineStrong` outline (Paper when focused), Paper text. **Scrollbar.** 10 px, `Ink` track, `LineStrong` rounded thumb (`Muted` on hover).
 
+## 4b. Army components (session 22)
+
+**Army counter** (map): a 40 x 20 pill, `Panel` fill, `LineStrong` ring, the division icon and the count in mono; the army name and count in a tooltip. **Selected army**: on every division a 2 px `Paper` ring with soft glow and corner marks that stick out (shape, not hue), and ONE **plaque** above the group (200 x 54, `Panel`, `Paper` ring): name (bold), division icon and count, a general chip (portrait icon, `L<level>·<limit>`; an empty chip shows an em dash), an organization bar with the percentage beside it (under 30 % the fill is `Danger`). Counters and the plaque are not drawn under the army window, the army panel or the strip.
+
+**Army strip card** (176 x 48): `Raised` plate, `Line` ring (`Muted` on hover); selected = `Paper` ring, a faint `Paper` fill and the 2 px underline; a 30 px `Ink` portrait box with the general icon (dimmed when empty) and a level badge; name (bold, ellipsis), division count, organization bar.
+
+**Army window** (opens above the army panel, same width): title row (name, X), then foldable sections with the section-header button of the region panel (`▼` / `►`, an icon each); rows follow the button spec; the content scrolls with the mouse wheel inside a clipped group, tooltips are offset by the scroll; two clicks for a destructive per-division action ("Disband" then "Sure?").
+
+**Start hint chip**: `Panel` card in the left rail above the toast, warning icon, text, a one-click `Btn` with the supply point icon, a 24 px close button.
+
+**No default-skin plate anywhere (item 3):** styles are built from an empty `GUIStyle` and only the layout numbers (margin) of the default skin are copied; copying `GUI.skin.button` keeps its grey plate in a second texture slot that is used on high-DPI screens. The icon is drawn after the caption.
+
+**Map lines:** country border = `#000000`, 2.6 screen px at every zoom; region border = `#CDCDCD`, at least 1.5 screen px, alpha from the camera size (0 beyond 48, 1 inside 26; Regions mode 1); coast `#6996BE`. The captured supply hub is a triangle (own hub: square, city: diamond).
+
 ## 5. Rules
 
 1. **Underline rule.** Active and hovered interactive elements get a 2 px Paper underline. Nothing else is underlined.
