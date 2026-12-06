@@ -7,7 +7,7 @@
 - Симуляция = `Assets/_Project/Scripts/Core` (asmdef `GS.Core`, noEngineReferences). Никакого UnityEngine, никаких float в логике — только `long` в формате Fx (1.0 = 1000), рандом только `GameState.Rng`.
 - Всё, что меняет игру, — через `ICommand` (`Core/Commands`). UI никогда не пишет в `GameState` напрямую. Это основа мультиплеера (Photon: шлём команды, не состояние).
 - Состояние (`State/GameState.cs`) — только данные: публичные поля, индексы вместо ссылок. Всё, что не сохраняется, не должно влиять на симуляцию (иначе ломаются сейвы и синхронизация).
-- Формат сейва: `GameState.CurrentVersion` (сейчас 11). Изменил состояние так, что старый сейв не загрузится, — подними версию; `SaveSystem.FromJson` отклонит старые сейвы с понятной ошибкой (`SaveVersionException`).
+- Формат сейва: `GameState.CurrentVersion` (сейчас 12). Изменил состояние так, что старый сейв не загрузится, — подними версию; `SaveSystem.FromJson` отклонит старые сейвы с понятной ошибкой (`SaveVersionException`).
 - Числа баланса — в JSON (`StreamingAssets/Data/defs`), не в коде. Новые типы эффектов: `Sim/Effects.cs` + `DataValidator`.
 - Проверка после правок ядра: тесты EditMode (`GS.Tests`) — детерминизм и сейв/лоад должны оставаться зелёными.
 - Лор: `Data/lore/zemlya_lore.json` — текст автора, не переписывать без запроса.

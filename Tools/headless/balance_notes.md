@@ -596,3 +596,35 @@ Tests: `BorderPickTests` (properties of the spread on real supply: one division 
 | c all nine ordered to one border tile (manual) | 53 / 10 / 0 / 0 / 0 / 0 / 0 | 7 of 9 at 0 % | stack 24-60, supply 0 (probe counts the unsupplied tile as stack), other 0-36; 89-109 unsupplied division-days each |
 
 Two divisions fall under 60 % in peace (56 %, day 23). Reading: **not supply** (supply loss 0, unsupplied division-days 0 in b / d: the places prefer supplied tiles and a division next to a supplied tile counts as supplied); the nine divisions start on five tiles of the capital region (2 / 2 / 2 / 1 / 2 against a soft limit of 2) and walk to the border as a column: 10 division-days over the soft stack limit at 2 organization per division above the limit and day, plus "other" (the probe's remainder: [Likely] the same stack loss on the tile just left, applied before the step). It is back to 100 % by day 80 (they stand spread, supplied, and recover). The numbers for the proposal, NOT applied: (a) no soft-limit loss for a division that is walking (`u.Path.Count > 0`) would remove the 12 + 14 points; (b) `stackOrgLossPerDay` 2.0 -> 1.0 halves them; (c) staggering the order (the front system sends 3 divisions a day) would also do it. Scenario c is a manual order to one tile and is unchanged by this item. Unspoken effect of the spread: with 18 of 21 tiles supplied the divisions that snap to a supplied tile are always supplied (the supplied-first rule), so the "unsupplied place" case only appears on lines with long gaps.
+
+---
+
+## P6: armies starving after an annexation (2026-12-06, batch 2 item 1) - rule (b) KEPT, rule (a) measured and switched OFF
+
+Two AI rules from the P6 analysis above, both deterministic, AI countries only, numbers in `rules.json` (`gen_data.py`): **(a) `aiAnnexHubDays` = 0 (off; was 60 when measured)**: `ThinkSupplyPoints` also buys a hub on the city tile of every own region annexed within that many days (read from the region's unrest timer `UnrestDays > warAnnexUnrestDays - N`, set only by `TransferRegion`, so nothing new is saved), also in peace, only while money >= 2 x cost. **(b) `aiPeaceUnsuppliedDays` = 5**: in peace an idle AI division that has been without supply for 5 days walks to the nearest supplied tile its country controls (room under the soft stack limit, divisions already walking there counted, 200 steps). New saved field `UnitState.UnsuppliedDays` (any time, reset when supplied or adjacent to supply): **save version 11 -> 12**. No start hub on every capital tile.
+
+**What the first (b) did not solve, and what was added to it.** After (a) + plain (b) 2 seeds still flagged P6 (LAB 4, VAL 5). The remaining deaths are **not starvation on own land**: two aggressors fight the same war against a third (LAB and VAL both against TNR), the peace deal gives `tnr_01` to the OTHER one, and the division stands on land of a country it is neither allied nor at war with. `Simulation.CanEnter` is false on every side, so the division cannot take a single step (trace: `FindNearest` finds nothing in 300 steps, 177-338 unsupplied days). So (b) has a second branch, modelled on `DiplomacySystem.WhitePeace` ("armies standing on the other side's land go home"): if no supplied own tile is reachable at all (200 steps, room ignored), the division is recalled to the city tile of the capital. This is a teleport, not a walk: an addition to the proposal as written; remove the `home == null` branch in `AISystem.ThinkEconomy` to drop it (P6 then returns to 2 of 10 seeds). A human country's trapped divisions are NOT recalled (the rule is AI only).
+
+**10 seeds x 5 years, all AI** (baseline = HEAD `d51a327`, which is the old behaviour; a = annex hub only; b = peace rule only; a+b; **kept = b**):
+
+| metric | baseline | a | b = kept | a + b |
+|---|---|---|---|---|
+| wars (per year) | 67 (1.34) | 70 (1.40) | 68 (1.36) | 69 (1.38) |
+| outcomes attacker won / defender won / stalemate / ongoing | 61 / 0 / 2 / 4 | 59 / 0 / 4 / 7 | 59 / 0 / 5 / 4 | 62 / 0 / 2 / 5 |
+| futile / costly / suicidal wars | 1 / 1 / 0 | 0 / 1 / 0 | 0 / 2 / 0 | 0 / 1 / 0 |
+| aggressors | LAB, OPA, TAR, VAL | same | same | same |
+| regions that changed owner per year | 1.18 (59) | 1.14 (57) | 1.20 (60) | 1.14 (57) |
+| divisions destroyed | 307 | 281 | 292 | 271 |
+| stuck division-days (P3) | 0 | 2 | 0 | 0 |
+| AI hubs built | 383 | 394 | 381 | 395 |
+| divisions destroyed in peace (PeaceLossProbe 5 years, the 10 seeds) | 63 | - | 6 | 2 (balance table) |
+| **P6 flagged seeds** | **5** (LAB 5, 4, 6, **17**, 4; VAL 5) | 2 | **0** | 0 |
+| pathology flags in total | 6 | 4 | **0** | 1 (**P2: OPA income <= 0 for 108 days, seed 7**) |
+| net / gross income a day, median country, year 5 | 33.1 / 62.2 | 33.6 / 63.3 | 31.4 / 66.0 | 29.7 / 60.8 |
+| T1 / T2 / T3 / T4 | PASS / FAIL (VER s2, 2.01 %, as before) / PASS / PASS | same | same | same |
+
+**Why (a) is off.** a + b crosses a threshold the baseline does not: P2 (income <= 0 for more than 60 days in a row) fires for OPA in seed 7 (108 days). The attribution runs put it on (a): with (a) alone it is there, with (b) alone it is not. What it is: from day 420 the seed-7 world diverges (OPA's war against SAA runs longer, its revenue stays at 20 instead of 28 a day), and OPA then runs a wartime deficit, because in war the AI's recruiting ignores the income floor (existing, see `ThinkEconomy`: "at war the army target doubles and the floor does not apply"). It is NOT the hub upkeep: an income guard on the annex hub (`c.MoneyRate - upkeep >= floor`, tried) changed no number. So (a) is a chaos trigger rather than the cause, but the rule of the task is "no new metric over its threshold, else revert", and (b) alone already brings P6 to 0, so (a) gains little (divisions lost in peace 6 -> 2). The code stays, switched off by data (`aiAnnexHubDays` 0): `PeaceStarveTests` covers it with the rule enabled.
+
+**20 seeds x 5 years** (the 10 above plus 10 more; old behaviour = both rules 0, kept = b): wars 136 -> 137, regions changed 120 -> 120, draws 5 -> 5, futile / costly / suicidal 1 / 2 / 1 -> 1 / 3 / 0, divisions destroyed 670 -> 607, P6 flagged seeds **9 of 20 -> 0**, divisions lost in peace 105 -> 6, income (year 5, net / gross) 33.1 / 62.4 -> 31.0 / 61.8, pathology flags 11 -> **0**. a + b at 20 seeds: 1 flag (the same OPA seed 7), the other 19 seeds clean.
+
+**Reading, honestly.** On 10 seeds the kept rule has stalemates 2 -> 5 and costly wars 1 -> 2 (20 seeds: 5 -> 5 and 2 -> 3): all runs diverge from about day 80 and these small counts move with every change, no pattern attributable to a mechanism. Net income of the median country is -5 % (31.0 against 33.1 on 20 seeds); per country it moves +-5 % with TAR (+20 %) and OPA (-25 %) the outliers, the usual reshuffle of who wins which war. Peace probe (LAB human, 120 days) is not touched by this item.

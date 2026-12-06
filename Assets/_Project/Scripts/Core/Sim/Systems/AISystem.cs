@@ -61,8 +61,8 @@ namespace GS.Core
             sim.ExecuteNow(new SetLawCommand { CountryIndex = c.Index, Law = war ? "extensive_conscription" : "limited_conscription" });
 
             // at war the front comes first: supply points are bought before the building queue can spend the money
-            // (balance report P4: a border region stayed without a point for 35-56 days while the queue ate the budget)
-            if (war) ThinkSupplyPoints(sim, c);
+            // (balance report P4: a border region stayed without a point for 35-56 days while the queue ate the budget); in peace only a just-annexed region gets one (P6)
+            ThinkSupplyPoints(sim, c, war);
             // in peace with a war plan: the border of the target needs supply too; while the treasury cannot pay for the point nothing new is queued (saving)
             bool saving = !war && WarPlan.Prepare(sim, c);
 
@@ -122,9 +122,35 @@ namespace GS.Core
                 var reserved = new Dictionary<int, int>();
                 foreach (var u in s.Units)
                     if (u.Owner == c.Index && u.Path.Count > 0) { int end = u.Path[u.Path.Count - 1]; int n; reserved.TryGetValue(end, out n); reserved[end] = n + 1; }
+                int homeAfter = sim.Db.Rules.AiPeaceUnsuppliedDays;
                 foreach (var u in s.Units)
                 {
                     if (u.Owner != c.Index || u.Path.Count > 0) continue;
+                    // an idle division that has stood without supply for aiPeaceUnsuppliedDays walks to the nearest supplied tile it controls (balance report P6: divisions left on a
+                    // just-annexed region beyond every hub starved to death in peace); the target needs room under the soft stack limit, counting the divisions already walking there
+                    if (homeAfter > 0 && u.UnsuppliedDays >= homeAfter && u.TrainingDays == 0 && !u.Retreating)
+                    {
+                        var home = sim.Paths.FindNearest(c.Index, u.Tile, t =>
+                        {
+                            if (s.Tiles[t].Controller != c.Index || !sim.Cache.IsSupplied(c.Index, t)) return false;
+                            int n; reserved.TryGetValue(t, out n);
+                            return sim.Cache.UnitsAt(t).Count + n < sim.StackSoft(t);
+                        }, 200);
+                        if (home != null && home.Count > 0)
+                        {
+                            u.Path = home;
+                            int end = home[home.Count - 1]; int n; reserved.TryGetValue(end, out n); reserved[end] = n + 1;
+                            continue;
+                        }
+                        // No supplied tile of its own can be reached at all, full or not (200 steps): typically two countries fought the same war against a third, the peace deal gave the
+                        // region to the OTHER one, and this division stands on land of a country it is neither allied nor at war with (CanEnter is false on every side). It goes
+                        // home like an army on the other side's land after a white peace (DiplomacySystem.WhitePeace), to the city tile of the capital.
+                        if (home == null && c.CapitalRegion >= 0 && sim.Paths.FindNearest(c.Index, u.Tile, t => s.Tiles[t].Controller == c.Index && sim.Cache.IsSupplied(c.Index, t), 200) == null)
+                        {
+                            u.Path.Clear(); sim.Cache.MoveUnit(u, s.Regions[c.CapitalRegion].CityTile);
+                            continue;
+                        }
+                    }
                     if (staging != null && staging[u.Tile]) continue;
                     // stay when on a supplied border tile and within its soft stack limit (the divisions beyond the limit move on)
                     if (IsBorder(sim, c.Index, u.Tile) && sim.Cache.IsSupplied(c.Index, u.Tile) && sim.Cache.UnitsAt(u.Tile).IndexOf(u) < sim.StackSoft(u.Tile)) continue;
@@ -177,16 +203,24 @@ namespace GS.Core
             if (off.Count > 0) sim.ExecuteNow(new ReinforceCommand { CountryIndex = c.Index, UnitIds = off, On = false });
         }
 
-        /// <summary>At war: one supply point on the city tile of every own border region (a region with a tile next to an enemy-held tile), only while money >= 2 x cost.</summary>
-        static void ThinkSupplyPoints(Simulation sim, CountryState c)
+        /// <summary>
+        /// One supply point on the city tile of every own region that needs one, only while money >= 2 x cost: at war every border region (a region with a tile next to an
+        /// enemy-held tile), at any time a region annexed within the last aiAnnexHubDays (balance report P6: the old owner's capital region came with no hub at all and the
+        /// armies left on it starved). "Annexed recently" is read from the region's unrest timer (set only by TransferRegion, counts down daily): nothing new is saved.
+        /// </summary>
+        static void ThinkSupplyPoints(Simulation sim, CountryState c, bool war)
         {
             var s = sim.State;
             long reserve = SupplyPointSystem.CostMoney(sim) * 2;
+            int annexDays = sim.Db.Rules.AiAnnexHubDays;
+            int unrestFloor = sim.Db.Rules.WarAnnexUnrestDays - annexDays;
             for (int ri = 0; ri < s.Regions.Count; ri++)
             {
                 if (c.Money < reserve) return;
                 var r = s.Regions[ri];
-                if (r.Owner != c.Index || r.Controller != c.Index || r.CityTile < 0 || !IsWarBorderRegion(sim, c.Index, r)) continue;
+                if (r.Owner != c.Index || r.Controller != c.Index || r.CityTile < 0) continue;
+                bool annexed = annexDays > 0 && r.UnrestDays > 0 && r.UnrestDays > unrestFloor;
+                if (!annexed && !(war && IsWarBorderRegion(sim, c.Index, r))) continue;
                 sim.ExecuteNow(new BuildSupplyPointCommand { CountryIndex = c.Index, Tile = r.CityTile });   // validation rejects duplicates and limits
             }
         }

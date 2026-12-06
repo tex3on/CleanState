@@ -57,6 +57,9 @@ rules = {
  "upkeepFreeDivisions":8,"upkeepPerExtraDivision":0.01,"upkeepExperienceFactor":0.5,"buildingUpkeepPerYear":0.12,"buildingUpkeepFreePerRegion":4,"buildingUpkeepPerExtra":0.06,"supplyPointUpkeepPerDay":0.5,
  # a treasury above 6 months of revenue loses 1 % of the excess per day; the AI keeps at least 15 % of revenue as net income when it queues a building
  "treasuryFreeMonths":6,"treasuryOverflowDecay":0.01,"aiMinNetIncomeShare":0.15,
+ # aiAnnexHubDays: the AI builds a supply hub on the city tile of a region annexed within N days (0 = off: measured, one new P2 flag in 10 seeds, not kept, see balance_notes.md);
+ # aiPeaceUnsuppliedDays: an idle AI division without supply for 5 days in peace walks to the nearest supplied own tile, or goes home when none is reachable (balance report P6)
+ "aiAnnexHubDays":0,"aiPeaceUnsuppliedDays":5,
  # divisions
  "divisionMaxBattalions":9,"divisionMaxSupport":3,"divisionCostFactor":0.12,
  # supply points (tile supply sources; replace the old supply_hub building)

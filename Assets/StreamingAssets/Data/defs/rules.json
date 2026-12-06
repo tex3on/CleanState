@@ -93,6 +93,8 @@
   "treasuryFreeMonths": 6,
   "treasuryOverflowDecay": 0.01,
   "aiMinNetIncomeShare": 0.15,
+  "aiAnnexHubDays": 0,
+  "aiPeaceUnsuppliedDays": 5,
   "divisionMaxBattalions": 9,
   "divisionMaxSupport": 3,
   "divisionCostFactor": 0.12,

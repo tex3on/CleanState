@@ -262,6 +262,8 @@ namespace GS.Core
         public double TreasuryFreeMonths = 0;               // a treasury above this many months of revenue leaks (0 = no leak) ...
         public double TreasuryOverflowDecay = 0;            // ... by this share of the excess per day
         public double AiMinNetIncomeShare = 0;              // the AI queues a building only if net income stays at least this share of revenue afterwards
+        public int AiAnnexHubDays = 0;                      // the AI builds a supply hub on the city tile of a region it annexed within this many days (0 = off)
+        public int AiPeaceUnsuppliedDays = 0;               // in peace an idle AI division without supply for this many days walks to the nearest supplied own tile (0 = off)
         public int SupplyRangeHexes = 8;
         /// <summary>Only for mod buildings with SupplyHub = true (the stock supply_hub building was replaced by supply points).</summary>
         public int SupplyHubRangeHexes = 6;

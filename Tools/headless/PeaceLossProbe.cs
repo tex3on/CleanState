@@ -6,7 +6,7 @@ using System; using System.Collections.Generic; using System.Linq; using GS.Core
 public static class PeaceLossProbe {
   public static int Main(string[] args) {
     string data = Environment.GetEnvironmentVariable("GS_DATA");
-    bool nohubs = args.Length > 0 && args[0] == "nohubs"; int seeds = args.Length > 1 ? int.Parse(args[1]) : 10; int days = 1825;
+    bool nohubs = args.Length > 0 && args[0] == "nohubs"; int seeds = args.Length > 1 ? int.Parse(args[1]) : 10; int days = 1825; bool dbg = Environment.GetEnvironmentVariable("GS_PL_DEBUG") == "1";   // GS_PL_DEBUG=1: the exact day, unsupplied days, path length, organization and tile of every loss
     var db = DataLoader.LoadDatabase(data); MapData map; var sc = DataLoader.LoadScenario(data, "zemlya", out map);
     ulong baseSeed = sc.Seed; if (nohubs) sc.SupplyPoints.Clear();
     for (int i = 0; i < seeds; i++) {
@@ -15,12 +15,12 @@ public static class PeaceLossProbe {
       var snap = new Dictionary<int, string>(); var causes = new Dictionary<string,int>();
       for (int d = 0; d < days; d++) {
         snap.Clear();
-        foreach (var u in st.Units) snap[u.Id] = st.Countries[u.Owner].Tag + "|" + (st.Tiles[u.Tile].Region >= 0 ? st.Regions[st.Tiles[u.Tile].Region].Id : "-") + "|own=" + (st.Tiles[u.Tile].Owner >= 0 ? st.Countries[st.Tiles[u.Tile].Owner].Tag : "-") + "|ctrl=" + (st.Tiles[u.Tile].Controller >= 0 ? st.Countries[st.Tiles[u.Tile].Controller].Tag : "-") + "|sup=" + u.Supplied + "|str=" + (u.Strength / 1000 / 20 * 20) + "|dir=" + (u.Direction != 0) + "|grp=" + (u.Group != 0);
+        foreach (var u in st.Units) snap[u.Id] = st.Countries[u.Owner].Tag + "|" + (st.Tiles[u.Tile].Region >= 0 ? st.Regions[st.Tiles[u.Tile].Region].Id : "-") + "|own=" + (st.Tiles[u.Tile].Owner >= 0 ? st.Countries[st.Tiles[u.Tile].Owner].Tag : "-") + "|ctrl=" + (st.Tiles[u.Tile].Controller >= 0 ? st.Countries[st.Tiles[u.Tile].Controller].Tag : "-") + "|sup=" + u.Supplied + "|str=" + (u.Strength / 1000 / 20 * 20) + "|dir=" + (u.Direction != 0) + "|grp=" + (u.Group != 0) + (dbg ? "|unsuppliedDays=" + u.UnsuppliedDays + "|path=" + u.Path.Count + "|org=" + (u.Organization / 1000) + "|tile=" + u.Tile : "");
         sim.Tick();
         foreach (var e in sim.Events) if (e.Type == SimEventType.UnitDestroyed && e.Country >= 0) {
           bool war = st.Wars.Any(w => w.Attackers.Contains(e.Country) || w.Defenders.Contains(e.Country));
           if (war) continue;
-          string info; snap.TryGetValue(e.Other, out info); string k = (info ?? "?") + " day" + (d / 100 * 100);
+          string info; snap.TryGetValue(e.Other, out info); string k = (info ?? "?") + (dbg ? " day" + d : " day" + (d / 100 * 100));
           int n; causes.TryGetValue(k, out n); causes[k] = n + 1;
         }
       }

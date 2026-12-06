@@ -25,6 +25,7 @@ namespace GS.Core
                 var st = Divisions.StatsOf(sim, u);
                 var cm = Commanders.ModsFor(sim, u);   // zero for divisions outside an army or without a commander
                 u.Supplied = sim.Cache.IsSupplied(u.Owner, u.Tile) || AdjacentSupplied(sim, u.Owner, u.Tile);
+                u.UnsuppliedDays = u.Supplied ? 0 : u.UnsuppliedDays + 1;
                 bool fighting = u.BattleId != 0 || CombatSystem.IsDefending(sim, u);
                 if (!u.Supplied)
                 {

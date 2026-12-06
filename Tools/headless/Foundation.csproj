@@ -26,6 +26,7 @@
     <Compile Include="StartHubTests.cs" />
     <Compile Include="CapturedHubTests.cs" />
     <Compile Include="GeneralLimitTests.cs" />
+    <Compile Include="PeaceStarveTests.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

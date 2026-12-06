@@ -267,6 +267,7 @@ namespace GS.Core
             check(rl.ManpowerPoolCapShare >= 0 && rl.ManpowerPoolCapShare < 1 && rl.ManpowerOverCapDecay >= 0 && rl.ManpowerOverCapDecay <= 1 && rl.ManpowerUpkeepPerYear >= 0, "rules: manpower pool cap, decay or upkeep invalid");
             check(rl.UpkeepFreeDivisions >= 0 && rl.UpkeepPerExtraDivision >= 0 && rl.UpkeepExperienceFactor >= 0 && rl.BuildingUpkeepPerYear >= 0 && rl.BuildingUpkeepFreePerRegion >= 0 && rl.BuildingUpkeepPerExtra >= 0 && rl.SupplyPointUpkeepPerDay >= 0, "rules: upkeep numbers must be >= 0");
             check(rl.TreasuryFreeMonths >= 0 && rl.TreasuryOverflowDecay >= 0 && rl.TreasuryOverflowDecay <= 1 && rl.AiMinNetIncomeShare >= 0 && rl.AiMinNetIncomeShare < 1, "rules: treasury overflow or AI income floor invalid");
+            check(rl.AiAnnexHubDays >= 0 && rl.AiPeaceUnsuppliedDays >= 0, "rules: aiAnnexHubDays / aiPeaceUnsuppliedDays must not be negative");
             check(rl.CommanderBaseCount >= 0 && rl.CommanderRegionsPerExtra >= 1, "rules: commander count rules invalid");
             check(rl.CommanderMaxLevel >= 1 && rl.CommanderXpLevels != null && rl.CommanderXpLevels.Count >= rl.CommanderMaxLevel - 1, "rules: commanderXpLevels needs one entry per level above 1");
             check(rl.CommanderDivisionLimit != null && rl.CommanderDivisionLimit.Count >= rl.CommanderMaxLevel && rl.CommanderDivisionLimit.TrueForAll(x => x >= 1), "rules: commanderDivisionLimit needs one entry (>= 1) per commander level");

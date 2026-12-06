@@ -16,7 +16,7 @@ public static class GeneralLimitTests
         fails = 0;
         Console.WriteLine("[general command limit and the Reserve army]");
         var rules = db.Rules;
-        Check(rules.CommanderDivisionLimit.Count >= rules.CommanderMaxLevel && rules.CommanderDivisionLimit[0] == 12 && rules.CommanderDivisionLimit[2] == 18 && rules.CommanderDivisionLimit[4] == 24 && GameState.CurrentVersion == 11,
+        Check(rules.CommanderDivisionLimit.Count >= rules.CommanderMaxLevel && rules.CommanderDivisionLimit[0] == 12 && rules.CommanderDivisionLimit[2] == 18 && rules.CommanderDivisionLimit[4] == 24 && GameState.CurrentVersion >= 11,
               "rules: major general (levels 1-2) 12, lieutenant general (3-4) 18, general (5) 24; save version " + GameState.CurrentVersion + " (ArmyGroup.Reserve)");
 
         var st = ScenarioBuilder.Build(db, sc, map); var sim = ScenarioBuilder.StartGame(db, st, sc);
@@ -82,7 +82,7 @@ public static class GeneralLimitTests
         Check(Commanders.ReserveOf(loaded.Countries[l3.Index]) != null && loaded.Countries[l3.Index].Groups.Count(x => x.Reserve) == 1, "save / load keeps the Reserve flag");
         for (int i = 0; i < 40; i++) { sim3.Tick(); simL.Tick(); }
         Check(SaveSystem.Checksum(st3) == SaveSystem.Checksum(loaded), "continuing after the load gives an identical game");
-        string old = SaveSystem.ToJson(st3).Replace("\"Version\":11", "\"Version\":10");
+        string old = SaveSystem.ToJson(st3).Replace("\"Version\":" + GameState.CurrentVersion, "\"Version\":10");
         try { SaveSystem.FromJson(old); Check(false, "a version-10 save must be rejected"); } catch (SaveVersionException) { Check(true, "a version-10 save is rejected (the save format changed: ArmyGroup.Reserve)"); }
         return fails;
     }
