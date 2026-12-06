@@ -18,6 +18,8 @@ namespace GS.Game
         Vector2 armyWinScroll;
         int armedDisband;                    // unit id waiting for the second click of its Disband button
         int lastCardGroup; float lastCardTime;
+        Rect armyPanelRect, armyWindowRect, armyStripRect;   // what the map counters and the plaque must not cover (set while drawing, used right after)
+        bool Blocked(Rect r) { return (armyPanelRect.width > 0 && r.Overlaps(armyPanelRect)) || (armyWindowRect.width > 0 && r.Overlaps(armyWindowRect)) || (armyStripRect.width > 0 && r.Overlaps(armyStripRect)); }
 
         public bool ArmyWindowOpen { get { return armyWindowOpen; } }
         public void ToggleArmyWindow() { armyWindowOpen = !armyWindowOpen; }
@@ -88,6 +90,7 @@ namespace GS.Game
                 else
                 {
                     var r = new Rect(top.x - 20, top.y - 22 - slot * 22f, 40, 20);
+                    if (Blocked(r)) continue;
                     uiRects.Add(r);
                     UiStyle.Shadow(r, 10f); UiStyle.Round(r, UiStyle.Panel, 10f);
                     UiStyle.Ring(r, UiStyle.LineStrong, 10f);
@@ -109,7 +112,7 @@ namespace GS.Game
                     var top = WorldToHud(new Vector3(centre.x, topY + 0.55f, 0f));
                     var r = new Rect(top.x - 100, top.y - 62, 200, 54);
                     r.x = Mathf.Clamp(r.x, 6f, W - 206f); r.y = Mathf.Clamp(r.y, TopH + 4f, H - 80f);
-                    DrawPlaque(r, g, units);
+                    if (!Blocked(r)) DrawPlaque(r, g, units);   // under the window or the panel the name is in their title anyway
                 }
             }
         }
@@ -122,6 +125,7 @@ namespace GS.Game
             {
                 Vector2 c = Root.Units.TokenWorld(u.Id);
                 var p = WorldToHud(new Vector3(c.x, c.y, 0f)); var q = WorldToHud(new Vector3(c.x + 1f, c.y, 0f));
+                if (Blocked(new Rect(p.x - 4, p.y - 4, 8, 8))) continue;
                 float ppu = Mathf.Max(8f, Mathf.Abs(q.x - p.x));
                 var r = new Rect(p.x - 0.52f * ppu, p.y - 0.36f * ppu, 1.04f * ppu, 0.72f * ppu);
                 var glow = new Color(UiStyle.Paper.r, UiStyle.Paper.g, UiStyle.Paper.b, 0.16f);
@@ -148,22 +152,23 @@ namespace GS.Game
             Icons.Draw(new Rect(r.xMax - 64, r.y + 6, 16, 16), "division");
             GUI.Label(new Rect(r.xMax - 46, r.y + 4, 38, 20), units.Count.ToString(), cnt);
             // general chip: a small plate with the portrait icon and the level (an empty one says "no general")
-            var chip = new Rect(r.x + 10, r.y + 28, 54, 20);
+            var chip = new Rect(r.x + 10, r.y + 28, 70, 20);
             UiStyle.Round(chip, UiStyle.Raised, 6f); UiStyle.Ring(chip, UiStyle.Line, 6f);
             Icons.Draw(new Rect(chip.x + 3, chip.y + 2, 16, 16), "general");
             var chipSt = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft, wordWrap = false, fontSize = 13, padding = new RectOffset(0, 0, 0, 0) }; chipSt.font = mono.font; chipSt.normal.textColor = cm != null ? UiStyle.Paper : Muted;
             GUI.Label(new Rect(chip.x + 22, chip.y, chip.width - 24, chip.height), cm != null ? "L" + cm.Level + "·" + Commanders.DivisionLimit(Root.Sim, cm) : "—", chipSt);
             TipRoot(chip, cm != null ? CommanderTip(cm) : Loc.T("ui_tip_no_general"));
             // organization bar (a number beside it: the fill never carries the text)
-            UiStyle.DrawBar(new Rect(r.x + 72, r.y + 33, r.width - 72 - 50, 10), org, org < 0.3f ? UiStyle.Danger : UiStyle.Paper);
+            UiStyle.DrawBar(new Rect(r.x + 88, r.y + 33, r.width - 88 - 50, 10), org, org < 0.3f ? UiStyle.Danger : UiStyle.Paper);
             var pct = new GUIStyle(chipSt) { alignment = TextAnchor.MiddleRight }; pct.normal.textColor = UiStyle.Paper;
             GUI.Label(new Rect(r.xMax - 46, r.y + 28, 38, 20), Mathf.RoundToInt(org * 100) + "%", pct);
-            TipRoot(new Rect(r.x + 72, r.y + 28, r.width - 72, 20), Loc.T("ui_organization") + " " + Mathf.RoundToInt(org * 100) + "% · " + Loc.T("ui_strength") + " " + Mathf.RoundToInt(str * 100) + "%");
+            TipRoot(new Rect(r.x + 88, r.y + 28, r.width - 88, 20), Loc.T("ui_organization") + " " + Mathf.RoundToInt(org * 100) + "% · " + Loc.T("ui_strength") + " " + Mathf.RoundToInt(str * 100) + "%");
         }
 
         // ------------------------------------------------------------------ the strip of armies
         void DrawArmyStrip(float W, float H)
         {
+            armyStripRect = new Rect(0, 0, 0, 0);
             if (Root.Player == null || panel != Panel.None || picking || dealWar != 0) return;
             var armies = PlayerArmies();
             if (armies.Count == 0) return;
@@ -173,7 +178,7 @@ namespace GS.Game
             int show = Mathf.Min(fit, armies.Count);
             int sel = CurrentArmyGroup();
             var back = Area(new Rect(x0 - 6, TopH + 6, show * (cw + gap) - gap + 12 + (armies.Count > show ? 40 : 0), ch + 12));
-            tipBounds = back;
+            tipBounds = back; armyStripRect = back;
             for (int i = 0; i < show; i++)
             {
                 var g = armies[i]; var units = ArmyUnits(g.Id); var cm = Commanders.OfArmy(Root.Player, g.Id);
@@ -398,9 +403,9 @@ namespace GS.Game
                     var rr = new Rect(0, y, w, 26); var db = new Rect(w - 96, y, 96, 26);
                     if (draw)
                     {
-                        GUI.Label(new Rect(0, y, w - 330, 26), UiStyle.Ellipsize("#" + u.Id + " " + tname, small, w - 330), small);
+                        GUI.Label(new Rect(0, y, w - 310, 26), UiStyle.Ellipsize("#" + u.Id + " " + tname, small, w - 310), small);
                         var ms = new GUIStyle(small) { wordWrap = false, fontSize = 13 }; ms.font = mono.font; ms.normal.textColor = UiStyle.Paper;
-                        GUI.Label(new Rect(w - 322, y, 220, 26), Loc.T("ui_strength") + " " + Mathf.RoundToInt(sf * 100) + "%  " + Loc.T("ui_organization") + " " + Mathf.RoundToInt(of * 100) + "%" + (u.Supplied ? "" : "  <color=" + UiStyle.HexWarn + ">!</color>"), ms);
+                        GUI.Label(new Rect(w - 300, y, 200, 26), Loc.T("ui_str_short") + " " + Mathf.RoundToInt(sf * 100) + "%  " + Loc.T("ui_org_short") + " " + Mathf.RoundToInt(of * 100) + "%" + (u.Supplied ? "" : "  <color=" + UiStyle.HexWarn + ">!</color>"), ms);
                         string err = new DisbandUnitsCommand { CountryIndex = me.Index, UnitIds = new List<int> { u.Id } }.Validate(sim);
                         GUI.enabled = err == null;
                         bool armed = armedDisband == u.Id;
@@ -436,7 +441,7 @@ namespace GS.Game
             float maxH = Mathf.Max(160f, panelRect.y - TopH - 64f);
             float h = Mathf.Min(measured + titleH + pad * 2, maxH);
             var r = new Rect(panelRect.x, panelRect.y - 8 - h, w, h);
-            Area(r); tipBounds = r;
+            Area(r); tipBounds = r; armyWindowRect = r;
             GUI.Label(new Rect(r.x + 14, r.y + 6, r.width - 70, 26), "<b>" + ArmyName(g) + "</b> · " + Loc.T("ui_army_window"), h2);
             var close = new Rect(r.xMax - 36, r.y + 6, 28, 26);
             if (Btn(close, "×", buttonC)) armyWindowOpen = false;

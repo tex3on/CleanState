@@ -219,7 +219,8 @@ namespace GS.Game
             float barH = showPanel ? ArmyBarHeight(group) : ArmyBarH;
             float y = H - barH - 8;
 
-            if (showPanel) { DrawArmyPanel(new Rect(x, y, w, barH), group); if (!CanFormArmy(group)) DrawArmyWindow(W, H, new Rect(x, y, w, barH), group); }
+            armyPanelRect = new Rect(0, 0, 0, 0); armyWindowRect = new Rect(0, 0, 0, 0);
+            if (showPanel) { armyPanelRect = new Rect(x, y, w, barH); DrawArmyPanel(new Rect(x, y, w, barH), group); if (!CanFormArmy(group)) DrawArmyWindow(W, H, new Rect(x, y, w, barH), group); }
             else { generalList = false; disbandGroup = 0; armyWindowOpen = false; }
             if (showPanel && disbandGroup != 0 && disbandGroup != group) disbandGroup = 0;
             if (CanFormArmy(group))

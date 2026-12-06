@@ -509,6 +509,8 @@
   "ui_general": "General",
   "ui_no_traits": "no traits",
   "ui_tip_no_general": "No general. Use Assign general: free generals are listed with their traits.",
+  "ui_str_short": "Str",
+  "ui_org_short": "Org",
   "ui_army_window": "Army",
   "ui_aw_front": "Front",
   "ui_aw_train": "Train and reinforce",
