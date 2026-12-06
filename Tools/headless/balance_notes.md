@@ -628,3 +628,25 @@ Two AI rules from the P6 analysis above, both deterministic, AI countries only, 
 **20 seeds x 5 years** (the 10 above plus 10 more; old behaviour = both rules 0, kept = b): wars 136 -> 137, regions changed 120 -> 120, draws 5 -> 5, futile / costly / suicidal 1 / 2 / 1 -> 1 / 3 / 0, divisions destroyed 670 -> 607, P6 flagged seeds **9 of 20 -> 0**, divisions lost in peace 105 -> 6, income (year 5, net / gross) 33.1 / 62.4 -> 31.0 / 61.8, pathology flags 11 -> **0**. a + b at 20 seeds: 1 flag (the same OPA seed 7), the other 19 seeds clean.
 
 **Reading, honestly.** On 10 seeds the kept rule has stalemates 2 -> 5 and costly wars 1 -> 2 (20 seeds: 5 -> 5 and 2 -> 3): all runs diverge from about day 80 and these small counts move with every change, no pattern attributable to a mechanism. Net income of the median country is -5 % (31.0 against 33.1 on 20 seeds); per country it moves +-5 % with TAR (+20 %) and OPA (-25 %) the outliers, the usual reshuffle of who wins which war. Peace probe (LAB human, 120 days) is not touched by this item.
+
+---
+
+## Walking column pays no soft-stack-limit loss (2026-12-06, batch 2 item 2) - measured, NOT applied
+
+Proposal: a division with `Path.Count > 0` pays no soft-stack-limit organization loss (`SupplySystem`, "soft stack limit" block in `MilitarySystems.cs`: `if (over > 0 && u.Owner >= 0 && u.Path.Count == 0)`). Target: the two divisions that fall to 56 % in the peace probe.
+
+**It fixes its target.** Peace probe (LAB human, 120 days, `bash Tools/headless/run_tests.sh peace LAB 120`), scenarios b and d: minimum organization of every division in peace (days 1-58) **100 %** (before: 86 / 70 / 56 / 56 / 56 on days 10-60; divisions 5 and 6 at 56 %, 3, 4, 9 at 73 %); org lost to stack 0 and to "other" 0 (before 12 / 14 for divisions 5 and 6). From day 59 the war with VAL starts and the minimum is battle damage (53-87 %, as before: 68 % in the old run).
+
+**It does not pass the war-metric check.** All on top of item 1 (rule `aiPeaceUnsuppliedDays` 5) unless marked, 5 game years, all AI; pathology flags (thresholds at the top of the report):
+
+| variant | seeds | flags | what | other numbers |
+|---|---|---|---|---|
+| item 1 only (committed) | 10 | 0 | - | wars 1.36, regions 1.20, stuck division-days 0, destroyed 292 |
+| literal rule (`Path.Count == 0`) | 10 | 2 | P3 OPA: one division stuck 32 and 31 days | wars 1.34, regions 1.16, stuck 3, destroyed 297 |
+| refined: pays when blocked (`Path.Count == 0 \|\| StillDays > 0`) | 10 | 1 | P3 LAB: one division stuck 38 days | wars 1.32, regions 1.12, stuck 8, destroyed 283 |
+| item 1 only | 20 | 0 | - | wars 1.37, regions 1.20, stalemates 5, destroyed 607 |
+| literal rule | 20 | **4** | P3 OPA x2 (32, 31 days), **P2 OPA income <= 0 for 79 and 86 days** | wars 1.36, regions 1.16, stalemates 3, stuck 3 |
+| refined | 20 | **2** | P3 LAB 38 days, **P2 OPA income <= 0 for 207 days** | wars 1.31, regions 1.12, stalemates 0, stuck 8 |
+| literal rule on the OLD baseline (before item 1), 10 seeds | 10 | 11 | P6 + P3 + P2 | divisions destroyed 307 -> 426 (+39 %), stuck 0 -> 20 |
+
+Every variant I measured crosses P3 (a division with an order on the same tile for more than 30 days) and, at 20 seeds, P2 (income <= 0 for more than 60 days) in at least one seed, where the committed state has none. Reading: the runs diverge from day 80 on and single flags move with any change (the item 1 variants went 0-3 stuck division-days from run to run), so no single flag proves the mechanism; but the pattern is in all six runs and always the same two kinds, and the one mechanism I can name is that a blocked division with an order stops paying for an overfull tile (the refined variant, which makes it pay again, still has a flag, so that is not all of it). The rule of the task is "war metrics must not change by more than the thresholds", so the change is NOT in the code. If the 56 % column loss matters more than these flags, the one-line change above fixes it (peace probe 100 %); alternatives not tried: stagger the order (the front system sends 3 divisions a day), or `stackOrgLossPerDay` 2.0 -> 1.0 (halves the 12 + 14 points).
