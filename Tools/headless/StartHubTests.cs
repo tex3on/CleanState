@@ -12,6 +12,13 @@ using GS.Core;
 public static class StartHubTests
 {
     static int fails;
+    // The repository root: GS_DATA is <root>/Assets/StreamingAssets/Data (run_tests.sh exports it absolute), so the root is three levels up. run_tests.sh runs the mono build from /tmp/hb,
+    // so a path relative to the current directory ("Tools/...") only works for the dotnet branch. Without GS_DATA the current directory is the root, as before.
+    static string RepoRoot()
+    {
+        string data = Environment.GetEnvironmentVariable("GS_DATA");
+        return string.IsNullOrEmpty(data) ? Directory.GetCurrentDirectory() : Path.GetFullPath(Path.Combine(data, "..", "..", ".."));
+    }
     static void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fails++; }
 
     public static int Run(Database db, ScenarioDef sc, MapData map)
@@ -86,15 +93,16 @@ public static class StartHubTests
         var inc = new StringBuilder("{\n \"_note\": \"Gross money per day on day 1 (before any upkeep) per country, measured by StartHubTests; Tools/start_hubs.py sizes the start hubs with it. Refresh: copy Tools/headless/out/start_hub_income.json here, then python Tools/regen_all.py\"");
         foreach (var kv in income) inc.Append(",\n \"" + kv.Key + "\": " + kv.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
         inc.Append("\n}\n");
-        try { Directory.CreateDirectory("Tools/headless/out"); File.WriteAllText("Tools/headless/out/start_hub_income.json", inc.ToString()); } catch (Exception e) { Console.WriteLine("  (income table not written: " + e.Message + ")"); }
+        string root = RepoRoot(), outDir = Path.Combine(root, "Tools", "headless", "out");
+        try { Directory.CreateDirectory(outDir); File.WriteAllText(Path.Combine(outDir, "start_hub_income.json"), inc.ToString()); } catch (Exception e) { Console.WriteLine("  (income table not written: " + e.Message + ")"); }
         try
         {
-            var committed = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText("Tools/start_hub_income.json")); int stale = 0; string which = "";
+            var committed = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(root, "Tools", "start_hub_income.json"))); int stale = 0; string which = "";
             foreach (var kv in income) { var tok = committed[kv.Key]; if (tok == null || Math.Abs((double)tok - kv.Value) > Math.Max(1.0, kv.Value * 0.05)) { stale++; which += " " + kv.Key; } }
             Check(stale == 0, "Tools/start_hub_income.json matches the day-1 gross income of every country" + (stale == 0 ? "" : " (STALE:" + which + "; copy out/start_hub_income.json over it and run regen_all.py)"));
         }
         catch (Exception e) { Check(false, "Tools/start_hub_income.json is readable (" + e.Message + ")"); }
-        try { Directory.CreateDirectory("Tools/headless/out"); File.WriteAllText("Tools/headless/out/start_supply_report.md", report.ToString()); } catch (Exception e) { Console.WriteLine("  (report not written: " + e.Message + ")"); }
+        try { Directory.CreateDirectory(outDir); File.WriteAllText(Path.Combine(outDir, "start_supply_report.md"), report.ToString()); } catch (Exception e) { Console.WriteLine("  (report not written: " + e.Message + ")"); }
 
         // ---- a hub really supplies (a tile far from the capital with a hub is supplied; without the hub it is not) and the player can still build
         var lab = st.Countries.First(c => c.Tag == "LAB"); int a = lab.Index;
