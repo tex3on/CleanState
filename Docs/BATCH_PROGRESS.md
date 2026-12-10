@@ -11,10 +11,10 @@ Autotest matrix helper (any session): for each script x {1280x720, 1920x1080} x 
 |---|---|---|---|
 | 0 | Notebook style rules (Docs/UI_STYLE.md section 10) | done | 645130b |
 | 1 | Notebook map (view only) | done (hash unchanged 8328662476371110295; frame 1080p 0.68 -> 0.70 ms, 720p 0.67 -> 0.66 ms) | 7727657 |
-| 2 | Clock in the top bar (view only) | in progress | |
-| 3 | World tension (Core + UI, save version bump) | todo | |
-| A | Phase A gate + push | todo | |
-| 4 | GlobeView renderer | todo | |
+| 2 | Clock in the top bar (view only) | done (hash unchanged) | bdc3627 |
+| 3 | World tension (Core + UI, save version 12 -> 13) | done (hash 5852840223380431420; median day of 100 = year 20.3) | 7296ab1 |
+| A | Phase A gate + push | done (gate green on 7296ab1) | see git log (push after this file) |
+| 4 | GlobeView renderer | in progress | |
 | 5 | Intro | todo | |
 | 6 | Map menu | todo | |
 | B | Phase B gate + push | todo | |
