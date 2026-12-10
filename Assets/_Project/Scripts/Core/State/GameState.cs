@@ -9,6 +9,9 @@ namespace GS.Core
     //  fixed-point longs (Fx) instead of floats. Derived lookups live in SimCache, not here.
     // ==========================================================================================
 
+    /// <summary>Names of the game modes (GameState.GameMode).</summary>
+    public static class GameModes { public const string Sandbox = "sandbox", Cycles = "cycles"; }
+
     public sealed class GameState
     {
         /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest; 9 = days a division has waited on an order without progress). SaveSystem rejects other versions with a clear error.</summary>
@@ -18,6 +21,9 @@ namespace GS.Core
         public GameDate Date;
         public long Tick;
         public DeterministicRandom Rng = new DeterministicRandom();
+
+        /// <summary>Game mode chosen on the map menu: GameModes.Sandbox or GameModes.Cycles (the Great Coming of week 2). Saved; a save without it is a sandbox game.</summary>
+        public string GameMode = GameModes.Sandbox;
 
         /// <summary>World tension 0..100 (Fx, 100 = 100000), TensionSystem. No gameplay effect yet (the thresholds only log).</summary>
         public long Tension;

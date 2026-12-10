@@ -1,0 +1,224 @@
+{
+ "name": "menu",
+ "timeout": 400,
+ "steps": [
+  {
+   "op": "log",
+   "text": "Map menu (batch week 1, item 6): hover and open each of the six actions; one panel caught while it unfolds; fold back; the menu over a game in progress. Run at 1280x720 and 1920x1080, EN and RU"
+  },
+  {
+   "op": "open_panel",
+   "name": "main_menu"
+  },
+  {
+   "op": "screenshot",
+   "name": "menu_rest"
+  },
+  {
+   "op": "ui",
+   "action": "menu_hover",
+   "item": "cycles"
+  },
+  {
+   "op": "screenshot",
+   "name": "1_cycles_hover"
+  },
+  {
+   "op": "hover"
+  },
+  {
+   "op": "ui",
+   "action": "menu_open",
+   "item": "cycles"
+  },
+  {
+   "op": "screenshot",
+   "name": "1_cycles_open"
+  },
+  {
+   "op": "ui",
+   "action": "menu_close"
+  },
+  {
+   "op": "ui",
+   "action": "menu_hover",
+   "item": "sandbox"
+  },
+  {
+   "op": "screenshot",
+   "name": "2_sandbox_hover"
+  },
+  {
+   "op": "hover"
+  },
+  {
+   "op": "ui",
+   "action": "menu_open",
+   "item": "sandbox"
+  },
+  {
+   "op": "screenshot",
+   "name": "2_sandbox_open"
+  },
+  {
+   "op": "ui",
+   "action": "menu_close"
+  },
+  {
+   "op": "ui",
+   "action": "menu_hover",
+   "item": "load"
+  },
+  {
+   "op": "screenshot",
+   "name": "3_load_hover"
+  },
+  {
+   "op": "hover"
+  },
+  {
+   "op": "ui",
+   "action": "menu_open",
+   "item": "load"
+  },
+  {
+   "op": "screenshot",
+   "name": "3_load_open"
+  },
+  {
+   "op": "ui",
+   "action": "menu_close"
+  },
+  {
+   "op": "ui",
+   "action": "menu_hover",
+   "item": "settings"
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_hover"
+  },
+  {
+   "op": "hover"
+  },
+  {
+   "op": "anim_clock",
+   "freeze": true
+  },
+  {
+   "op": "ui",
+   "action": "menu_open",
+   "item": "settings"
+  },
+  {
+   "op": "anim_clock",
+   "advance": 0.12
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_unfolding_120ms"
+  },
+  {
+   "op": "anim_clock",
+   "advance": 0.4
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_open"
+  },
+  {
+   "op": "ui",
+   "action": "menu_close"
+  },
+  {
+   "op": "anim_clock",
+   "advance": 0.08
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_folding_80ms"
+  },
+  {
+   "op": "anim_clock",
+   "advance": 0.4
+  },
+  {
+   "op": "anim_clock",
+   "release": true
+  },
+  {
+   "op": "ui",
+   "action": "menu_hover",
+   "item": "help"
+  },
+  {
+   "op": "screenshot",
+   "name": "5_help_hover"
+  },
+  {
+   "op": "hover"
+  },
+  {
+   "op": "ui",
+   "action": "menu_open",
+   "item": "help"
+  },
+  {
+   "op": "screenshot",
+   "name": "5_help_open"
+  },
+  {
+   "op": "ui",
+   "action": "menu_close"
+  },
+  {
+   "op": "ui",
+   "action": "menu_hover",
+   "item": "quit"
+  },
+  {
+   "op": "screenshot",
+   "name": "6_quit_hover"
+  },
+  {
+   "op": "hover"
+  },
+  {
+   "op": "ui",
+   "action": "menu_open",
+   "item": "quit"
+  },
+  {
+   "op": "screenshot",
+   "name": "6_quit_open"
+  },
+  {
+   "op": "ui",
+   "action": "menu_close"
+  },
+  {
+   "op": "start_game",
+   "country": "LAB"
+  },
+  {
+   "op": "set_speed",
+   "n": 5
+  },
+  {
+   "op": "wait_days",
+   "n": 3
+  },
+  {
+   "op": "open_panel",
+   "name": "main_menu"
+  },
+  {
+   "op": "screenshot",
+   "name": "menu_over_a_game_back_button"
+  },
+  {
+   "op": "assert",
+   "what": "no_exceptions"
+  }
+ ]
+}

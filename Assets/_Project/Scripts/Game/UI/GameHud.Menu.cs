@@ -76,9 +76,9 @@ namespace GS.Game
         }
 
         /// <summary>Settings content (language, map animations); shared by the old menu and the map menu's Settings panel.</summary>
-        void DrawSettingsBody()
+        void DrawSettingsBody(bool withTitle = true)
         {
-            GUILayout.Label(Loc.T("ui_settings"), title);
+            if (withTitle) GUILayout.Label(Loc.T("ui_settings"), title);
             GUILayout.Label(Loc.T("ui_language"), label);
             GUILayout.BeginHorizontal();
             if (LBtn("Русский", Loc.Language == "ru" ? buttonOn : button)) Root.SetLanguage("ru");

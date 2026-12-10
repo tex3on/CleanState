@@ -1,0 +1,299 @@
+using System.Collections.Generic;
+using System.IO;
+using GS.Core;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace GS.Game
+{
+    // The map menu (week 1 batch, item 6): the flat political map IS the main menu. Six actions live on regions of the map
+    // (StreamingAssets/Data/ui/menu_regions.json: region id -> action; Docs/UI_MAP.md). At rest every menu region has a thin ink
+    // outline; hover = a thicker ink outline and the action's label; a click unfolds the action's panel out of the region (300 ms,
+    // ease-out); Esc or a click outside folds it back. The camera follows the mouse a little (at most 2 % of the screen, smoothed;
+    // off with "Map animations" off). Cycles and Sandbox both lead to the country pick (GameState.GameMode remembers which).
+    // The old button menu (GameHud.Menu.cs) is only the fallback when the menu file cannot be used.
+    public sealed partial class GameHud
+    {
+        public static readonly string[] MenuActions = { "cycles", "sandbox", "load", "settings", "help", "quit" };
+
+        sealed class MenuItem
+        {
+            public string Action;
+            public readonly List<int> Regions = new List<int>(), Tiles = new List<int>();
+            public Rect World;              // bounds of its tiles (world units)
+            public Vector2 Label;           // world point of the label (centre of its tiles)
+        }
+
+        readonly Dictionary<string, MenuItem> menuItems = new Dictionary<string, MenuItem>();
+        readonly Dictionary<int, string> menuByRegion = new Dictionary<int, string>();
+        Simulation menuSim; string menuError;
+        string menuHover, menuOpen; float menuOpenAt, menuFoldAt = -1f; Rect menuFrom;
+        Vector2 parallax; bool menuFramed; Vector3 camBeforeMenu; float sizeBeforeMenu;
+
+        /// <summary>True when the map menu can be drawn (the file parsed and every action has at least one known region).</summary>
+        public bool MapMenuReady { get { EnsureMenu(); return menuError == null; } }
+        public string MenuHover { get { return menuHover; } }
+        public string MenuOpenAction { get { return menuOpen; } }
+
+        void EnsureMenu()
+        {
+            if (menuSim == Root.Sim) return;
+            menuSim = Root.Sim; menuItems.Clear(); menuByRegion.Clear(); menuError = null;
+            try
+            {
+                string path = Path.Combine(Root.DataRoot, "ui", "menu_regions.json");
+                if (!File.Exists(path)) { menuError = "no " + path; return; }
+                var regions = JObject.Parse(File.ReadAllText(path))["regions"] as JObject;
+                if (regions == null) { menuError = "menu_regions.json has no \"regions\""; return; }
+                var s = Root.Sim.State;
+                var byId = new Dictionary<string, int>();
+                for (int i = 0; i < s.Regions.Count; i++) byId[s.Regions[i].Id] = i;
+                foreach (var kv in regions)
+                {
+                    string act = ((string)kv.Value ?? "").ToLowerInvariant(); int ri;
+                    if (System.Array.IndexOf(MenuActions, act) < 0) { Debug.LogWarning("[Menu] unknown action " + act); continue; }
+                    if (!byId.TryGetValue(kv.Key, out ri)) { Debug.LogWarning("[Menu] unknown region " + kv.Key); continue; }
+                    MenuItem it; if (!menuItems.TryGetValue(act, out it)) menuItems[act] = it = new MenuItem { Action = act };
+                    it.Regions.Add(ri); it.Tiles.AddRange(s.Regions[ri].Tiles); menuByRegion[ri] = act;
+                }
+                foreach (string a in MenuActions) if (!menuItems.ContainsKey(a)) { menuError = "no region for " + a; return; }
+                foreach (var it in menuItems.Values)
+                {
+                    float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue; Vector2 sum = Vector2.zero;
+                    foreach (int t in it.Tiles)
+                    {
+                        var c = MapSpace.Center(Root.Sim.Graph, t); sum += c;
+                        x0 = Mathf.Min(x0, c.x); y0 = Mathf.Min(y0, c.y); x1 = Mathf.Max(x1, c.x); y1 = Mathf.Max(y1, c.y);
+                    }
+                    it.World = Rect.MinMaxRect(x0 - 1f, y0 - 1f, x1 + 1f, y1 + 1f);
+                    // the label stands on the item's own tile nearest to the centre of its tiles (the centre of two islands can be sea)
+                    Vector2 mid = sum / Mathf.Max(1, it.Tiles.Count); float best = float.MaxValue;
+                    foreach (int t in it.Tiles) { var c = MapSpace.Center(Root.Sim.Graph, t); float d = (c - mid).sqrMagnitude; if (d < best) { best = d; it.Label = c; } }
+                }
+            }
+            catch (System.Exception e) { menuError = e.Message; Debug.LogWarning("[Menu] " + e.Message); }
+        }
+
+        Vector2 WorldToCanvas(Vector2 w) { var p = Root.Cam.Cam.WorldToScreenPoint(new Vector3(w.x, w.y, 0f)); return new Vector2(p.x / scale, (Screen.height - p.y) / scale); }
+        Rect WorldRectToCanvas(Rect r) { Vector2 a = WorldToCanvas(new Vector2(r.xMin, r.yMax)), b = WorldToCanvas(new Vector2(r.xMax, r.yMin)); return Rect.MinMaxRect(a.x, a.y, b.x, b.y); }
+
+        /// <summary>The menu action under a canvas point (null = none, or a panel is in the way).</summary>
+        string MenuActionAt(Vector2 canvas)
+        {
+            if (OverUi(canvas)) return null;
+            Vector2 screen = new Vector2(canvas.x * scale, Screen.height - canvas.y * scale);
+            int tile = MapSpace.TileAt(Root.Sim.Graph, Root.Cam.Cam.ScreenToWorldPoint(screen));
+            if (tile < 0) return null;
+            string a; return menuByRegion.TryGetValue(Root.Sim.State.Tiles[tile].Region, out a) ? a : null;
+        }
+
+        /// <summary>The menu action under a canvas point, or null (the autotest reports it).</summary>
+        public string MenuActionAtCanvas(Vector2 canvas) { EnsureMenu(); return MenuActionAt(canvas) ?? (OverUi(canvas) ? "(under a HUD block)" : null); }
+
+        /// <summary>Opens an action's panel (unfolds from its region); the same as a click on the region. Returns false for an unknown action.</summary>
+        public bool MenuOpen(string action)
+        {
+            EnsureMenu();
+            MenuItem it; if (action == null || !menuItems.TryGetValue(action, out it)) return false;
+            menuOpen = action; menuOpenAt = AnimClock.Now; menuFoldAt = -1f; menuFrom = WorldRectToCanvas(it.World);
+            scroll = Vector2.zero;
+            return true;
+        }
+
+        /// <summary>Folds the open panel back into its region (Esc, a click outside). Returns true when there was one.</summary>
+        public bool MenuClose()
+        {
+            if (menuOpen == null) return false;
+            if (menuFoldAt < 0f) menuFoldAt = AnimClock.Now;
+            return true;
+        }
+
+        /// <summary>Frames the whole world for the menu (remembering the game camera, so "Back to the game" puts it back).</summary>
+        public void EnterMapMenu()
+        {
+            if (menuFramed) return;
+            camBeforeMenu = Root.Cam.transform.position; sizeBeforeMenu = Root.Cam.Cam.orthographicSize;
+            Root.Cam.Frame(MapSpace.Bounds(Root.Sim.Graph));
+            menuFramed = true; parallax = Vector2.zero; menuHover = null;
+        }
+
+        public void LeaveMapMenu(bool restoreCamera)
+        {
+            if (!menuFramed) return;
+            menuFramed = false; menuOpen = null; menuHover = null;
+            if (restoreCamera) { Root.Cam.FocusOn(camBeforeMenu); Root.Cam.SetSize(sizeBeforeMenu); Root.Cam.transform.position = camBeforeMenu; Root.Cam.Cam.orthographicSize = sizeBeforeMenu; }
+            Root.Map.SetMenuOutline(null, null);
+        }
+
+        /// <summary>Every frame in the menu: camera parallax (at most 2 % of the screen, smoothed), hover outline.</summary>
+        public void UpdateMapMenu()
+        {
+            if (!MapMenuReady) return;
+            EnterMapMenu();
+            var cam = Root.Cam; var b = MapSpace.Bounds(Root.Sim.Graph);
+            Vector2 target = Vector2.zero;
+            bool testStill = AutoTestRunner.Active;   // autotest: no parallax (its hover points are computed for the still camera; its real mouse is wherever the desktop left it)
+            if (AnimClock.MapAnimations && Screen.width > 0 && !testStill)
+            {
+                Vector2 mv = MouseV();   // canvas units (the autotest's hover override included)
+                Vector2 rel = new Vector2(Mathf.Clamp(mv.x * scale / Screen.width - 0.5f, -0.5f, 0.5f), Mathf.Clamp(0.5f - mv.y * scale / Screen.height, -0.5f, 0.5f));
+                float viewH = 2f * cam.Cam.orthographicSize, viewW = viewH * cam.Cam.aspect;
+                target = new Vector2(rel.x * 0.04f * viewW, rel.y * 0.04f * viewH);   // +-2 % of the screen
+            }
+            parallax = Vector2.Lerp(parallax, target, 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime));
+            cam.transform.position = new Vector3(b.center.x + parallax.x, b.center.y + parallax.y, -10f);
+            MenuItem hit = null; if (menuHover != null) menuItems.TryGetValue(menuHover, out hit);
+            Root.Map.SetMenuOutline(MenuOutlineTiles(), hit != null ? hit.Tiles : null);
+        }
+
+        List<List<int>> outlineCache;
+        List<List<int>> MenuOutlineTiles()
+        {
+            if (outlineCache != null && outlineCache.Count == menuItems.Count) return outlineCache;
+            outlineCache = new List<List<int>>();
+            foreach (string a in MenuActions) outlineCache.Add(menuItems[a].Tiles);
+            return outlineCache;
+        }
+
+        // ------------------------------------------------------------------ drawing
+        void DrawMapMenu(float W, float H)
+        {
+            if (!MapMenuReady) { DrawMainMenu(W, H); return; }   // fallback: the old button menu
+            // title plate on the paper margin left of the map (it must not lie over a menu region): as wide as the margin allows, the text wraps
+            float margin = WorldRectToCanvas(Root.Map.OceanRect).x;
+            float hw = Mathf.Clamp(margin - 28f, 210f, 360f), inner = hw - 32f;
+            var subC = new GUIContent(Loc.T("ui_world_subtitle")); var hintC = new GUIContent(Loc.T("ui_menu_hint"));
+            var wrapSmall = new GUIStyle(small) { wordWrap = true };
+            float hs = wrapSmall.CalcHeight(subC, inner), hh = wrapSmall.CalcHeight(hintC, inner);
+            float plateH = 10f + 32f + hs + 6f + hh + 14f + (Root.Player != null ? 44f : 0f);
+            var head = Area(new Rect(14f, 16f, hw, plateH));
+            GUI.Label(new Rect(head.x + 16, head.y + 10, inner, 30), "Clean State", title);
+            GUI.Label(new Rect(head.x + 16, head.y + 42, inner, hs), subC, wrapSmall);
+            GUI.Label(new Rect(head.x + 16, head.y + 48 + hs, inner, hh), hintC, wrapSmall);
+            if (Root.Player != null && Btn(new Rect(head.x + 16, head.yMax - 44, inner, 32), Loc.T("ui_menu_continue"), buttonC)) ContinueGame();
+
+            // hover: label at the region
+            if (menuOpen == null) menuHover = MenuActionAt(MouseV());
+            else menuHover = null;
+            if (menuHover != null)
+            {
+                var it = menuItems[menuHover]; var p = WorldToCanvas(it.Label);
+                string text = Loc.T("ui_menu_" + menuHover);
+                var st = new GUIStyle(h2) { alignment = TextAnchor.MiddleCenter };
+                float w = st.CalcSize(new GUIContent(text)).x + 28f;
+                var r = new Rect(p.x - w * 0.5f, p.y - 18f, w, 36f);
+                UiStyle.DrawPanel(r, null, UiStyle.RadiusSmall);
+                GUI.Label(r, text, st);
+            }
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
+            {
+                Vector2 m = Event.current.mousePosition;
+                if (menuOpen != null && !menuPanelRect.Contains(m)) { MenuClose(); Event.current.Use(); }
+                else if (menuOpen == null) { string a = MenuActionAt(m); if (a != null) { MenuOpen(a); Event.current.Use(); } }
+            }
+            if (menuOpen != null) DrawMenuPanel(W, H);
+        }
+
+        Rect menuPanelRect;
+
+        /// <summary>As tall as the content: title, text (wrapped to the panel), and the big button when the action has one.</summary>
+        float MenuPanelHeight(string action, float pw, float H)
+        {
+            float inner = pw - 64f, h = 14f + title.CalcHeight(new GUIContent("Ag"), inner) + 6f + 28f;
+            switch (action)
+            {
+                case "settings": h += 250f; break;
+                case "help": h += wrap.CalcHeight(new GUIContent(Loc.T("ui_menu_help_text")), inner) + 12f; break;
+                default:
+                    string key = action == "load" ? (File.Exists(Root.SavePath) ? "ui_menu_load_text" : "ui_menu_no_save") : "ui_menu_" + action + "_text";
+                    h += wrap.CalcHeight(new GUIContent(Loc.T(key)), inner) + 24f + 60f; break;
+            }
+            return Mathf.Min(h, H - 32f);
+        }
+
+        /// <summary>The panel of the open action: it grows out of the region's bounds (300 ms ease-out), folds back the same way (200 ms).</summary>
+        void DrawMenuPanel(float W, float H)
+        {
+            var it = menuItems[menuOpen];
+            float pw = menuOpen == "help" ? 560f : 440f;
+            float ph = MenuPanelHeight(menuOpen, pw, H);
+            var reg = WorldRectToCanvas(it.World);
+            // beside the region: right of it when there is room, else left; vertically centred on it; always on the screen
+            float x = reg.xMax + 24f + pw < W - 16f ? reg.xMax + 24f : reg.x - 24f - pw;
+            x = Mathf.Clamp(x, 16f, W - pw - 16f);
+            float y = Mathf.Clamp(reg.center.y - ph * 0.5f, 16f, H - ph - 16f);
+            var target = new Rect(x, y, pw, ph);
+            float k;
+            if (menuFoldAt >= 0f)
+            {
+                k = 1f - AnimClock.EaseOut((AnimClock.Now - menuFoldAt) / 0.2f);
+                if (k <= 0f) { menuOpen = null; menuFoldAt = -1f; return; }
+            }
+            else k = Mathf.Max(0.02f, AnimClock.EaseOut((AnimClock.Now - menuOpenAt) / 0.3f));   // opening: never "closed" at its first frame
+            if (!AnimClock.MapAnimations) k = menuFoldAt >= 0f ? 0f : 1f;
+            if (k <= 0f) { menuOpen = null; menuFoldAt = -1f; return; }
+            var r = new Rect(Mathf.Lerp(reg.x, target.x, k), Mathf.Lerp(reg.y, target.y, k), Mathf.Lerp(reg.width, target.width, k), Mathf.Lerp(reg.height, target.height, k));
+            menuPanelRect = r;
+            Area(r);
+            if (k < 0.85f) return;   // the content appears when the sheet is (almost) open
+            tipBounds = r;
+            var close = new Rect(r.xMax - 36, r.y + 10, 26, 26);
+            if (Btn(close, "×", buttonC)) MenuClose();
+            TipRoot(close, Loc.T("ui_tip_menu_close"));
+            GUILayout.BeginArea(new Rect(r.x + 20, r.y + 14, r.width - 64, r.height - 28));
+            GUILayout.Label(Loc.T("ui_menu_" + menuOpen), title);
+            GUILayout.Space(6);
+            switch (menuOpen)
+            {
+                case "cycles":
+                    GUILayout.Label(Loc.T("ui_menu_cycles_text"), wrap);
+                    GUILayout.FlexibleSpace();
+                    if (LBtn(Loc.T("ui_menu_new_game"), buttonBig)) Root.NewGame(GameModes.Cycles);
+                    break;
+                case "sandbox":
+                    GUILayout.Label(Loc.T("ui_menu_sandbox_text"), wrap);
+                    GUILayout.FlexibleSpace();
+                    if (LBtn(Loc.T("ui_menu_new_game"), buttonBig)) Root.NewGame(GameModes.Sandbox);
+                    break;
+                case "load":
+                    bool has = File.Exists(Root.SavePath);
+                    GUILayout.Label(Loc.T(has ? "ui_menu_load_text" : "ui_menu_no_save"), wrap);
+                    GUILayout.FlexibleSpace();
+                    GUI.enabled = has;
+                    if (LBtn(Loc.T("ui_load"), buttonBig)) { LeaveMapMenu(false); Root.LoadGame(); }
+                    GUI.enabled = true;
+                    break;
+                case "settings":
+                    DrawSettingsBody(false);
+                    break;
+                case "help":
+                    GUILayout.Label(Loc.T("ui_menu_help_text"), wrap);
+                    break;
+                case "quit":
+                    GUILayout.Label(Loc.T("ui_menu_quit_text"), wrap);
+                    GUILayout.FlexibleSpace();
+                    if (LBtn(Loc.T("ui_quit"), buttonBig)) Application.Quit();
+                    break;
+            }
+            GUILayout.EndArea();
+        }
+
+        /// <summary>Canvas point of an action's label (the autotest hovers it), null for an unknown action.</summary>
+        public Vector2? MenuLabelCanvas(string action)
+        {
+            EnsureMenu(); MenuItem it;
+            return action != null && menuItems.TryGetValue(action, out it) ? (Vector2?)WorldToCanvas(it.Label) : null;
+        }
+
+        /// <summary>Opens a panel already unfolded (the autotest's open_panel settings / help: no half-open sheet in the picture).</summary>
+        public bool MenuOpenNow(string action) { if (!MenuOpen(action)) return false; menuOpenAt = AnimClock.Now - 1f; return true; }
+
+        /// <summary>"Back to the game": the menu over a game in progress closes and the camera goes back where it was.</summary>
+        public void ContinueGame()
+        {
+            if (Root.Player == null) return;
+            LeaveMapMenu(true);
+            Root.Current = GameRoot.Phase.Playing;
+        }
+    }
+}

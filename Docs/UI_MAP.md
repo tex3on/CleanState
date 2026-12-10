@@ -8,6 +8,21 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 
 Black screen; the globe of «Земля» comes down to the centre (2.5 s) while it turns (one turn in 24 s); after 3 s a quiet "Click the globe" under it. Any key or click during the descent: the globe is at rest at once. A click ON the globe: it turns the map centre to you (0.6 s), unrolls into the flat map (1.4 s) while the paper comes in, and the map menu takes over. Settings > Skip intro (off by default) opens straight on the menu. Code: `Game/Bootstrap/IntroController.cs` (sound hook `IntroController.Sound`, "page_turn" at the unroll), `Game/Map/GlobeView.cs`, `GameHud.Intro.cs`. Autotests skip it unless the script says `"intro": true` (`intro.json`).
 
+## Map menu (the main menu)
+
+The flat political map is the menu (`GameHud.MapMenu.cs`). Six actions live on regions of the map; at rest each menu region has a dashed ink outline, hover = a solid ink outline 1 px thicker than a country border plus the action's label, a click unfolds the action's panel out of the region (300 ms, ease-out); Esc or a click outside folds it back (200 ms). The camera follows the mouse a little (at most 2 % of the screen, smoothed; off with Map animations off). Over a game in progress the title plate has "Back to the game" (Esc does the same once no panel is open).
+
+| Action | Regions (landmass) | Panel |
+|---|---|---|
+| Cycles | lab_01, lab_30, lab_10 (Labbsia, the south-west continent) | text, "Choose a country": a new game in Cycles mode (`GameState.GameMode` = "cycles", saved with the game; no reset yet) |
+| Sandbox | opa_05, opa_07 (the south-east continent) | text, "Choose a country": a new game, mode "sandbox" |
+| Load | fes_01, fes_07 (the western island) | loads the quick save (disabled with a note when there is none) |
+| Settings | tar_29, tar_46, tar_04, tar_20 (the southern tip of Tarkia by the strait; chosen by Daniil) | language, map animations, skip intro |
+| Help | soi_01, soi_11 (the north-western islands) | controls and keys |
+| Quit | kon_05, kon_01 (the eastern island) | "Leave Clean State?" + Quit |
+
+**File format** (`Assets/StreamingAssets/Data/ui/menu_regions.json`, edit freely, no code): `{"version": 1, "regions": {"<region id>": "<action>", ...}}`, actions `cycles | sandbox | load | settings | help | quit`; several regions may share an action (they light up together, the label stands on the action's tile nearest to the centre of its tiles). Unknown region ids and actions are skipped with a warning; when an action ends up with no region (or the file is missing or broken) the game shows the old button menu instead. Keep the regions away from the top-left paper margin (the title plate) and pick landmasses far apart, so the unfolded panels do not cover each other's regions.
+
 ## Screen layout
 
 ```
@@ -117,8 +132,9 @@ A **stretch** is what you see as one unbroken line along which your land touches
 | Select tile / divisions, move order | map: left click, drag a box, right click | 0 |
 | Close the open panel | Esc, the X, or the same side button | 0-1 |
 | Save / load | F5 / F9 (main menu: Load) | 0 |
-| Language, settings, help | Esc (no panel open) > main menu > Settings / Help | 3 |
-| Map animations on / off (ink strokes, front lines drawing themselves, the mode-switch erase, the moving ocean) | Esc > main menu > Settings > Map animations | 3 |
+| Language, settings, help | Esc (no panel open) > map menu > the Settings / Help region | 2 |
+| Map animations on / off (ink strokes, front lines drawing themselves, the mode-switch erase, the moving ocean) | Esc > map menu > Settings region > Map animations | 3 |
+| Skip the intro | Esc > map menu > Settings region > Skip intro | 3 |
 
 ## Hotkeys
 

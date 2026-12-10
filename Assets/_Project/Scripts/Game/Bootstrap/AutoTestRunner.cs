@@ -498,6 +498,14 @@ namespace GS.Game
                 case "army_window": if (s["open"] == null || (bool)s["open"]) { if (!hud.ArmyWindowOpen) hud.ToggleArmyWindow(); } else hud.CloseArmyWindow(); break;
                 case "army_section": hud.ArmySectionToggle((string)s["key"]); break;      // front | train | plans | general | divs: open / close that section of the army window
                 case "close_panel": hud.ClosePanel(); break;                              // Esc
+                case "menu_open": hud.EnterMapMenu(); ok = hud.MenuOpen((string)s["item"]); break;            // a click on a menu region of the map menu (the panel unfolds)
+                case "menu_close": ok = hud.MenuClose(); break;                                                 // Esc / a click outside: the panel folds back
+                case "menu_hover":                                                                               // the mouse on a menu region (its label point)
+                    {
+                        hud.EnterMapMenu(); var p = hud.MenuLabelCanvas((string)s["item"]);
+                        if (p == null) { r.Fail("no menu item '" + (string)s["item"] + "'"); return; }
+                        hud.SetHover(p.Value); r.Detail = "canvas " + p.Value.x.ToString("0") + "," + p.Value.y.ToString("0") + " -> " + (hud.MenuActionAtCanvas(p.Value) ?? "none"); break;
+                    }
                 case "speed": root.Speed = Mathf.Clamp((int?)s["n"] ?? 1, 0, 5); root.TickLimit = (int?)s["max_days"] ?? int.MaxValue; break;   // the speed buttons: the clock runs until the next step pauses it (max_days caps the days it may run)
                 case "general_list": hud.SetGeneralList(s["open"] == null || (bool)s["open"]); break;
                 case "front_pick": ok = hud.StartFrontPick(); break;                                   // Create front / hotkey F: enters (or leaves) the border picking mode

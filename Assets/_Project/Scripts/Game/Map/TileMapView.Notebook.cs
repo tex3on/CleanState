@@ -168,6 +168,68 @@ namespace GS.Game
             UpdateModeSwitch(now);
         }
 
+        // ------------------------------------------------------------------ the map menu outlines
+        Mesh menuMesh; object menuKey;
+
+        /// <summary>
+        /// Map menu (week 1 item 6): every menu region a dashed ink outline (1.6 px; a menu outline is its own kind of line, not a border),
+        /// the hovered one a solid ink outline 1 px thicker than a country border (3.6 px). null / null clears it. Rebuilt only when the hover changes.
+        /// </summary>
+        public void SetMenuOutline(List<List<int>> all, List<int> hovered)
+        {
+            object key = all == null ? null : (object)(hovered ?? (object)all);
+            if (menuMesh != null && ReferenceEquals(key, menuKey)) return;
+            menuKey = key;
+            if (menuMesh == null) menuMesh = MakeLayer("MenuOutline", 7);
+            var q = NewQuads(); float wpp = WorldPerPixel();
+            if (all != null)
+                foreach (var tiles in all)
+                {
+                    bool hot = ReferenceEquals(tiles, hovered);
+                    var set = new HashSet<int>(tiles);
+                    foreach (int t in tiles)
+                    {
+                        var list = chainsOfTile[t]; if (list == null) continue;
+                        foreach (int c in list)
+                        {
+                            int a = view.chainMeta[c][0], b = view.chainMeta[c][1]; int other = a == t ? b : a;
+                            if (other >= 0 && set.Contains(other)) continue;
+                            if (hot) AddChain(q, c, 3.6f * wpp, CountryBorder, 0f, WobblePixels * wpp);
+                            else AddChainDashed(q, c, 1.6f * wpp, CountryBorder, 7f * wpp, 5f * wpp);
+                        }
+                    }
+                }
+            Fill(menuMesh, q);
+        }
+
+        /// <summary>A chain as dashes (dash / gap in world units; the phase restarts per chain: chains are short).</summary>
+        void AddChainDashed(Quads q, int chain, float width, Color32 col, float dash, float gap)
+        {
+            int ps = view.chainMeta[chain][2], pc = view.chainMeta[chain][3];
+            float h = width * 0.5f, pos = 0f;
+            for (int k = 0; k + 1 < pc; k++)
+            {
+                Vector2 a = W(view.chainPts, ps + k), b = W(view.chainPts, ps + k + 1);
+                Vector2 d = b - a; float l = d.magnitude; if (l < 1e-5f) continue; d /= l;
+                for (float s0 = 0f; s0 < l; )
+                {
+                    float cyc = pos % (dash + gap);
+                    float left = cyc < dash ? dash - cyc : (dash + gap) - cyc;
+                    float s1 = Mathf.Min(l, s0 + left);
+                    if (cyc < dash)
+                    {
+                        Vector2 p0 = a + d * s0, p1 = a + d * s1; Vector2 n = new Vector2(-d.y, d.x) * h;
+                        int v = q.V.Count;
+                        q.V.Add(new Vector3(p0.x - n.x, p0.y - n.y, 0f)); q.V.Add(new Vector3(p0.x + n.x, p0.y + n.y, 0f));
+                        q.V.Add(new Vector3(p1.x + n.x, p1.y + n.y, 0f)); q.V.Add(new Vector3(p1.x - n.x, p1.y - n.y, 0f));
+                        for (int i = 0; i < 4; i++) q.C.Add(col);
+                        q.T.Add(v); q.T.Add(v + 1); q.T.Add(v + 2); q.T.Add(v); q.T.Add(v + 2); q.T.Add(v + 3);
+                    }
+                    pos += s1 - s0; s0 = s1;
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ the intro hand-over
         float introOcean = 1f;
         static readonly string[] MapLayers = { "Fill", "TileEdges", "Borders", "RegionBorders", "CountryBorders", "Cities", "Selection", "SupplyOverlay", "OccupationHatch", "InkStroke", "SupplyHatch", "OrderWarning" };

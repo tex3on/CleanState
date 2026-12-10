@@ -50,6 +50,7 @@ namespace GS.Game
             if (Root == null || Root.Sim == null) return;
             TrackTrend();
             if (panel != Panel.None && slide < 1f) slide = Mathf.Min(1f, slide + Time.unscaledDeltaTime / 0.18f);
+            if (Root.Current == GameRoot.Phase.MainMenu && GInput.Down(GKey.Escape) && !MenuClose() && Root.Player != null) ContinueGame();   // map menu: Esc folds the panel, then goes back to the game
             // hotkeys live here, not in OnGUI (OnGUI runs several times per frame)
             if (Root.Current != GameRoot.Phase.Playing || Typing) return;
             if (GInput.Down(GKey.G)) Toggle(Panel.Government);
@@ -116,7 +117,7 @@ namespace GS.Game
 
             switch (Root.Current)
             {
-                case GameRoot.Phase.MainMenu: DrawMainMenu(W, H); break;
+                case GameRoot.Phase.MainMenu: DrawMapMenu(W, H); break;   // the old button menu is its fallback
                 case GameRoot.Phase.PickCountry: DrawPickCountry(W, H); break;
                 case GameRoot.Phase.Playing: DrawPlaying(W, H); break;
             }
@@ -255,9 +256,9 @@ namespace GS.Game
             scroll = scrollB = scrollF = Vector2.zero;
             switch (name)
             {
-                case "main_menu": Root.Current = GameRoot.Phase.MainMenu; showSettings = showHelp = false; return true;
-                case "settings": Root.Current = GameRoot.Phase.MainMenu; showSettings = true; showHelp = false; return true;
-                case "help": Root.Current = GameRoot.Phase.MainMenu; showHelp = true; showSettings = false; return true;
+                case "main_menu": Root.Current = GameRoot.Phase.MainMenu; showSettings = showHelp = false; menuOpen = null; return true;
+                case "settings": Root.Current = GameRoot.Phase.MainMenu; showSettings = true; showHelp = false; if (MapMenuReady) { EnterMapMenu(); MenuOpenNow("settings"); } return true;
+                case "help": Root.Current = GameRoot.Phase.MainMenu; showHelp = true; showSettings = false; if (MapMenuReady) { EnterMapMenu(); MenuOpenNow("help"); } return true;
             }
             Panel p; string defTab = null;
             switch (name)

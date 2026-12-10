@@ -141,6 +141,14 @@ namespace GS.Game
             Speed = 0;
         }
 
+        /// <summary>A new game in a mode from the map menu (Cycles / Sandbox): the country pick follows; GameState.GameMode keeps the mode (saved with the game).</summary>
+        public void NewGame(string mode)
+        {
+            Hud.LeaveMapMenu(false);
+            NewGame();
+            Sim.State.GameMode = mode == GameModes.Cycles ? GameModes.Cycles : GameModes.Sandbox;
+        }
+
         void AttachSimulation(Simulation sim)
         {
             eventsDone = 0;
@@ -245,7 +253,7 @@ namespace GS.Game
             if (Sim == null) return;
             bool overUi = Hud.PointerOverUi();
             if (Current == Phase.Intro) { Map.UpdateBorderZoom(); return; }   // the intro owns camera and input
-            Cam.Tick(overUi || Current == Phase.MainMenu);
+            if (Current == Phase.MainMenu) Hud.UpdateMapMenu(); else { Hud.LeaveMapMenu(false); Cam.Tick(overUi); }   // any way out of the menu drops its outlines   // the map menu holds the camera on the whole world (with a little parallax)
             Units.SetVisible(Cam.Cam.orthographicSize < 45f);
 
             if (Current != Phase.MainMenu) HandleInput(overUi);

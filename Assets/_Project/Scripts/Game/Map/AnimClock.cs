@@ -10,20 +10,20 @@ namespace GS.Game
     public static class AnimClock
     {
         static bool frozen;
-        static float frozenAt;
+        static float frozenAt, offset;   // offset: after a release the clock goes on from where it was frozen (it never runs backwards)
 
         /// <summary>Seconds of real time (unscaled), or the frozen value while the autotest holds the clock.</summary>
-        public static float Now { get { return frozen ? frozenAt : Time.unscaledTime; } }
+        public static float Now { get { return frozen ? frozenAt : Time.unscaledTime + offset; } }
 
         public static bool Frozen { get { return frozen; } }
 
         /// <summary>Holds the clock at its current value (autotest).</summary>
-        public static void Freeze() { if (!frozen) { frozenAt = Time.unscaledTime; frozen = true; } }
+        public static void Freeze() { if (!frozen) { frozenAt = Time.unscaledTime + offset; frozen = true; } }
 
         /// <summary>Moves a frozen clock forward by `seconds` (autotest).</summary>
         public static void Advance(float seconds) { if (frozen) frozenAt += seconds; }
 
-        public static void Release() { frozen = false; }
+        public static void Release() { if (frozen) { offset = frozenAt - Time.unscaledTime; frozen = false; } }
 
         /// <summary>Cubic ease-out (Docs/UI_STYLE.md section 10): 1 - (1 - t)^3, t clamped to 0..1.</summary>
         public static float EaseOut(float t)

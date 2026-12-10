@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "comment": "Map menu (Docs/UI_MAP.md, 'Map menu'): region id -> action. Actions: cycles, sandbox, load, settings, help, quit. Several regions may share an action (they light up together); every action needs at least one known region, else the game falls back to the old button menu.",
+  "regions": {
+    "lab_01": "cycles",
+    "lab_30": "cycles",
+    "lab_10": "cycles",
+    "opa_05": "sandbox",
+    "opa_07": "sandbox",
+    "fes_01": "load",
+    "fes_07": "load",
+    "tar_29": "settings",
+    "tar_46": "settings",
+    "tar_04": "settings",
+    "tar_20": "settings",
+    "soi_01": "help",
+    "soi_11": "help",
+    "kon_05": "quit",
+    "kon_01": "quit"
+  }
+}
