@@ -4,13 +4,14 @@ Read this first after a context loss. One commit per numbered item. Gate after e
 
 ## Week 1 batch (notebook look, clock, world tension, globe intro, map menu), started 2026-12-10
 
-Start: HEAD e52abf4 (main), save version 12.
+Start: HEAD e52abf4 (main), save version 12, determinism hash 8328662476371110295.
+Autotest matrix helper (any session): for each script x {1280x720, 1920x1080} x {en, ru}: `GS_LANG=ru powershell -ExecutionPolicy Bypass -File Tools/autotest/run.ps1 -Script <s> -Resolution <r>`. Do not edit Assets/ while a run is going (the player rebuilds on any change).
 
 | item | what | status | commit |
 |---|---|---|---|
-| 0 | Notebook style rules (Docs/UI_STYLE.md section 10) | in progress | |
-| 1 | Notebook map (view only) | todo | |
-| 2 | Clock in the top bar (view only) | todo | |
+| 0 | Notebook style rules (Docs/UI_STYLE.md section 10) | done | 645130b |
+| 1 | Notebook map (view only) | done (hash unchanged 8328662476371110295; frame 1080p 0.68 -> 0.70 ms, 720p 0.67 -> 0.66 ms) | 7727657 |
+| 2 | Clock in the top bar (view only) | in progress | |
 | 3 | World tension (Core + UI, save version bump) | todo | |
 | A | Phase A gate + push | todo | |
 | 4 | GlobeView renderer | todo | |
