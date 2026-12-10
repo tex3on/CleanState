@@ -14,10 +14,11 @@ Autotest matrix helper (any session): for each script x {1280x720, 1920x1080} x 
 | 2 | Clock in the top bar (view only) | done (hash unchanged) | bdc3627 |
 | 3 | World tension (Core + UI, save version 12 -> 13) | done (hash 5852840223380431420; median day of 100 = year 20.3) | 7296ab1 |
 | A | Phase A gate + push | done (gate green on 7296ab1) | see git log (push after this file) |
-| 4 | GlobeView renderer | in progress | |
-| 5 | Intro | todo | |
-| 6 | Map menu | todo | |
-| B | Phase B gate + push | todo | |
+| 4 | GlobeView renderer | done | 7895084 |
+| 5 | Intro | done | 2193099 |
+| 6 | Map menu (GameState.GameMode, hash 12903239801540715744) | done | 91040a0 |
+| 7 | Notebook polish (supply palette, tags off counters, page edge, grid check) | done | 802ef1c |
+| B | Phase B gate + push | done (gate green on 802ef1c) | see git log |
 
 ---
 
