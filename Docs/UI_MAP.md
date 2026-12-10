@@ -4,6 +4,10 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 
 "Clicks" = UI clicks counted from the map with no panel open. Clicking on the map to select a tile or divisions is map interaction and is not counted. Every function below is reachable in 3 clicks or fewer.
 
+## Intro (before the menu)
+
+Black screen; the globe of «Земля» comes down to the centre (2.5 s) while it turns (one turn in 24 s); after 3 s a quiet "Click the globe" under it. Any key or click during the descent: the globe is at rest at once. A click ON the globe: it turns the map centre to you (0.6 s), unrolls into the flat map (1.4 s) while the paper comes in, and the map menu takes over. Settings > Skip intro (off by default) opens straight on the menu. Code: `Game/Bootstrap/IntroController.cs` (sound hook `IntroController.Sound`, "page_turn" at the unroll), `Game/Map/GlobeView.cs`, `GameHud.Intro.cs`. Autotests skip it unless the script says `"intro": true` (`intro.json`).
+
 ## Screen layout
 
 ```

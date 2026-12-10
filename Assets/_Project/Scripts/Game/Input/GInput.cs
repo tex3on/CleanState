@@ -42,6 +42,18 @@ namespace GS.Game
         }
 
         public static bool LeftClick { get { return ButtonDown(0); } }
+        /// <summary>Any keyboard key went down this frame (the intro: skip the descent).</summary>
+        public static bool AnyKeyDown
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                var kb = Keyboard.current; return kb != null && kb.anyKey.wasPressedThisFrame;
+#else
+                return Input.anyKeyDown;
+#endif
+            }
+        }
         public static bool LeftHeld { get { return ButtonHeld(0); } }
         public static bool LeftReleased { get { return ButtonUp(0); } }
         public static bool RightClick { get { return ButtonDown(1); } }

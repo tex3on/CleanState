@@ -154,6 +154,7 @@ namespace GS.Game
             bool anim = AnimClock.MapAnimations;
             float now = AnimClock.Now;
             paperMat.SetFloat("_Wpp", wpp);
+            paperMat.SetFloat("_OceanAlpha", introOcean);
             paperMat.SetFloat("_Boil", anim ? Mathf.Floor(now * 3f) % 3f : 0f);       // stepped, at most 3 frames per second; still when animations are off
             // hatching: about HatchPixels apart at every zoom, the spacing steps in powers of two (anchored to the world, so it does not swim)
             float step = Mathf.Pow(2f, Mathf.Round(Mathf.Log(HatchPixels * wpp / 0.5f, 2f))) * 0.5f;
@@ -165,6 +166,22 @@ namespace GS.Game
             // tile edges: only when zoomed in (flat fills at the whole-world view), like the region borders
             if (ViewCamera != null) edgeMat.color = new Color(1f, 1f, 1f, RegionBorderAlpha(Mode, ViewCamera.orthographicSize));
             UpdateModeSwitch(now);
+        }
+
+        // ------------------------------------------------------------------ the intro hand-over
+        float introOcean = 1f;
+        static readonly string[] MapLayers = { "Fill", "TileEdges", "Borders", "RegionBorders", "CountryBorders", "Cities", "Selection", "SupplyOverlay", "OccupationHatch", "InkStroke", "SupplyHatch", "OrderWarning" };
+
+        /// <summary>
+        /// The intro reveals the page in steps (u = its unroll, 1 = normal): only the bare paper while the globe is round and opening,
+        /// then the sea wash (from u 0.6), then the map layers (from u 0.8) under the almost flat globe, which fades out on top of them.
+        /// </summary>
+        public void SetIntroReveal(float u)
+        {
+            bool layers = u >= 0.8f;
+            foreach (string n in MapLayers) { var t = transform.Find(n); if (t != null) { var r = t.GetComponent<MeshRenderer>(); if (r != null) r.enabled = layers; } }
+            introOcean = Mathf.Clamp01((u - 0.6f) / 0.4f);
+            if (paperMat != null) paperMat.SetFloat("_OceanAlpha", introOcean);
         }
 
         /// <summary>The ocean frame of the page (world units): the map's extent the paper, the globe and the menu work with.</summary>

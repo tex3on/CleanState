@@ -29,7 +29,7 @@ namespace GS.Game
 
             if (showSettings)
             {
-                var s = Area(new Rect(580, H / 2 - 300, 420, 250));
+                var s = Area(new Rect(580, H / 2 - 300, 420, 320));
                 GUILayout.BeginArea(new Rect(s.x + 20, s.y + 16, s.width - 40, s.height - 30));
                 DrawSettingsBody();
                 GUILayout.EndArea();
@@ -92,6 +92,14 @@ namespace GS.Game
             if (LBtn(Loc.T("ui_off"), !anim ? buttonOn : button)) AnimClock.MapAnimations = false;
             GUILayout.EndHorizontal();
             TipRoot(GUILayoutUtility.GetLastRect(), Loc.T("ui_tip_map_animations"));
+            GUILayout.Space(10);
+            GUILayout.Label(Loc.T("ui_skip_intro"), label);
+            GUILayout.BeginHorizontal();
+            bool skip = AnimClock.SkipIntro;
+            if (LBtn(Loc.T("ui_on"), skip ? buttonOn : button)) AnimClock.SkipIntro = true;
+            if (LBtn(Loc.T("ui_off"), !skip ? buttonOn : button)) AnimClock.SkipIntro = false;
+            GUILayout.EndHorizontal();
+            TipRoot(GUILayoutUtility.GetLastRect(), Loc.T("ui_tip_skip_intro"));
         }
 
         static string Rank(JObject lore, string key, string locKey)

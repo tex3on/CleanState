@@ -64,7 +64,7 @@ namespace UnityEngine
     public static class Debug { public static void Log(object o) { } public static void LogWarning(object o) { } public static void LogError(object o) { } public static void LogException(Exception e) { } }
     public static class Random { public static float value; }
     public enum KeyCode { None, W, A, S, D, UpArrow, DownArrow, LeftArrow, RightArrow, Space, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, F5, F9, Escape, LeftShift, R, F, G, L, Q, Plus, Minus, Equals, KeypadPlus, KeypadMinus, RightShift, E, P, M, T, V, Return }
-    public static class Input { public static bool GetKey(KeyCode k) { return false; } public static bool GetKeyDown(KeyCode k) { return false; } public static Vector3 mousePosition; public static Vector2 mouseScrollDelta; public static bool GetMouseButton(int b) { return false; } public static bool GetMouseButtonDown(int b) { return false; } public static bool GetMouseButtonUp(int b) { return false; } }
+    public static class Input { public static bool anyKeyDown; public static bool GetKey(KeyCode k) { return false; } public static bool GetKeyDown(KeyCode k) { return false; } public static Vector3 mousePosition; public static Vector2 mouseScrollDelta; public static bool GetMouseButton(int b) { return false; } public static bool GetMouseButtonDown(int b) { return false; } public static bool GetMouseButtonUp(int b) { return false; } }
     public class RuntimeInitializeOnLoadMethod : Attribute { public RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType t) { } }
     public enum RuntimeInitializeLoadType { AfterSceneLoad }
     public enum FontStyle { Normal, Bold }

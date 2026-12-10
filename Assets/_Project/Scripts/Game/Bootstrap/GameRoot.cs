@@ -14,7 +14,7 @@ namespace GS.Game
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
-        public enum Phase { MainMenu, PickCountry, Playing }
+        public enum Phase { MainMenu, PickCountry, Playing, Intro }
 
         public string ScenarioId = "zemlya";
         public string Language = "en";
@@ -28,6 +28,7 @@ namespace GS.Game
         public UnitLayer Units;
         public FrontLayer FrontView;
         public GlobeView Globe;
+        public IntroController Intro;
         public StrategyCamera Cam;
         public GameHud Hud;
         public Phase Current = Phase.MainMenu;
@@ -88,6 +89,8 @@ namespace GS.Game
             Units = new GameObject("Units").AddComponent<UnitLayer>();
             FrontView = new GameObject("Fronts").AddComponent<FrontLayer>();
             Globe = new GameObject("Globe").AddComponent<GlobeView>();
+            Intro = gameObject.AddComponent<IntroController>();
+            Intro.Root = this;
             Hud = gameObject.AddComponent<GameHud>();
             Hud.Root = this;
         }
@@ -108,6 +111,8 @@ namespace GS.Game
                 foreach (var e in DataValidator.Validate(Db, Scenario)) Debug.LogWarning("[Data] " + e);
                 NewGame(); // the world is visible behind the main menu
                 Current = Phase.MainMenu;
+                // the intro (globe): not with the setting "Skip intro", and in an autotest only when the script asks for it ("intro": true)
+                if (!AnimClock.SkipIntro && (!AutoTestRunner.Active || AutoTestRunner.WantsIntro)) { Current = Phase.Intro; Intro.Begin(); }
             }
             catch (Exception e)
             {
@@ -149,6 +154,9 @@ namespace GS.Game
             SelectedTile = SelectedRegion = -1;
             Map.ShowSelection(-1, -1);
         }
+
+        /// <summary>The intro has unrolled onto the map: the map menu takes over.</summary>
+        public void EndIntro() { if (Current == Phase.Intro) Current = Phase.MainMenu; }
 
         public void StartAs(int country)
         {
@@ -236,6 +244,7 @@ namespace GS.Game
         {
             if (Sim == null) return;
             bool overUi = Hud.PointerOverUi();
+            if (Current == Phase.Intro) { Map.UpdateBorderZoom(); return; }   // the intro owns camera and input
             Cam.Tick(overUi || Current == Phase.MainMenu);
             Units.SetVisible(Cam.Cam.orthographicSize < 45f);
 

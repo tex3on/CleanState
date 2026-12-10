@@ -724,6 +724,13 @@ NOTEBOOK_EN = {
  "ui_tension_up":"World tension passed {0}","ui_tension_down":"World tension fell below {0}",
  "tension_cause_war":"War: {0} → {1}","tension_cause_peace":"Peace: {0} ↔ {1}","tension_cause_region":"{1} passed to {0}","tension_cause_capital":"{0} took the capital of {1}",
  "tension_cause_capitulation":"{0} capitulated","tension_cause_food":"Food shortage in {0} regions","tension_cause_calm":"A month without war",
+ "ui_intro_hint":"Click the globe","ui_skip_intro":"Skip intro","ui_tip_skip_intro":"Open the game straight on the map menu, without the globe.",
+ "ui_menu_cycles":"Cycles","ui_menu_sandbox":"Sandbox","ui_menu_load":"Load","ui_menu_settings":"Settings","ui_menu_help":"Help","ui_menu_quit":"Quit",
+ "ui_menu_cycles_text":"A world that ends. When world tension reaches 100, the Great Coming resets the world and a new cycle begins. The reset arrives in the next version: for now this is a normal game that remembers it is a Cycles game.",
+ "ui_menu_sandbox_text":"A world without an end: no Great Coming, play as long as you like.",
+ "ui_menu_new_game":"Choose a country","ui_menu_load_text":"Load the quick save (F5 saves, F9 loads in the game).","ui_menu_no_save":"There is no quick save yet.",
+ "ui_menu_quit_text":"Leave Clean State?","ui_menu_continue":"Back to the game","ui_menu_hint":"Point at a lit region of the map","ui_tip_menu_close":"Close (Esc)",
+ "ui_menu_help_text":"The world of Zemlya was drawn in a school notebook. Pick a country, build divisions, draw fronts along borders and keep them supplied.\n\nMouse: left click selects, drag a box selects divisions, right click moves them. Keys: Space pause, 1-5 speed, F create a front for the selected army, V supply map, Esc closes, F5 / F9 save / load.",
 }
 NOTEBOOK_RU = {
  "ui_map_animations":"Анимация карты","ui_tip_map_animations":"Чернильный штрих, когда граница меняет хозяина, линии фронта, которые рисуются сами, стирание при смене режима карты и движение океана. Выключено: на карте ничего не движется.",
@@ -733,6 +740,13 @@ NOTEBOOK_RU = {
  "ui_tension_up":"Мировая напряжённость превысила {0}","ui_tension_down":"Мировая напряжённость опустилась ниже {0}",
  "tension_cause_war":"Война: {0} → {1}","tension_cause_peace":"Мир: {0} ↔ {1}","tension_cause_region":"{1} отошёл к {0}","tension_cause_capital":"{0}: взята столица {1}",
  "tension_cause_capitulation":"{0} капитулировала","tension_cause_food":"Нехватка еды в регионах: {0}","tension_cause_calm":"Месяц без войны",
+ "ui_intro_hint":"Нажми на глобус","ui_skip_intro":"Пропускать заставку","ui_tip_skip_intro":"Открывать игру сразу на меню-карте, без глобуса.",
+ "ui_menu_cycles":"Циклы","ui_menu_sandbox":"Песочница","ui_menu_load":"Загрузить","ui_menu_settings":"Настройки","ui_menu_help":"Справка","ui_menu_quit":"Выход",
+ "ui_menu_cycles_text":"Мир, у которого есть конец. Когда мировая напряжённость дойдёт до 100, Великое Пришествие сотрёт мир и начнётся новый цикл. Сброс появится в следующей версии: пока это обычная игра, которая помнит, что она — игра в циклы.",
+ "ui_menu_sandbox_text":"Мир без конца: без Великого Пришествия, играй сколько хочешь.",
+ "ui_menu_new_game":"Выбрать страну","ui_menu_load_text":"Загрузить быстрое сохранение (в игре F5 — сохранить, F9 — загрузить).","ui_menu_no_save":"Быстрого сохранения пока нет.",
+ "ui_menu_quit_text":"Выйти из Clean State?","ui_menu_continue":"Вернуться в игру","ui_menu_hint":"Наведи на выделенный регион карты","ui_tip_menu_close":"Закрыть (Esc)",
+ "ui_menu_help_text":"Мир «Земля» нарисован в школьной тетради. Выбери страну, собери дивизии, проведи фронты по границам и держи их на снабжении.\n\nМышь: левая кнопка — выбор, рамка — выбор дивизий, правая — приказ идти. Клавиши: Пробел — пауза, 1–5 — скорость, F — фронт для выбранной армии, V — карта снабжения, Esc — закрыть, F5 / F9 — сохранить / загрузить.",
 }
 ru.update(PEACE_RU)
 ru.update(NOTEBOOK_RU)

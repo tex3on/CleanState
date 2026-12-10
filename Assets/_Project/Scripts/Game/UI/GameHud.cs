@@ -80,7 +80,7 @@ namespace GS.Game
         /// <summary>True when the mouse is over any HUD rectangle drawn last frame (map clicks are ignored there).</summary>
         public bool PointerOverUi()
         {
-            if (Root.Current == GameRoot.Phase.MainMenu) return true;
+            if (Root.Current == GameRoot.Phase.MainMenu || Root.Current == GameRoot.Phase.Intro) return true;
             return OverUi(MouseV());
         }
 
