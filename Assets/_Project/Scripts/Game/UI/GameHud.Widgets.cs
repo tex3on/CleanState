@@ -250,11 +250,7 @@ namespace GS.Game
 
         static string TemplateName(DivisionTemplate t) { return t.Name != null && t.Name.StartsWith("tpl_") ? Loc.T(t.Name) : t.Name; }
 
-        static Color FlagColor(CountryState c)
-        {
-            Color col;
-            return !string.IsNullOrEmpty(c.Color) && ColorUtility.TryParseHtmlString(c.Color, out col) ? col : Color.gray;
-        }
+        static Color FlagColor(CountryState c) { return NotebookPalette.Of(c); }   // the same colour as the country's fill on the notebook map
 
         /// <summary>
         /// Flag placeholder. The hotbar flag (withTag): the country colour fills the window of the `flag_frame` icon, the frame is drawn over it and the country code stands in

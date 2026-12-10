@@ -711,7 +711,17 @@ PEACE_RU = {
  "err_score_too_low":"Не хватает очков войны для этого договора",
 }
 assert set(PEACE_EN) == set(PEACE_RU), "PEACE strings: en/ru keys differ: " + str(sorted(set(PEACE_EN) ^ set(PEACE_RU)))
+# Week 1 batch (2026-12-10): notebook map, clock, world tension, globe intro, map menu. English first, Russian is the translation.
+NOTEBOOK_EN = {
+ "ui_map_animations":"Map animations","ui_tip_map_animations":"Ink strokes when a border changes hands, front lines that draw themselves, the erase between map modes and the moving ocean. Off: nothing on the map moves.",
+ "ui_on":"On","ui_off":"Off",
+}
+NOTEBOOK_RU = {
+ "ui_map_animations":"Анимация карты","ui_tip_map_animations":"Чернильный штрих, когда граница меняет хозяина, линии фронта, которые рисуются сами, стирание при смене режима карты и движение океана. Выключено: на карте ничего не движется.",
+ "ui_on":"Вкл.","ui_off":"Выкл.",
+}
 ru.update(PEACE_RU)
+ru.update(NOTEBOOK_RU)
 w("localization/ru.json", keep_world_names("ru", ru))
 en = {
  # terrain, resources
@@ -789,6 +799,7 @@ en.update(CMD_EN)
 en.update(HUD_EN)
 en.update(ARMY_EN)
 en.update(PEACE_EN)
+en.update(NOTEBOOK_EN)
 import re as _re
 assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
 assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"

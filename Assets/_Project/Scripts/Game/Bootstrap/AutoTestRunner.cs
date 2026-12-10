@@ -230,6 +230,8 @@ namespace GS.Game
                 case "screenshot": return Screenshot(s, r);
                 case "assert": return Instant(() => Assert(s, r));
                 case "log": return Instant(() => { Note("log: " + (string)s["text"]); r.Detail = (string)s["text"]; });
+                case "perf": return Perf(s, r);
+                case "anim_clock": return Instant(() => AnimClockStep(s, r));
             }
             r.Fail("unknown op '" + (string)s["op"] + "'");
             return Instant(() => { });
@@ -335,8 +337,40 @@ namespace GS.Game
             r.Detail = "hover " + (float)s["x"] + "," + (float)s["y"];
         }
 
+        /// <summary>
+        /// perf{frames=300, label?}: average and 95th-percentile frame time with vSync and the frame cap off (restored afterwards);
+        /// the game stays paused, so it measures drawing only. Recorded in the step detail and in report.json "perf".
+        /// </summary>
+        IEnumerator Perf(JObject s, StepResult r)
+        {
+            int n = (int?)s["frames"] ?? 300;
+            int vs = QualitySettings.vSyncCount, fr = Application.targetFrameRate;
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            for (int i = 0; i < 30; i++) yield return null;      // warm up
+            var ms = new List<float>(n);
+            for (int i = 0; i < n; i++) { yield return null; ms.Add(Time.unscaledDeltaTime * 1000f); }
+            QualitySettings.vSyncCount = vs; Application.targetFrameRate = fr;
+            ms.Sort(); float sum = 0f; foreach (float m in ms) sum += m;
+            string line = ((string)s["label"] ?? "perf") + " " + Screen.width + "x" + Screen.height + ": avg " + (sum / n).ToString("0.00", CultureInfo.InvariantCulture) + " ms, p95 " + ms[(int)(n * 0.95f)].ToString("0.00", CultureInfo.InvariantCulture) + " ms over " + n + " frames";
+            perfLines.Add(line); Note(line);
+            r.Detail = line;
+        }
+
+        readonly List<string> perfLines = new List<string>();
+
+        /// <summary>anim_clock{freeze:true} holds the view animation clock, {advance:s} moves it on, {release:true} lets it run (AnimClock).</summary>
+        void AnimClockStep(JObject s, StepResult r)
+        {
+            if ((bool?)s["release"] == true) { AnimClock.Release(); r.Detail = "released"; return; }
+            if ((bool?)s["freeze"] == true) AnimClock.Freeze();
+            if (s["advance"] != null) AnimClock.Advance((float)s["advance"]);
+            if (s["animations"] != null) AnimClock.MapAnimations = (bool)s["animations"];
+            r.Detail = "clock " + AnimClock.Now.ToString("0.000", CultureInfo.InvariantCulture) + (AnimClock.Frozen ? " (frozen)" : "") + ", map animations " + (AnimClock.MapAnimations ? "on" : "off");
+        }
+
         IEnumerator CameraStep(JObject s, StepResult r)
         {
+            if ((bool?)s["whole"] == true) root.Cam.Frame(MapSpace.Bounds(root.Sim.Graph));   // the whole-world view of a new game
             if (s["tile"] != null) root.Cam.FocusOn(MapSpace.Center(root.Sim.Graph, Tile(s["tile"])));
             if (s["size"] != null) root.Cam.SetSize((float)s["size"]);
             yield return null;
@@ -490,7 +524,8 @@ namespace GS.Game
             {
                 int oc = Country(s["country"]), ori = RegionIndex(s["region"]), moved = 0;
                 foreach (int t in st.Regions[ori].Tiles) if (st.Tiles[t].Controller != oc) { sim.SetController(t, oc); moved++; }
-                if (st.Regions[ori].CityTile >= 0) root.Cam.FocusOn(MapSpace.Center(sim.Graph, st.Regions[ori].CityTile));
+                if (st.Regions[ori].CityTile >= 0 && (bool?)s["focus"] != false) root.Cam.FocusOn(MapSpace.Center(sim.Graph, st.Regions[ori].CityTile));
+                if ((bool?)s["refresh"] == true) root.RefreshMapNow(true);   // redraw now, like a controller change in a tick (the border ink stroke runs)
                 r.Detail = st.Countries[oc].Tag + " now holds " + moved + " tiles of " + st.Regions[ori].Id;
                 return;
             }
@@ -872,6 +907,7 @@ namespace GS.Game
                 ["failures"] = failures,
                 ["logErrors"] = errs,
                 ["screenshots"] = new JArray(screenshots),
+                ["perf"] = new JArray(perfLines),
                 ["steps"] = steps,
             };
             try

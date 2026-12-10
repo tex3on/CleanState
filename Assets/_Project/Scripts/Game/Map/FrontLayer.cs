@@ -28,9 +28,41 @@ namespace GS.Game
         float next, lastOrtho;
         static Material mat;
 
+        // ------------------------------------------------------------------ draw-in of a new front line (UI_STYLE section 10: 400 ms, ease-out)
+        public const float DrawInSeconds = 0.40f;
+        readonly Dictionary<int, float> dirBorn = new Dictionary<int, float>();   // direction id -> when it first appeared (AnimClock); -1000 = before this map was shown
+        bool primed; bool drawingIn;
+
+        /// <summary>How much of a direction's line is drawn (0..1): new lines grow along their length, then stay whole.</summary>
+        float DrawnFraction(int dirId)
+        {
+            float born;
+            if (!dirBorn.TryGetValue(dirId, out born)) { born = primed && AnimClock.MapAnimations ? AnimClock.Now : -1000f; dirBorn[dirId] = born; }
+            float t = (AnimClock.Now - born) / DrawInSeconds;
+            if (t < 1f) drawingIn = true;
+            return AnimClock.EaseOut(t);
+        }
+
+        /// <summary>The first part of a polyline, `frac` of its length.</summary>
+        static List<Vector2> Head(List<Vector2> p, float frac)
+        {
+            if (frac >= 1f || p.Count < 2) return p;
+            float total = 0f; for (int i = 0; i + 1 < p.Count; i++) total += (p[i + 1] - p[i]).magnitude;
+            float want = total * Mathf.Max(0f, frac), acc = 0f;
+            var o = new List<Vector2> { p[0] };
+            for (int i = 0; i + 1 < p.Count; i++)
+            {
+                float sl = (p[i + 1] - p[i]).magnitude;
+                if (acc + sl >= want) { o.Add(Vector2.Lerp(p[i], p[i + 1], sl > 0f ? (want - acc) / sl : 0f)); return o; }
+                o.Add(p[i + 1]); acc += sl;
+            }
+            return o;
+        }
+
         public void Init(Simulation simulation, MapViewData data, GameRoot r)
         {
             sim = simulation; view = data; root = r; next = 0;
+            dirBorn.Clear(); primed = false;
             chainsOfTile = new Dictionary<int, List<int>>();
             if (view != null)
                 for (int c = 0; c < view.chainMeta.Length; c++)
@@ -191,6 +223,20 @@ namespace GS.Game
             }
         }
 
+        /// <summary>A dash drawn as a parallelogram whose ends lean 45 degrees (a hatch stroke laid along the line); grow = extra length at both ends (casing).</summary>
+        void Slanted(List<Vector2> p, float width, float grow, Color32 col, float z)
+        {
+            if (p.Count < 2) return;
+            Vector2 a = p[0], b = p[p.Count - 1], d = b - a; float l = d.magnitude; if (l < 1e-5f) return;
+            d /= l; a -= d * grow; b += d * grow;
+            Vector2 n = new Vector2(-d.y, d.x) * (width * 0.5f), lean = d * (width * 0.5f);
+            int v = V.Count;
+            V.Add(new Vector3(a.x - n.x - lean.x, a.y - n.y - lean.y, z)); V.Add(new Vector3(a.x + n.x + lean.x, a.y + n.y + lean.y, z));
+            V.Add(new Vector3(b.x + n.x + lean.x, b.y + n.y + lean.y, z)); V.Add(new Vector3(b.x - n.x - lean.x, b.y - n.y - lean.y, z));
+            for (int i = 0; i < 4; i++) C.Add(col);
+            T.Add(v); T.Add(v + 1); T.Add(v + 2); T.Add(v); T.Add(v + 2); T.Add(v + 3);
+        }
+
         void Tri(Vector2 a, Vector2 b, Vector2 c, Color32 col, float z)
         {
             int v = V.Count; V.Add(new Vector3(a.x, a.y, z)); V.Add(new Vector3(b.x, b.y, z)); V.Add(new Vector3(c.x, c.y, z));
@@ -316,10 +362,11 @@ namespace GS.Game
             {
                 if (raw.Count < 2) continue;
                 var line = Thin(Smooth(raw, 2), px * 3f);
-                foreach (var piece in Dash(line, 15f * px, 9f * px))
+                // notebook style (UI_STYLE section 10): the dashes are slanted like hatch strokes, same colour and casing as before
+                foreach (var piece in Dash(line, 13f * px, 8f * px))
                 {
-                    Strip(piece, (widthPx + 5f) * px, new Color(0f, 0f, 0f, 0.7f * strength), -0.215f);
-                    Strip(piece, widthPx * px, new Color(NoSupply.r, NoSupply.g, NoSupply.b, strength), -0.225f);
+                    Slanted(piece, (widthPx + 5f) * px, 2.5f * px, new Color(0f, 0f, 0f, 0.7f * strength), -0.215f);
+                    Slanted(piece, widthPx * px, 0f, new Color(NoSupply.r, NoSupply.g, NoSupply.b, strength), -0.225f);
                 }
             }
         }
@@ -341,7 +388,7 @@ namespace GS.Game
             if (sim == null || view == null || mesh == null) return;
             var cam = Camera.main; float ortho = cam != null ? cam.orthographicSize : 30f;
             UpdateGlow(ortho);
-            if (Time.unscaledTime < next && Mathf.Abs(ortho - lastOrtho) < lastOrtho * 0.03f) return;
+            if (!drawingIn && Time.unscaledTime < next && Mathf.Abs(ortho - lastOrtho) < lastOrtho * 0.03f) return;   // a line that is drawing itself rebuilds every frame
             next = Time.unscaledTime + 0.25f; lastOrtho = ortho;
             Rebuild(ortho * 2f / Mathf.Max(1, Screen.height));
         }
@@ -377,6 +424,7 @@ namespace GS.Game
         {
             V.Clear(); C.Clear(); T.Clear(); Tags.Clear();
             var s = sim.State;
+            drawingIn = false;
             if (s.PlayerCountry >= 0)
             {
                 bool all = root != null && root.Hud != null && root.Hud.FrontsPanelOpen;
@@ -395,6 +443,7 @@ namespace GS.Game
                         Color c = attack ? Attack : Hold;
                         Vector2 enemySide;
                         var lines = Stitch(d.Tiles, f.Enemy, out enemySide);
+                        float drawn = DrawnFraction(d.Id);
                         float w = (full ? (d.Main ? MainPx : FullPx) : FaintPx) * px;
                         Color32 col = full ? (Color32)c : (Color32)new Color(c.r, c.g, c.b, 0.55f);
                         Vector2 arrowFrom = Vector2.zero, arrowDir = Vector2.zero; float best = 0f;
@@ -402,7 +451,9 @@ namespace GS.Game
                         foreach (var raw in lines)
                         {
                             if (raw.Count < 2) continue;
-                            var line = Thin(Smooth(raw, 2), px * 3f);
+                            var whole = Thin(Smooth(raw, 2), px * 3f);
+                            var line = Head(whole, drawn);
+                            if (line.Count < 2) continue;
                             if (full)
                             {
                                 foreach (var piece in dashed ? Dash(line, DashPx * px, GapPx * px) : new List<List<Vector2>> { line })
@@ -433,7 +484,7 @@ namespace GS.Game
                                 }
                             }
                         }
-                        if (supplyKnown)   // the tiles of this direction without supply: a dashed band over the line (thin on faint lines)
+                        if (supplyKnown && drawn >= 1f)   // the tiles of this direction without supply: a dashed band over the line (thin on faint lines); after the line has drawn itself
                         {
                             var bad = StretchSupply.UnsuppliedTiles(sim, f.Owner, d.Tiles);
                             if (bad.Count > 0) AddNoSupply(bad, f.Enemy, px, full ? 1f : 0.7f, full ? 8f : 5f);
@@ -443,6 +494,7 @@ namespace GS.Game
                     }
                 }
             }
+            primed = true;
             mesh.Clear();
             if (V.Count == 0) return;
             mesh.SetVertices(V); mesh.SetColors(C); mesh.SetTriangles(T, 0);

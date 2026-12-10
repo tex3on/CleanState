@@ -71,7 +71,7 @@ namespace GS.Game
             camGo.tag = "MainCamera";
             var cam = camGo.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color32(170, 205, 232, 255);
+            cam.backgroundColor = NotebookPalette.Paper;   // the page (the notebook map draws its own paper quad on top)
             cam.orthographic = true; cam.orthographicSize = 30f;
             camGo.transform.position = new Vector3(0, 0, -10);
             Cam = camGo.GetComponent<StrategyCamera>();
@@ -93,6 +93,7 @@ namespace GS.Game
                 if (Directory.Exists(modDir)) mods.AddRange(Directory.GetDirectories(modDir));
                 Db = DataLoader.LoadDatabase(DataRoot, mods);
                 Loc.Set(DataLoader.LoadLocalization(DataRoot, Language), Language);
+                NotebookPalette.Load(DataRoot);
                 LoadLore();
                 Scenario = DataLoader.LoadScenario(DataRoot, ScenarioId, out MapData);
                 ViewData = MapData != null && MapData.Cx != null ? MapViewData.Load(Path.Combine(DataRoot, "scenarios/" + ScenarioId + "/view.json")) : null;   // null = synthesise hexagons
@@ -372,7 +373,7 @@ namespace GS.Game
                 if (Player != null && !Player.Alive) { Speed = 0; break; }
             }
             if (mapDirty || Map.Mode == MapMode.Supply) Map.Recolor();
-            if (mapDirty) { Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; }   // borders: 20k polylines, only when something changed hands
+            if (mapDirty) { Map.RebuildBorders(true); Map.RebuildCities(); mapDirty = false; }   // borders: 20k polylines, only when something changed hands (changed chains draw themselves as ink strokes)
             Units.Sync();
         }
 
@@ -451,7 +452,7 @@ namespace GS.Game
         }
 
         /// <summary>Redraws everything that depends on tile control and hubs now (autotest debug steps change the state without a tick).</summary>
-        public void RefreshMapNow() { ConsumeEvents(); Map.Recolor(); Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; Units.Sync(); }
+        public void RefreshMapNow(bool animate = false) { ConsumeEvents(); Map.Recolor(); Map.RebuildBorders(animate); Map.RebuildCities(); mapDirty = false; Units.Sync(); }
 
         string RegionIdOfTile(int tile)
         {
@@ -485,7 +486,7 @@ namespace GS.Game
             mapDirty = true;
             ConsumeEvents();   // events of a command run between ticks (the clock paused) go to the log now: the next Tick would clear them unseen
             if (cmd is FormAllianceCommand) Hud.Toast(Loc.T("ui_alliance_formed"), 3f, "alliance");
-            if (cmd is PeaceDealCommand || cmd is ProposePeaceCommand) { Map.Recolor(); Map.RebuildBorders(); Map.RebuildCities(); mapDirty = false; }   // land changed hands while the clock may be paused: redraw now
+            if (cmd is PeaceDealCommand || cmd is ProposePeaceCommand) { Map.Recolor(); Map.RebuildBorders(true); Map.RebuildCities(); mapDirty = false; }   // land changed hands while the clock may be paused: redraw now
             if (cmd is BuildSupplyPointCommand || cmd is RemoveSupplyPointCommand) Map.RebuildCities();   // markers update at once, also while paused
             var mv = cmd as MoveUnitsCommand;
             if (mv != null) WarnUnsuppliedOrder(mv);
@@ -528,6 +529,6 @@ namespace GS.Game
             Loc.Set(DataLoader.LoadLocalization(DataRoot, lang), lang);
         }
 
-        public void SetMapMode(MapMode m) { Map.Mode = m; Map.Recolor(); Map.UpdateBorderZoom(); }
+        public void SetMapMode(MapMode m) { Map.SwitchMode(m); }   // erase and redraw (Docs/UI_STYLE.md section 10); instant when map animations are off
     }
 }

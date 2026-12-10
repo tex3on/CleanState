@@ -1,0 +1,56 @@
+using System.Collections.Generic;
+using System.IO;
+using GS.Core;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace GS.Game
+{
+    /// <summary>
+    /// The one fixed country palette of the notebook map (Docs/UI_STYLE.md section 10): the scenario colours harmonised by
+    /// Tools/ui/notebook_palette.py into StreamingAssets/Data/ui/notebook_palette.json. Map fills, the HUD flag, division
+    /// counters, hub markers and the globe all take a country's colour from here. A tag missing from the file keeps its scenario colour.
+    /// Pure view data: never read by the simulation.
+    /// </summary>
+    public static class NotebookPalette
+    {
+        static readonly Dictionary<string, Color> byTag = new Dictionary<string, Color>();
+
+        // the notebook's own colours (section 10): paper, grid, ink, pencil, ocean
+        public static readonly Color Paper = new Color32(243, 238, 223, 255);
+        public static readonly Color Grid = new Color(0.624f, 0.698f, 0.769f, 0.22f);
+        public static readonly Color32 Ink = new Color32(20, 20, 20, 255);
+        public static readonly Color32 Pencil = new Color32(110, 110, 110, 115);
+        public static readonly Color Ocean = new Color32(181, 208, 226, 255);
+        public static readonly Color OceanStroke = new Color(0.369f, 0.525f, 0.651f, 0.45f);
+        public static readonly Color32 NoSupplyInk = new Color32(150, 30, 25, 235);
+
+        public static void Load(string dataRoot)
+        {
+            byTag.Clear();
+            string path = Path.Combine(dataRoot, "ui", "notebook_palette.json");
+            if (!File.Exists(path)) return;
+            var colors = JObject.Parse(File.ReadAllText(path))["colors"] as JObject;
+            if (colors == null) return;
+            foreach (var kv in colors)
+            {
+                Color c;
+                if (ColorUtility.TryParseHtmlString((string)kv.Value, out c)) byTag[kv.Key] = c;
+            }
+        }
+
+        /// <summary>The notebook colour of a country (its scenario colour when the palette has no entry).</summary>
+        public static Color Of(CountryState c)
+        {
+            if (c == null) return Color.gray;
+            Color col;
+            if (c.Tag != null && byTag.TryGetValue(c.Tag, out col)) return col;
+            return !string.IsNullOrEmpty(c.Color) && ColorUtility.TryParseHtmlString(c.Color, out col) ? col : Color.gray;
+        }
+
+        public static Color Of(GameState s, int country) { return country >= 0 && country < s.Countries.Count ? Of(s.Countries[country]) : Color.gray; }
+
+        /// <summary>The same colour as a darker pencil (hatch lines on a lighter fill).</summary>
+        public static Color Darker(Color c, float k) { return new Color(c.r * (1f - k), c.g * (1f - k), c.b * (1f - k), 1f); }
+    }
+}

@@ -85,6 +85,7 @@ namespace GS.Game
             var q = NewQuads();
             if (on) BuildSupplyOverlay(q, focus);
             Fill(supplyMesh, q);
+            RebuildSupplyHatch(on);
         }
 
         void BuildSupplyOverlay(Quads q, UnitState focus)
@@ -121,18 +122,7 @@ namespace GS.Game
                 AddBar(q, c + new Vector2(-h, -h), c + new Vector2(-h, h), 0.05f, new Color32(255, 235, 120, 255));
             }
 
-            // 2. hatching on own tiles that are out of supply (three short diagonal bars: a pattern, not just a tint)
-            for (int i = 0; i < s.Tiles.Length; i++)
-            {
-                var t = s.Tiles[i];
-                if (t.Controller != me || sim.Db.Terrains[t.Terrain].IsWater || sim.Cache.IsSupplied(me, i)) continue;
-                var c = MapSpace.Center(g, i);
-                for (int k = -1; k <= 1; k++)
-                {
-                    Vector2 o = new Vector2(k * 0.26f, 0f);
-                    AddBar(q, c + o + new Vector2(-0.18f, -0.18f), c + o + new Vector2(0.18f, 0.18f), 0.055f, new Color32(150, 30, 25, 230));
-                }
-            }
+            // 2. hatching on own tiles that are out of supply: single-diagonal dark red pencil hatch over the whole tile (RebuildSupplyHatch, NotebookHatch shader)
 
             // 3. warning triangle on every own division that is out of supply
             var warned = new HashSet<int>();
@@ -196,6 +186,7 @@ namespace GS.Game
 
         void Update()
         {
+            UpdateNotebook();
             if (orderWarnMesh == null || orderWarnUntil <= 0f || Time.unscaledTime <= orderWarnUntil) return;
             Fill(orderWarnMesh, NewQuads()); orderWarnUntil = 0f; OrderWarnTiles = new List<int>();
         }

@@ -26,7 +26,7 @@ namespace UnityEngine
     public struct RectOffset { public int left, right, top, bottom; public RectOffset(int l, int r, int t, int b) { left = l; right = r; top = t; bottom = b; } }
     public static class Mathf { public const float PI = 3.14159265f; public static float Round(float v) { return v; } public static float Clamp01(float v) { return v; } public static float Clamp(float v, float a, float b) { return v; } public static int Clamp(int v, int a, int b) { return v; }
         public static float Lerp(float a, float b, float t) { return a; } public static float Min(float a, float b) { return a; } public static float Max(float a, float b) { return a; } public static int Min(int a, int b) { return a; } public static int Max(int a, int b) { return a; }
-        public static float Exp(float a) { return a; } public const float Deg2Rad = 0.0174f; public static float Abs(float a) { return a; } public static float Sqrt(float a) { return a; } public static int RoundToInt(float f) { return 0; } public static int FloorToInt(float f) { return 0; } public static int CeilToInt(float f) { return 0; } public static float Sin(float f) { return 0; } public static float Cos(float f) { return 0; } public static float Sign(float f) { return 0; } public static float SmoothDamp(float a, float b, ref float v, float t) { return a; } public static float MoveTowards(float a, float b, float d) { return a; } }
+        public static float Exp(float a) { return a; } public static float Pow(float a, float b) { return a; } public static float Log(float a, float b) { return a; } public static float Floor(float a) { return a; } public static float Atan2(float a, float b) { return a; } public static float Repeat(float a, float b) { return a; } public static float SmoothStep(float a, float b, float t) { return a; } public const float Deg2Rad = 0.0174f; public static float Abs(float a) { return a; } public static float Sqrt(float a) { return a; } public static int RoundToInt(float f) { return 0; } public static int FloorToInt(float f) { return 0; } public static int CeilToInt(float f) { return 0; } public static float Sin(float f) { return 0; } public static float Cos(float f) { return 0; } public static float Sign(float f) { return 0; } public static float SmoothDamp(float a, float b, ref float v, float t) { return a; } public static float MoveTowards(float a, float b, float d) { return a; } }
     public class Object { public static T FindFirstObjectByType<T>() { return default(T); } public string name; public static void Destroy(Object o) { } public static void DontDestroyOnLoad(Object o) { } public static implicit operator bool(Object o) { return o != null; } }
     public class Component : Object { public GameObject gameObject; public Transform transform; public T GetComponent<T>() { return default(T); } public T AddComponent<T>() { return default(T); } public string tag; }
     public class Behaviour : Component { public bool enabled; }
@@ -34,20 +34,22 @@ namespace UnityEngine
     public class Coroutine { }
     public class Transform : Component { public Vector3 position, localPosition, localScale; public void SetParent(Transform t, bool b) { } public void SetParent(Transform t) { } public Transform parent; public Transform Find(string n) { return null; } }
     public class GameObject : Object { public Transform transform; public GameObject() { } public GameObject(string n, params Type[] t) { } public T AddComponent<T>() { return default(T); } public T GetComponent<T>() { return default(T); } public string tag; public void SetActive(bool b) { } public bool activeSelf; }
-    public class Material : Object { public Material(Shader s) { } public Material(Material m) { } public Color color; }
+    public class Material : Object { public Material(Shader s) { } public Material(Material m) { } public Color color; public void SetFloat(string n, float v) { } public float GetFloat(string n) { return 0; } public void SetColor(string n, Color c) { } public void SetVector(string n, Vector4 v) { } public void SetTexture(string n, Texture t) { } public int renderQueue; }
+    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+    public enum TextureFormat { RGBA32, R8, ARGB32 }
     public class Shader : Object { public static Shader Find(string n) { return null; } }
     public enum HideFlags { HideAndDontSave }
     public enum TextureWrapMode { Clamp }
     public class Texture : Object { public HideFlags hideFlags; public TextureWrapMode wrapMode; public FilterMode filterMode; public int width, height; }
     public enum FilterMode { Point, Bilinear }
-    public class Texture2D : Texture { public static Texture2D whiteTexture; public byte[] EncodeToPNG() { return null; } public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels(Color[] c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } }
+    public class Texture2D : Texture { public static Texture2D whiteTexture; public byte[] EncodeToPNG() { return null; } public Texture2D(int w, int h) { } public Texture2D(int w, int h, TextureFormat f, bool mip) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels(Color[] c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } }
     public class Sprite : Object { public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu) { return null; } }
     public class Renderer : Component { public int sortingOrder; public Material material; public bool enabled; }
     public class SpriteRenderer : Renderer { public Sprite sprite; public Color color; }
     public class LineRenderer : Renderer { public int positionCount; public float widthMultiplier; public Color startColor, endColor; public int numCapVertices, numCornerVertices; public bool useWorldSpace, loop; public void SetPosition(int i, Vector3 v) { } public void SetPositions(Vector3[] v) { } }
     public class MeshRenderer : Renderer { public Material sharedMaterial; }
     public class MeshFilter : Component { public Mesh mesh, sharedMesh; }
-    public class Mesh : Object { public Vector3[] vertices; public int[] triangles; public Color32[] colors32; public Color[] colors; public Vector2[] uv; public void RecalculateBounds() { } public Rendering.IndexFormat indexFormat; public void SetVertices(List<Vector3> v) { } public void SetColors(List<Color32> v) { } public void SetTriangles(List<int> v, int sub) { } public void Clear() { } }
+    public class Mesh : Object { public Vector3[] vertices; public int[] triangles; public Color32[] colors32; public Color[] colors; public Vector2[] uv; public void RecalculateBounds() { } public Rendering.IndexFormat indexFormat; public void SetVertices(List<Vector3> v) { } public void SetColors(List<Color32> v) { } public void SetTriangles(List<int> v, int sub) { } public void SetUVs(int ch, List<Vector2> uv) { } public void Clear() { } }
     public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize, aspect; public Color backgroundColor; public CameraClearFlags clearFlags; public Vector3 ScreenToWorldPoint(Vector3 p) { return p; } public Vector3 WorldToScreenPoint(Vector3 p) { return p; } public int pixelWidth, pixelHeight; }
     public enum CameraClearFlags { SolidColor }
     public static class Screen { public static int width, height; public static float dpi; public static bool fullScreen; public static void SetResolution(int w, int h, bool f) { } }
@@ -95,6 +97,7 @@ namespace UnityEngine
     public class ScriptableObject : Object { }
     public class SerializeField : Attribute { } public class HeaderAttribute : Attribute { public HeaderAttribute(string s) { } }
     public class RequireComponent : Attribute { public RequireComponent(Type t) { } }
+    public static class QualitySettings { public static int vSyncCount; }
     public static class PlayerPrefs { public static int GetInt(string k, int d) { return d; } public static void SetInt(string k, int v) { } public static string GetString(string k, string d) { return d; } public static void SetString(string k, string v) { } }
 }
 namespace UnityEngine.SceneManagement { public struct Scene { public string name, path; } public static class SceneManager { public static Scene GetActiveScene() { return new Scene(); } public static void LoadScene(int i) { } } }

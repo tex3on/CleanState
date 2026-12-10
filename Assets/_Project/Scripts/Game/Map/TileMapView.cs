@@ -31,10 +31,10 @@ namespace GS.Game
 
         static readonly Color Sea = new Color32(170, 205, 232, 255);
         static readonly Color SeaDeep = new Color32(150, 190, 222, 255);
-        static readonly Color32 CountryBorder = new Color32(0, 0, 0, 255);          // a strict black line at every zoom (batch item 8)
-        static readonly Color32 RegionBorder = new Color32(205, 205, 205, 255);     // light grey; its alpha comes from the zoom (RegionBorderAlpha)
-        static readonly Color32 TileEdge = new Color32(255, 255, 255, 70);
-        static readonly Color32 Coast = new Color32(105, 150, 190, 255);
+        static readonly Color32 CountryBorder = NotebookPalette.Ink;                 // black ink at every zoom, one weight (batch item 8; notebook rules, UI_STYLE section 10)
+        static readonly Color32 RegionBorder = NotebookPalette.Pencil;              // grey pencil; its alpha also comes from the zoom (RegionBorderAlpha)
+        static readonly Color32 TileEdge = new Color32(255, 255, 255, 70);          // fades in with the zoom like the region borders (flat fills at the whole-world view)
+        static readonly Color32 Coast = NotebookPalette.Ink;
 
         public void Build(Simulation simulation, MapViewData data)
         {
@@ -54,6 +54,7 @@ namespace GS.Game
             selectMesh = MakeLayer("Selection", 5);
             supplyMesh = MakeLayer("SupplyOverlay", 6);
             supplyOn = false; supplyTick = -1;
+            chainKey = new int[0];   // a new map: the first border build draws everything at once (no ink strokes)
             chainsOfTile = new List<int>[sim.Graph.Count];
             for (int c = 0; c < view.chainMeta.Length; c++)
             {
@@ -66,6 +67,7 @@ namespace GS.Game
             }
             BuildFill();
             BuildTileEdges();
+            BuildNotebook();
             Recolor();
             RebuildBorders();
             RebuildCities();
@@ -111,6 +113,7 @@ namespace GS.Game
                 for (int k = 0; k < vc; k++) fillColors[vs + k] = col;
             }
             fillMesh.colors32 = fillColors;
+            RebuildHatch();
         }
 
         Color32 TileColor(int i)
@@ -145,13 +148,10 @@ namespace GS.Game
                     }
                 default:
                     {
-                        int ctrl = tile.Controller;
-                        if (ctrl < 0) return Color.Lerp(soft, Color.white, 0.4f);
-                        Color cc = Hex(s.Countries[ctrl].Color);
-                        Color fill = Color.Lerp(soft, cc, 0.62f);
-                        // occupied tiles: the owner's colour shows through on every second tile (cheap "stripes")
-                        if (tile.Owner != ctrl && tile.Owner >= 0 && (i & 1) == 0) fill = Color.Lerp(soft, Hex(s.Countries[tile.Owner].Color), 0.62f);
-                        return fill;
+                        // flat fill in the notebook palette: the OWNER's colour; an occupied tile gets the occupier's cross-hatch on top (RebuildHatch)
+                        int who = tile.Owner >= 0 ? tile.Owner : tile.Controller;
+                        if (who < 0) return Color.Lerp(NotebookPalette.Paper, soft, 0.35f);
+                        return NotebookPalette.Of(s, who);
                     }
             }
         }
@@ -160,13 +160,14 @@ namespace GS.Game
         struct Quads { public List<Vector3> V; public List<Color32> C; public List<int> T; }
         static Quads NewQuads() { return new Quads { V = new List<Vector3>(), C = new List<Color32>(), T = new List<int>() }; }
 
-        void AddChain(Quads q, int chain, float width, Color32 col, float z = 0f)
+        void AddChain(Quads q, int chain, float width, Color32 col, float z = 0f, float wobble = 0f)
         {
             int ps = view.chainMeta[chain][2], pc = view.chainMeta[chain][3];
             float h = width * 0.5f;
             for (int k = 0; k + 1 < pc; k++)
             {
                 Vector2 a = W(view.chainPts, ps + k), b = W(view.chainPts, ps + k + 1);
+                if (wobble > 0f) { a = Wobble(a, wobble); b = Wobble(b, wobble); }
                 Vector2 d = b - a; float l = d.magnitude; if (l < 1e-5f) continue;
                 d /= l; Vector2 n = new Vector2(-d.y, d.x) * h; Vector2 e = d * (h * 0.5f);      // tiny extension closes the joints
                 int v = q.V.Count;
@@ -202,27 +203,36 @@ namespace GS.Game
 
         float countryWpp = -1f;   // the pixel size the country border mesh was built for
 
-        public void RebuildBorders()
+        /// <summary>
+        /// Rebuilds coast, region and country borders from the current controllers. animate = a real controller change (a tick, a peace deal):
+        /// the country-border chains whose two sides changed then draw themselves as ink strokes (InkStrokeSeconds) instead of appearing at once.
+        /// </summary>
+        public void RebuildBorders(bool animate = false)
         {
             var s = sim.State; var qCoast = NewQuads(); var qRegion = NewQuads(); var qCountry = NewQuads();
             countryWpp = WorldPerPixel();
             float countryW = CountryBorderPixels * countryWpp, regionW = Mathf.Max(0.075f, RegionBorderPixels * countryWpp);   // wide enough on the screen at every zoom
+            float coastW = CoastPixels * countryWpp, wob = WobblePixels * countryWpp;
+            MarkChangedBorders(animate);
+            var iv = new List<Vector3>(); var ic = new List<Color32>(); var iu = new List<Vector2>(); var it = new List<int>();
             for (int c = 0; c < view.chainMeta.Length; c++)
             {
                 int a = view.chainMeta[c][0], b = view.chainMeta[c][1];
-                if (a < 0 || b < 0) { AddChain(qCoast, c, 0.12f, Coast); continue; }
+                if (a < 0 || b < 0) { AddChain(qCoast, c, coastW, Coast, 0f, wob); continue; }
                 var ta = s.Tiles[a]; var tb = s.Tiles[b];
                 bool wa = sim.Db.Terrains[ta.Terrain].IsWater, wb = sim.Db.Terrains[tb.Terrain].IsWater;
                 if (wa && wb) continue;
-                if (wa != wb) { AddChain(qCoast, c, 0.12f, Coast); continue; }
-                if (ta.Controller != tb.Controller) AddChain(qCountry, c, countryW, CountryBorder);
-                else if (ta.Region != tb.Region) AddChain(qRegion, c, regionW, RegionBorder);
+                if (wa != wb) { AddChain(qCoast, c, coastW, Coast, 0f, wob); continue; }
+                if (ta.Controller != tb.Controller) { if (Drawing(c)) AddInkChain(iv, ic, iu, it, c, countryW, CountryBorder, wob); else AddChain(qCountry, c, countryW, CountryBorder, 0f, wob); }
+                else if (ta.Region != tb.Region) AddChain(qRegion, c, regionW, RegionBorder, 0f, wob);
             }
             Fill(borderMesh, qCoast); Fill(regionBorderMesh, qRegion); Fill(countryBorderMesh, qCountry);
+            if (inkMesh != null) { inkMesh.Clear(); inkMesh.SetVertices(iv); inkMesh.SetColors(ic); inkMesh.SetUVs(0, iu); inkMesh.SetTriangles(it, 0); inkMesh.RecalculateBounds(); }
             UpdateBorderZoom();
         }
 
         const float CountryBorderPixels = 2.6f;          // the country border is this wide on the screen at every zoom
+        const float CoastPixels = 1.6f;                  // the coast: the same ink, thinner
         const float RegionBorderPixels = 1.5f;           // region borders: at least this wide on the screen (thinner lines vanish when zoomed out)
         const float RegionFadeFar = 48f, RegionFadeNear = 26f;   // camera size: region borders are invisible beyond Far and fully there inside Near (Regions mode: always)
 
@@ -264,7 +274,7 @@ namespace GS.Game
                 var c = MapSpace.Center(g, sp.Tile);
                 int reg = s.Tiles[sp.Tile].Region;
                 if (reg >= 0 && s.Regions[reg].CityTile == sp.Tile) c += new Vector2(0.34f, -0.34f);
-                Color32 fillCol = sp.DaysLeft > 0 ? new Color32(190, 190, 190, 255) : (Color32)Hex(s.Countries[sp.Owner].Color);
+                Color32 fillCol = sp.DaysLeft > 0 ? new Color32(190, 190, 190, 255) : (Color32)NotebookPalette.Of(s, sp.Owner);
                 if (sp.DaysLeft == 0 && SupplyPointSystem.Occupied(sim, sp))
                 {
                     // a captured hub: a TRIANGLE (a flag planted on foreign land; a square is an own hub, a diamond a city) in the colour of the holder,
@@ -273,7 +283,7 @@ namespace GS.Game
                     AddTriangle(c, 0.40f, new Color32(30, 30, 38, 255), q);
                     AddTriangle(c, 0.33f, new Color32(255, 255, 255, 255), q);
                     AddTriangle(c, 0.26f, fillCol, q);
-                    if (landOwner >= 0) AddSquare(c + new Vector2(0f, -0.04f), 0.07f, (Color32)Hex(s.Countries[landOwner].Color), q);
+                    if (landOwner >= 0) AddSquare(c + new Vector2(0f, -0.04f), 0.07f, (Color32)NotebookPalette.Of(s, landOwner), q);
                     continue;
                 }
                 AddSquare(c, 0.20f, new Color32(30, 30, 38, 255), q);

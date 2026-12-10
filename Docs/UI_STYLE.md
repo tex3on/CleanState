@@ -179,12 +179,12 @@ The world «Земля» was drawn in a school notebook. The map says so in a fe
 
 **Where the notebook shows (three places only).**
 1. **Paper and grid** on the background: cream paper `#F3EEDF` with a very faint blue-grey squared grid (`#9FB2C4` at 22 % opacity, 1 screen px), one square = 24 screen px at the default whole-world zoom at 1920x1080. The grid is fixed to the world (it moves and scales with the map like a real page).
-2. **Ink border** between countries: black `#141414`, one weight per zoom level (2.6 screen px, as before), with a slight hand-drawn irregularity: every point is displaced by a smooth 2D noise of its world position (at most 0.7 screen px), so joints between chains stay closed. Region borders are **grey pencil** (`#6E6E6E` at 45 %), 1.5 screen px, with the same fade by zoom as before. The coast is the same ink as country borders at 1.6 screen px.
+2. **Ink border** between countries: black `#141414`, one weight per zoom level (2.6 screen px, as before), with a slight hand-drawn irregularity: every point is displaced by a smooth 2D noise of its world position (at most 0.5 screen px), so joints between chains stay closed. Region borders are **grey pencil** (`#6E6E6E` at 45 %), 1.5 screen px, with the same fade by zoom as before. The coast is the same ink as country borders at 1.6 screen px.
 3. **Ocean**: a calm flat blue wash `#B5D0E2` inside the world frame, sparse pencil strokes (short wave marks, `#5E86A6` at 45 %), a few short wave strokes along the coasts.
 
 **Hatching is information only.** Three uses and no others:
 * occupied tiles: cross-hatch (both diagonals) in the occupier's colour, darkened 25 %, over the owner's flat fill;
-* unsupplied tiles (Supply mode) and the dashed no-supply band on front lines: single-diagonal hatch / dashes in dark red-brown ink `#8A2A1E`;
+* unsupplied tiles (Supply mode): single-diagonal hatch in dark red ink `#961E19` over the whole tile; the dashed no-supply band on front lines keeps its orange `FrontLayer.NoSupply` with the black casing (readability), but its dashes lean 45 degrees like hatch strokes;
 * later: battle scars.
 Hatch lines are 1.2 screen px, spaced 7 screen px (the spacing steps with the zoom so it stays 5-10 px).
 

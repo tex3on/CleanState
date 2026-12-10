@@ -76,7 +76,7 @@ namespace GS.Game
             // experience pips along the top edge (one per 20 experience, shape count not colour), trench bars on the right (1-3)
             for (int i = 0; i < MaxPips; i++) { t.Pips[i] = Part(t.Root.transform, "Pip" + i, new Vector2(-0.33f + i * 0.165f, 0.40f), new Vector2(0.15f, 0.15f), 13); t.Pips[i].color = new Color(1f, 0.82f, 0.25f); t.Pips[i].gameObject.SetActive(false); }
             for (int i = 0; i < 3; i++) { t.Trench[i] = Part(t.Root.transform, "Trench" + i, new Vector2(0.55f, -0.22f + i * 0.12f), new Vector2(0.26f, 0.085f), 13); t.Trench[i].color = new Color(0.62f, 0.42f, 0.22f); t.Trench[i].gameObject.SetActive(false); }
-            t.Body.color = TileMapView.Hex(sim.State.Countries[u.Owner].Color);
+            t.Body.color = NotebookPalette.Of(sim.State, u.Owner);
             var cat = Divisions.StatsOf(sim, u).Category;
             t.Category.color = cat == "armor" ? new Color(0.15f, 0.15f, 0.15f) : (cat == "mobile" ? new Color(0.95f, 0.95f, 0.95f) : (cat == "ranged" ? new Color(0.9f, 0.3f, 0.2f) : new Color(0.2f, 0.25f, 0.6f)));
             var p = Position(u);

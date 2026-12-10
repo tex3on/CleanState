@@ -29,14 +29,9 @@ namespace GS.Game
 
             if (showSettings)
             {
-                var s = Area(new Rect(580, H / 2 - 300, 420, 220));
+                var s = Area(new Rect(580, H / 2 - 300, 420, 250));
                 GUILayout.BeginArea(new Rect(s.x + 20, s.y + 16, s.width - 40, s.height - 30));
-                GUILayout.Label(Loc.T("ui_settings"), title);
-                GUILayout.Label(Loc.T("ui_language"), label);
-                GUILayout.BeginHorizontal();
-                if (LBtn("Русский", button)) Root.SetLanguage("ru");
-                if (LBtn("English", button)) Root.SetLanguage("en");
-                GUILayout.EndHorizontal();
+                DrawSettingsBody();
                 GUILayout.EndArea();
             }
             if (showHelp)
@@ -78,6 +73,25 @@ namespace GS.Game
             GUILayout.FlexibleSpace();
             if (cs.Alive && LBtn(Loc.T("ui_play_as") + " — " + Loc.T(cs.Tag), buttonBig)) Root.StartAs(c);
             GUILayout.EndArea();
+        }
+
+        /// <summary>Settings content (language, map animations); shared by the old menu and the map menu's Settings panel.</summary>
+        void DrawSettingsBody()
+        {
+            GUILayout.Label(Loc.T("ui_settings"), title);
+            GUILayout.Label(Loc.T("ui_language"), label);
+            GUILayout.BeginHorizontal();
+            if (LBtn("Русский", Loc.Language == "ru" ? buttonOn : button)) Root.SetLanguage("ru");
+            if (LBtn("English", Loc.Language == "en" ? buttonOn : button)) Root.SetLanguage("en");
+            GUILayout.EndHorizontal();
+            GUILayout.Space(10);
+            GUILayout.Label(Loc.T("ui_map_animations"), label);
+            GUILayout.BeginHorizontal();
+            bool anim = AnimClock.MapAnimations;
+            if (LBtn(Loc.T("ui_on"), anim ? buttonOn : button)) AnimClock.MapAnimations = true;
+            if (LBtn(Loc.T("ui_off"), !anim ? buttonOn : button)) AnimClock.MapAnimations = false;
+            GUILayout.EndHorizontal();
+            TipRoot(GUILayoutUtility.GetLastRect(), Loc.T("ui_tip_map_animations"));
         }
 
         static string Rank(JObject lore, string key, string locKey)

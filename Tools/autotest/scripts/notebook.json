@@ -1,0 +1,203 @@
+{
+  "name": "notebook",
+  "timeout": 600,
+  "steps": [
+    {
+      "op": "log",
+      "text": "Notebook map (batch week 1, item 1): whole world + frame time, one front close up with a selected army, Supply mode, a border redraw in 3 frames. Run at 1920x1080 and 1280x720 and READ every screenshot"
+    },
+    {
+      "op": "start_game",
+      "country": "LAB"
+    },
+    {
+      "op": "set_speed",
+      "n": 5
+    },
+    {
+      "op": "open_panel",
+      "name": "map_political"
+    },
+    {
+      "op": "camera",
+      "whole": true
+    },
+    {
+      "op": "perf",
+      "frames": 400,
+      "label": "whole_world"
+    },
+    {
+      "op": "screenshot",
+      "name": "whole_world"
+    },
+    {
+      "op": "click_tile",
+      "tile": "LAB"
+    },
+    {
+      "op": "box_select",
+      "from": "LAB",
+      "to": "LAB"
+    },
+    {
+      "op": "ui",
+      "action": "form_army",
+      "name": "Border army"
+    },
+    {
+      "op": "wait_days",
+      "n": 2
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "ui",
+      "action": "front_pick"
+    },
+    {
+      "op": "ui",
+      "action": "pick_click",
+      "tile": 177
+    },
+    {
+      "op": "assert",
+      "what": "front_given"
+    },
+    {
+      "op": "wait_days",
+      "n": 12
+    },
+    {
+      "op": "ui",
+      "action": "select_army",
+      "name": "Border army"
+    },
+    {
+      "op": "camera",
+      "tile": 177,
+      "size": 14
+    },
+    {
+      "op": "screenshot",
+      "name": "front_close"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_supply"
+    },
+    {
+      "op": "camera",
+      "tile": 177,
+      "size": 22
+    },
+    {
+      "op": "screenshot",
+      "name": "supply_mode"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_political"
+    },
+    {
+      "op": "select_units",
+      "clear": true
+    },
+    {
+      "op": "camera",
+      "tile": 1440,
+      "size": 12
+    },
+    {
+      "op": "wait_days",
+      "n": 1
+    },
+    {
+      "op": "anim_clock",
+      "freeze": true
+    },
+    {
+      "op": "debug",
+      "what": "occupy_region",
+      "country": "LAB",
+      "region": "for_13",
+      "refresh": true,
+      "focus": false
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.06
+    },
+    {
+      "op": "screenshot",
+      "name": "border_redraw_1"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.09
+    },
+    {
+      "op": "screenshot",
+      "name": "border_redraw_2"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.17
+    },
+    {
+      "op": "screenshot",
+      "name": "border_redraw_3"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 1.0
+    },
+    {
+      "op": "open_panel",
+      "name": "map_terrain"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.06
+    },
+    {
+      "op": "screenshot",
+      "name": "mode_switch_erase"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.1
+    },
+    {
+      "op": "screenshot",
+      "name": "mode_switch_redraw"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.2
+    },
+    {
+      "op": "screenshot",
+      "name": "mode_terrain"
+    },
+    {
+      "op": "open_panel",
+      "name": "map_political"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.5
+    },
+    {
+      "op": "anim_clock",
+      "release": true
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
+  ]
+}
