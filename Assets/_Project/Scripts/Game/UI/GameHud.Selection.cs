@@ -17,7 +17,7 @@ namespace GS.Game
             var reg = ri >= 0 ? s.Regions[ri] : null;
             // Density rule (Docs/UI_STYLE.md section 6): collapsed by default to a slim header (name, owner, three key numbers); "Details" opens the full panel, each section folds on its own
             const float HeadH = 92f;
-            var r = Area(new Rect(W - RightW - 8, TopH + 8, RightW, selOpen ? H - TopH - 8 - 66 : HeadH));
+            var r = Area(new Rect(W - RightW - 8, TopH + 8 + TensionBlock, RightW, selOpen ? H - TopH - 8 - TensionBlock - 66 : HeadH));   // below the world tension plate
             tipBounds = r;
             string terrainLine = Loc.T(sim.Db.Terrains[tile.Terrain].Id) + (tile.Resource >= 0 ? "  ·  " + Loc.T(sim.Db.Resources[tile.Resource].Id) : "");
             string ownerLine = tile.Owner >= 0 ? Loc.T("ui_owner") + ": " + Loc.T(s.Countries[tile.Owner].Tag) + (tile.Controller != tile.Owner && tile.Controller >= 0 ? "   " + Loc.T("ui_controller") + ": " + Loc.T(s.Countries[tile.Controller].Tag) : "") : "";

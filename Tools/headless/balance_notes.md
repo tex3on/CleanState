@@ -650,3 +650,33 @@ Proposal: a division with `Path.Count > 0` pays no soft-stack-limit organization
 | literal rule on the OLD baseline (before item 1), 10 seeds | 10 | 11 | P6 + P3 + P2 | divisions destroyed 307 -> 426 (+39 %), stuck 0 -> 20 |
 
 Every variant I measured crosses P3 (a division with an order on the same tile for more than 30 days) and, at 20 seeds, P2 (income <= 0 for more than 60 days) in at least one seed, where the committed state has none. Reading: the runs diverge from day 80 on and single flags move with any change (the item 1 variants went 0-3 stuck division-days from run to run), so no single flag proves the mechanism; but the pattern is in all six runs and always the same two kinds, and the one mechanism I can name is that a blocked division with an order stops paying for an overfull tile (the refined variant, which makes it pay again, still has a flag, so that is not all of it). The rule of the task is "war metrics must not change by more than the thresholds", so the change is NOT in the code. If the 56 % column loss matters more than these flags, the one-line change above fixes it (peace probe 100 %); alternatives not tried: stagger the order (the front system sends 3 divisions a day), or `stackOrgLossPerDay` 2.0 -> 1.0 (halves the 12 + 14 points).
+
+---
+
+## World tension calibration (2026-12-10, week 1 batch item 3) - weights KEPT
+
+Goal: with every country on AI, the **median day of reaching 100 falls between game year 15 and 25** (week 2 adds the Great Coming at 100; this batch gives the thresholds no effect). Method: `bash Tools/headless/run_tests.sh tension 10 25` runs 10 seeds x 25 years in parallel processes and writes, per seed, the day each threshold is first reached (`Tools/headless/out/tension_report.md`) and a **cause timeline** (`tension_timeline_<k>.txt`: per day the wars declared, peaces signed, regions changing owner, capitulations, capitals captured, regions short of food on the 1st, war or peace). Tension changes nothing in the simulation, so the timeline is the same for every weight set: `python Tools/headless/tension_fit.py [--search]` replays it exactly like `TensionSystem` (it reproduced the real run: median day of 100 = 554 vs 555). The grid search picked the weights, the real run below confirmed them.
+
+**What the AI world does in 25 years (per seed, 10 seeds):** 28-33 wars declared (allies joining not counted), the same number of peaces signed (deal or white peace), 27-30 regions changing owner, 5-11 capitals captured, **no capitulation**; food: about 95 regions short a month in year 1 (the start is out of balance), about 25 in year 2, then a steady 3; the world is without any war on 55-73 % of the days.
+
+**First weights (guessed): war +6, region +1.5, capital +5, capitulation +8, food +0.05 per region per month, peace -3, decay -0.02 per day without war: 100 in 1.5 years** (median day 555; the year-1 food shortage alone gave about +55).
+
+**Kept weights (`rules.json`): war +5, region +1.5, capital +3, capitulation +8, food +0.003 per region per month, peace -2.5, decay -0.006 per day without war.**
+
+| seed | 25 | 50 | 75 | 100 |
+|---|---|---|---|---|
+| 0 | day 1460 (y4.0) | 3868 (y10.6) | 5810 (y15.9) | 7010 (y19.2) |
+| 1 | 1378 (y3.8) | 4018 (y11.0) | 6448 (y17.7) | 8060 (y22.1) |
+| 2 | 1430 (y3.9) | 3898 (y10.7) | 6268 (y17.2) | 7484 (y20.5) |
+| 3 | 639 (y1.8) | 3808 (y10.4) | 6451 (y17.7) | 8540 (y23.4) |
+| 4 | 1348 (y3.7) | 3050 (y8.4) | 5960 (y16.3) | 7408 (y20.3) |
+| 5 | 1381 (y3.8) | 3890 (y10.7) | 6238 (y17.1) | 7514 (y20.6) |
+| 6 | 882 (y2.4) | 2302 (y6.3) | 5080 (y13.9) | 7158 (y19.6) |
+| 7 | 517 (y1.4) | 3838 (y10.5) | 5501 (y15.1) | 7378 (y20.2) |
+| 8 | 1471 (y4.0) | 3614 (y9.9) | 5491 (y15.0) | 6751 (y18.5) |
+| 9 | 1396 (y3.8) | 2881 (y7.9) | 5281 (y14.5) | 6764 (y18.5) |
+| **median** | **1379 (y3.8)** | **3823 (y10.5)** | **5885 (y16.1)** | **7393 (y20.3)** |
+
+Every seed reaches 100 (between year 18.5 and 23.4). Points summed over the 10 seeds: wars +1376, regions +345, capitals +213, food +134, peace -740, calm (decay) -351.
+
+**Reading.** Wars and their peaces dominate: a war nets +2.5 once it ends in peace, plus what it moves (regions, capitals). The decay is small on purpose (about -1.4 per peaceful year): with -0.02 the world sat near 0 for long peaceful stretches and some seeds never reached 100. Food is a whisper after year 2 (+0.1 a year); in year 1 it gives about +3.4 (the start imbalance). Capitulations never happened in 250 AI years, so their weight is untested by the AI; the unit test checks it. If the Great Coming should come earlier or later, scale war and peace together (the replay answers in seconds: edit the weights in `tension_fit.py` or `rules.json`, no new simulation needed as long as the AI does not change).

@@ -1,0 +1,28 @@
+{
+  "name": "tension",
+  "timeout": 400,
+  "steps": [
+    { "op": "log", "text": "World tension (batch week 1, item 3): the meter under the top bar, its tooltip with the last causes, the log line and the ink tick when a threshold is crossed. Run at 1280x720 and 1920x1080, EN and RU" },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 5 },
+    { "op": "screenshot", "name": "meter_at_start" },
+    { "op": "hover", "x": 1376, "y": 77 },
+    { "op": "screenshot", "name": "tip_no_causes" },
+    { "op": "hover" },
+    { "op": "command", "type": "DeclareWar", "args": { "Target": "FOR" } },
+    { "op": "wait_days", "n": 40 },
+    { "op": "click_tile", "tile": "LAB" },
+    { "op": "hover", "x": 1376, "y": 77 },
+    { "op": "screenshot", "name": "tip_causes_with_region_panel" },
+    { "op": "hover" },
+    { "op": "anim_clock", "freeze": true },
+    { "op": "debug", "what": "tension", "set": 49.5 },
+    { "op": "debug", "what": "tension", "add": 1.0, "key": "tension_cause_capital", "a": 0, "b": 2 },
+    { "op": "anim_clock", "advance": 0.08 },
+    { "op": "screenshot", "name": "threshold_50_tick_and_log" },
+    { "op": "anim_clock", "advance": 0.5 },
+    { "op": "screenshot", "name": "threshold_50_settled" },
+    { "op": "anim_clock", "release": true },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

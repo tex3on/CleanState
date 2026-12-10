@@ -151,6 +151,7 @@ namespace GS.Game
             DrawFrontTags(W, H);
             ReserveBottom();
             DrawTopBar(W);
+            DrawTension(W);
             DrawSideButtons();
             DrawSelection(W, H);
             switch (panel)

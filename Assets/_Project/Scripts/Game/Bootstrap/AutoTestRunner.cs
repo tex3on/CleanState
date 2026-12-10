@@ -573,6 +573,14 @@ namespace GS.Game
                 for (int i = 0; i < n; i++) sim.SpawnUnit(root.Player.Index, root.Player.Templates[0].Id, first.Tile).Group = ag.Id;
                 root.Units.Sync(); r.Detail = n + " divisions added to " + an; return;
             }
+            if (what == "tension")   // world tension: {set: points} puts the value there (no log line), {add: points} changes it like a cause (threshold events + a "debug" cause)
+            {
+                if (s["set"] != null) st.Tension = Fx.FromDouble((double)s["set"]);
+                if (s["add"] != null) TensionSystem.Add(sim, (string)s["key"] ?? "tension_cause_war", (int?)s["a"] ?? 0, (int?)s["b"] ?? 1, Fx.FromDouble((double)s["add"]));
+                root.RefreshMapNow();   // the threshold events go to the log now
+                r.Detail = "tension " + Fx.Format(st.Tension, 1) + ", " + st.TensionLog.Count + " causes";
+                return;
+            }
             if (what == "rearm_start_hint") { root.RearmStartHint(); r.Detail = "start hint re-armed"; return; }
             if (what == "remove_hubs")   // every supply hub of a country is gone (a country with almost no supply, for the start hint)
             {

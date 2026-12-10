@@ -78,7 +78,11 @@ namespace GS.Core
             systems.Add(new DiplomacySystem());
             systems.Add(new FrontSystem());
             systems.Add(new AISystem());
+            systems.Add(new TensionSystem());         // LAST: reads every event of the day (TensionSeen..Events.Count)
         }
+
+        /// <summary>Events already read by TensionSystem (transient; 0 after Events.Clear). Commands run between ticks are read at once in ExecuteNow.</summary>
+        public int TensionSeen;
 
         /// <summary>How many divisions a tile holds without penalty (bigger tiles hold more: limit x sqrt(area)).</summary>
         public int StackSoft(int tile) { int v = (int)(((long)Db.Rules.StackSoftLimit * Graph.Frontage(tile) + 500) / 1000); return v < 1 ? 1 : v; }
@@ -92,13 +96,13 @@ namespace GS.Core
         {
             Cache.InvalidateNetwork();
             string err = cmd.Validate(this);
-            if (err == null) { cmd.Execute(this); Cache.InvalidateNetwork(); }
+            if (err == null) { cmd.Execute(this); Cache.InvalidateNetwork(); TensionSystem.Consume(this); }
             return err;
         }
 
         public void Tick()
         {
-            Events.Clear();
+            Events.Clear(); TensionSeen = 0;
             CommandErrors.Clear();
             Cache.InvalidateNetwork();
             for (int i = 0; i < pending.Count; i++)

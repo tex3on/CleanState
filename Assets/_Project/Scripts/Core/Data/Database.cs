@@ -266,6 +266,7 @@ namespace GS.Core
             check(rl.TargetGameYears >= 1, "rules: targetGameYears must be >= 1");
             check(rl.ManpowerPoolCapShare >= 0 && rl.ManpowerPoolCapShare < 1 && rl.ManpowerOverCapDecay >= 0 && rl.ManpowerOverCapDecay <= 1 && rl.ManpowerUpkeepPerYear >= 0, "rules: manpower pool cap, decay or upkeep invalid");
             check(rl.UpkeepFreeDivisions >= 0 && rl.UpkeepPerExtraDivision >= 0 && rl.UpkeepExperienceFactor >= 0 && rl.BuildingUpkeepPerYear >= 0 && rl.BuildingUpkeepFreePerRegion >= 0 && rl.BuildingUpkeepPerExtra >= 0 && rl.SupplyPointUpkeepPerDay >= 0, "rules: upkeep numbers must be >= 0");
+            check(rl.TensionWarDeclared >= 0 && rl.TensionRegionTransferred >= 0 && rl.TensionCapitalCaptured >= 0 && rl.TensionCapitulation >= 0 && rl.TensionFoodDeficitRegion >= 0 && rl.TensionPeace >= 0 && rl.TensionDecayPerDay >= 0, "rules: tension weights must not be negative");
             check(rl.TreasuryFreeMonths >= 0 && rl.TreasuryOverflowDecay >= 0 && rl.TreasuryOverflowDecay <= 1 && rl.AiMinNetIncomeShare >= 0 && rl.AiMinNetIncomeShare < 1, "rules: treasury overflow or AI income floor invalid");
             check(rl.AiAnnexHubDays >= 0 && rl.AiPeaceUnsuppliedDays >= 0, "rules: aiAnnexHubDays / aiPeaceUnsuppliedDays must not be negative");
             check(rl.CommanderBaseCount >= 0 && rl.CommanderRegionsPerExtra >= 1, "rules: commander count rules invalid");

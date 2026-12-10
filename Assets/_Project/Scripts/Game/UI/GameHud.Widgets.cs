@@ -83,7 +83,7 @@ namespace GS.Game
         {
             var avoid = new Rect(c.x - 2f, c.y - 2f, c.width + 4f, c.height + 4f);
             var cand = new List<Rect>();
-            float[] xs = { Mathf.Clamp(m.x - 24f, 6f, Mathf.Max(6f, W - w - 6f)), c.x, c.xMax - w, PanelX, c.xMax + 8f };   // PanelX: just right of the side buttons
+            float[] xs = { Mathf.Clamp(m.x - 24f, 6f, Mathf.Max(6f, W - w - 6f)), c.x, c.xMax - w, PanelX, c.xMax + 8f, c.x - w - 8f };   // PanelX: just right of the side buttons; c.x - w - 8: left of a control in the right column (above / below it)
             foreach (float x in xs)
                 for (float shift = 0f; shift <= 56f; shift += 28f)   // a little further away when the nearest spots are taken by text (a label on a front line)
                 { cand.Add(new Rect(x, c.yMax + 6f + shift, w, h)); cand.Add(new Rect(x, c.y - h - 6f - shift, w, h)); }

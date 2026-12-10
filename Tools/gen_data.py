@@ -57,6 +57,10 @@ rules = {
  "upkeepFreeDivisions":8,"upkeepPerExtraDivision":0.01,"upkeepExperienceFactor":0.5,"buildingUpkeepPerYear":0.12,"buildingUpkeepFreePerRegion":4,"buildingUpkeepPerExtra":0.06,"supplyPointUpkeepPerDay":0.5,
  # a treasury above 6 months of revenue loses 1 % of the excess per day; the AI keeps at least 15 % of revenue as net income when it queues a building
  "treasuryFreeMonths":6,"treasuryOverflowDecay":0.01,"aiMinNetIncomeShare":0.15,
+ # world tension 0..100 (TensionSystem, week 1 batch item 3; calibration: Tools/headless/balance_notes.md, run_tests.sh tension):
+ # + per war declared (allies joining do not count), region changing owner (annexation / peace deal), capital city captured, capitulation,
+ # + per region short of food on the 1st of every month; - per peace signed, - per day while the world has no war. Thresholds 25/50/75/100: no effect yet.
+ "tensionWarDeclared":5.0,"tensionRegionTransferred":1.5,"tensionCapitalCaptured":3.0,"tensionCapitulation":8.0,"tensionFoodDeficitRegion":0.003,"tensionPeace":2.5,"tensionDecayPerDay":0.006,
  # aiAnnexHubDays: the AI builds a supply hub on the city tile of a region annexed within N days (0 = off: measured, one new P2 flag in 10 seeds, not kept, see balance_notes.md);
  # aiPeaceUnsuppliedDays: an idle AI division without supply for 5 days in peace walks to the nearest supplied own tile, or goes home when none is reachable (balance report P6)
  "aiAnnexHubDays":0,"aiPeaceUnsuppliedDays":5,
@@ -716,11 +720,19 @@ NOTEBOOK_EN = {
  "ui_map_animations":"Map animations","ui_tip_map_animations":"Ink strokes when a border changes hands, front lines that draw themselves, the erase between map modes and the moving ocean. Off: nothing on the map moves.",
  "ui_on":"On","ui_off":"Off",
  "ui_tip_clock_speed":"Speed {0}: one game day = {1} s","ui_paused_clock":"Paused (Space resumes)",
+ "ui_tension":"World tension","ui_tension_thresholds":"Marks at 25 / 50 / 75 / 100. They have no effect in this version.","ui_tension_why":"Why it changed","ui_tension_none":"Nothing has happened yet.",
+ "ui_tension_up":"World tension passed {0}","ui_tension_down":"World tension fell below {0}",
+ "tension_cause_war":"War: {0} → {1}","tension_cause_peace":"Peace: {0} ↔ {1}","tension_cause_region":"{1} passed to {0}","tension_cause_capital":"{0} took the capital of {1}",
+ "tension_cause_capitulation":"{0} capitulated","tension_cause_food":"Food shortage in {0} regions","tension_cause_calm":"A month without war",
 }
 NOTEBOOK_RU = {
  "ui_map_animations":"Анимация карты","ui_tip_map_animations":"Чернильный штрих, когда граница меняет хозяина, линии фронта, которые рисуются сами, стирание при смене режима карты и движение океана. Выключено: на карте ничего не движется.",
  "ui_on":"Вкл.","ui_off":"Выкл.",
  "ui_tip_clock_speed":"Скорость {0}: игровой день = {1} с","ui_paused_clock":"Пауза (Пробел — продолжить)",
+ "ui_tension":"Мировая напряжённость","ui_tension_thresholds":"Отметки 25 / 50 / 75 / 100. В этой версии они ни на что не влияют.","ui_tension_why":"Почему изменилась","ui_tension_none":"Пока ничего не произошло.",
+ "ui_tension_up":"Мировая напряжённость превысила {0}","ui_tension_down":"Мировая напряжённость опустилась ниже {0}",
+ "tension_cause_war":"Война: {0} → {1}","tension_cause_peace":"Мир: {0} ↔ {1}","tension_cause_region":"{1} отошёл к {0}","tension_cause_capital":"{0}: взята столица {1}",
+ "tension_cause_capitulation":"{0} капитулировала","tension_cause_food":"Нехватка еды в регионах: {0}","tension_cause_calm":"Месяц без войны",
 }
 ru.update(PEACE_RU)
 ru.update(NOTEBOOK_RU)

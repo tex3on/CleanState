@@ -447,6 +447,12 @@ namespace GS.Game
                             }
                             break;
                         }
+                        if (e.Text != null && e.Text.StartsWith("tension:"))   // TensionSystem: "tension:up:50" / "tension:down:50"
+                        {
+                            var tp = e.Text.Split(':');
+                            if (tp.Length == 3) AddLog(string.Format(Loc.T(tp[1] == "up" ? "ui_tension_up" : "ui_tension_down"), tp[2]), "warning");
+                            break;
+                        }
                         if (e.Text != null && e.Text.StartsWith("enclave:"))
                         {
                             mapDirty = true;

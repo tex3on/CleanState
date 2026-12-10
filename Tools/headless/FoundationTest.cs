@@ -278,6 +278,7 @@ public static class FoundationTest {
     fails += CapturedHubTests.Run(db, sc, map);
     fails += GeneralLimitTests.Run(db, sc, map);
     fails += PeaceStarveTests.Run(db, sc, map);
+    fails += TensionTests.Run(db, sc, map);
 
     Console.WriteLine("[determinism with commands + save/load]");
     ulong h1 = Run(db, sc, map), h2 = Run(db, sc, map);

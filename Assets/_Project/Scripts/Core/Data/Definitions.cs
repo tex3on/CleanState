@@ -330,6 +330,10 @@ namespace GS.Core
         public int WarCapitulationDays = 60;            // the capital city tile held by the enemy for this long ...
         public double WarCapitulationShare = 0.5;       // ... and more than this share of the country's tiles held by enemies at war: the country is defeated
         public int WarTruceDays = 1095;                 // after any peace the AI of those two countries does not declare war on each other for this long
+        // world tension 0..100 (TensionSystem): points per cause; peace and the daily decay without war lower it
+        public double TensionWarDeclared = 5, TensionRegionTransferred = 1.5, TensionCapitalCaptured = 3, TensionCapitulation = 8;
+        public double TensionFoodDeficitRegion = 0.003;  // per region short of food, on the 1st of every month
+        public double TensionPeace = 2.5, TensionDecayPerDay = 0.006;
         public int WarAnnexUnrestDays = 180;            // a newly annexed region is restless this long
         public double WarAnnexOutputPenalty = 0.25;     // its money, production and science are cut by this share meanwhile
         public double WarAnnexStabilityPenalty = 0.01;  // the annexing country's stability target drops by this per restless region ...

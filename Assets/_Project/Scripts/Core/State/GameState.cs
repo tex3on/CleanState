@@ -12,12 +12,19 @@ namespace GS.Core
     public sealed class GameState
     {
         /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest; 9 = days a division has waited on an order without progress). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 12;   // 12: UnitState.UnsuppliedDays (AI peace rule); 11: ArmyGroup.Reserve (general command limit)
+        public const int CurrentVersion = 13;   // 13: world tension (Tension, TensionLog, TensionCalm); 12: UnitState.UnsuppliedDays (AI peace rule); 11: ArmyGroup.Reserve (general command limit)
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
         public long Tick;
         public DeterministicRandom Rng = new DeterministicRandom();
+
+        /// <summary>World tension 0..100 (Fx, 100 = 100000), TensionSystem. No gameplay effect yet (the thresholds only log).</summary>
+        public long Tension;
+        /// <summary>The last causes of a change, newest last (at most TensionSystem.LogSize): the "why it changed" tooltip.</summary>
+        public List<TensionCause> TensionLog = new List<TensionCause>();
+        /// <summary>Decay applied since the last 1st of a month (Fx): logged then as one "a month without war" cause.</summary>
+        public long TensionCalm;
 
         public int MapWidth, MapHeight;
         /// <summary>Static map geometry (tile centroids, areas, adjacency). Saved with the game; the Simulation builds its TileGraph from it.</summary>

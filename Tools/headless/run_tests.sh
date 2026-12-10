@@ -15,6 +15,12 @@ if [ "$1" = "peaceloss" ]; then   # bash Tools/headless/run_tests.sh peaceloss [
   export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
   dotnet run -c Release --project Tools/headless/PeaceLoss.csproj -- "${2:-hubs}" "${3:-10}"; exit $?
 fi
+if [ "$1" = "tension" ]; then   # bash Tools/headless/run_tests.sh tension [seeds=10] [years=25]: world tension calibration (seeds in parallel processes) -> Tools/headless/out/tension_report.md
+  export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"; N="${2:-10}"; Y="${3:-25}"
+  dotnet build -c Release Tools/headless/TensionProbe.csproj -o Tools/headless/bin/tension >/dev/null || exit 1
+  for k in $(seq 0 $((N-1))); do dotnet Tools/headless/bin/tension/TensionProbe.dll seed $k $Y & done; wait
+  dotnet Tools/headless/bin/tension/TensionProbe.dll report $N $Y; exit $?
+fi
 if [ "$1" = "frontquality" ]; then   # bash Tools/headless/run_tests.sh frontquality [seeds=5] [years=5] [humanDays=365] [humanSeeds=3]: pockets / isolated divisions / front contiguity -> Tools/headless/out/frontquality_report.md
   export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
   dotnet run -c Release --project Tools/headless/FrontQuality.csproj -- "${2:-5}" "${3:-5}" "${4:-365}" "${5:-3}"; exit $?
@@ -37,7 +43,7 @@ elif command -v mcs >/dev/null 2>&1; then
   NJ="${NJ:-/tmp/hb/Newtonsoft.Json.dll}"; OUT=/tmp/hb; mkdir -p $OUT; cp "$NJ" $OUT/ 2>/dev/null || true
   CORE=$(find Assets/_Project/Scripts/Core -name '*.cs'); GAME=$(find Assets/_Project/Scripts/Game -name '*.cs')
   F="-nowarn:1591,0168,0219,0414,0649,0169 -r:$OUT/Newtonsoft.Json.dll"
-  echo "[mono] build";   mcs $F -out:$OUT/f.exe $CORE Tools/headless/FoundationTest.cs Tools/headless/CommanderTests.cs Tools/headless/FrontRulesTests.cs Tools/headless/StandingFrontTests.cs Tools/headless/RetreatTests.cs Tools/headless/WarAiTests.cs Tools/headless/WarPlanTests.cs Tools/headless/PeaceDealTests.cs Tools/headless/EconomySinkTests.cs Tools/headless/StackShedTests.cs Tools/headless/BorderPickTests.cs Tools/headless/OrderSupplyTests.cs Tools/headless/StartHubTests.cs Tools/headless/CapturedHubTests.cs Tools/headless/GeneralLimitTests.cs Tools/headless/PeaceStarveTests.cs; mcs $F -out:$OUT/h.exe $CORE Tools/headless/HeadlessTest.cs
+  echo "[mono] build";   mcs $F -out:$OUT/f.exe $CORE Tools/headless/FoundationTest.cs Tools/headless/CommanderTests.cs Tools/headless/FrontRulesTests.cs Tools/headless/StandingFrontTests.cs Tools/headless/RetreatTests.cs Tools/headless/WarAiTests.cs Tools/headless/WarPlanTests.cs Tools/headless/PeaceDealTests.cs Tools/headless/EconomySinkTests.cs Tools/headless/StackShedTests.cs Tools/headless/BorderPickTests.cs Tools/headless/OrderSupplyTests.cs Tools/headless/StartHubTests.cs Tools/headless/CapturedHubTests.cs Tools/headless/GeneralLimitTests.cs Tools/headless/PeaceStarveTests.cs Tools/headless/TensionTests.cs; mcs $F -out:$OUT/h.exe $CORE Tools/headless/HeadlessTest.cs
   echo "[mono] Game layer vs Core (UnityStub = type check only)"; mcs $F -target:library -out:$OUT/game_probe.dll Tools/headless/UnityStub.cs $CORE $GAME
   mcs $F -out:$OUT/v.exe Tools/headless/UnityStub.cs $CORE $GAME Tools/headless/ViewTest.cs
   echo "[mono] run"; (cd $OUT && mono f.exe && mono v.exe && mono h.exe 1825 zemlya)
