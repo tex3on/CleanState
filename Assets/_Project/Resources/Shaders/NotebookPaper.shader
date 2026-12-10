@@ -120,7 +120,7 @@ Shader "CleanState/NotebookPaper"
                 float fl = 0;
                 if (nearX) fl = max(fl, saturate(0.8 + 0.5 - dl.x));
                 if (nearY) fl = max(fl, saturate(0.8 + 0.5 - dl.y));
-                col = lerp(col, _Frame.rgb, fl * _OceanAlpha);
+                col = lerp(col, _Frame.rgb, fl * _OceanAlpha * _Frame.a);   // alpha 0 = the frame is drawn as an ink mesh instead (TileMapView page edge)
                 return fixed4(col, 1);
             }
             ENDCG

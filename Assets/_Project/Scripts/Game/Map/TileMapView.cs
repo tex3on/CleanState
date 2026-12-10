@@ -134,12 +134,12 @@ namespace GS.Game
                         var rc = new Color(((h >> 0) & 255) / 255f, ((h >> 8) & 255) / 255f, ((h >> 16) & 255) / 255f);
                         return Color.Lerp(rc, Color.white, 0.35f);
                     }
-                case MapMode.Supply:
+                case MapMode.Supply:   // flat notebook fills (UI_STYLE section 10): sage = supplied, brick + hatch = ours without supply, paper grey = not ours
                     {
-                        if (PlayerCountry < 0) return soft;
-                        if (sim.Cache.IsSupplied(PlayerCountry, i)) return Color.Lerp(soft, new Color(0.3f, 0.75f, 0.35f), 0.6f);
-                        if (tile.Controller == PlayerCountry) return Color.Lerp(soft, new Color(0.85f, 0.3f, 0.25f), 0.6f);
-                        return Color.Lerp(soft, Color.gray, 0.5f);
+                        if (PlayerCountry < 0) return NotebookPalette.SupplyOther;
+                        if (sim.Cache.IsSupplied(PlayerCountry, i)) return NotebookPalette.SupplyOk;
+                        if (tile.Controller == PlayerCountry) return NotebookPalette.SupplyBad;
+                        return NotebookPalette.SupplyOther;
                     }
                 case MapMode.Resources:
                     {
@@ -227,6 +227,7 @@ namespace GS.Game
                 else if (ta.Region != tb.Region) AddChain(qRegion, c, regionW, RegionBorder, 0f, wob);
             }
             Fill(borderMesh, qCoast); Fill(regionBorderMesh, qRegion); Fill(countryBorderMesh, qCountry);
+            RebuildPageEdge(countryWpp);   // same zoom bucket as the borders
             if (inkMesh != null) { inkMesh.Clear(); inkMesh.SetVertices(iv); inkMesh.SetColors(ic); inkMesh.SetUVs(0, iu); inkMesh.SetTriangles(it, 0); inkMesh.RecalculateBounds(); }
             UpdateBorderZoom();
         }

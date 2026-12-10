@@ -75,7 +75,8 @@ namespace GS.Game
             paperMat.SetFloat("_GridStep", gridStep);
             paperMat.SetColor("_Ocean", NotebookPalette.Ocean);
             paperMat.SetColor("_Stroke", NotebookPalette.OceanStroke);
-            paperMat.SetColor("_Frame", (Color)NotebookPalette.Ink);
+            paperMat.SetColor("_Frame", new Color(0f, 0f, 0f, 0f));   // the page edge is a wobbling ink mesh (RebuildPageEdge), not this straight line
+            pageEdgeMesh = MakeLayer("PageEdge", 2);
             paperMat.SetVector("_OceanRect", new Vector4(oceanRect.xMin, oceanRect.yMin, oceanRect.xMax, oceanRect.yMax));
             if (ViewCamera != null) ViewCamera.backgroundColor = NotebookPalette.Paper;
             for (int c = 0; c < chainKey.Length; c++) chainBorn[c] = -1000f;
@@ -168,6 +169,34 @@ namespace GS.Game
             UpdateModeSwitch(now);
         }
 
+        // ------------------------------------------------------------------ the page edge (week 1 item 7c)
+        Mesh pageEdgeMesh;
+        const float PageEdgePixels = 2.0f;
+
+        /// <summary>The edge of the drawn sea on the page: an ink line round the ocean frame, 2 screen px, with the same hand-drawn wobble as the borders.</summary>
+        void RebuildPageEdge(float wpp)
+        {
+            if (pageEdgeMesh == null) return;
+            var q = NewQuads(); float w = PageEdgePixels * wpp, amp = WobblePixels * wpp, h = w * 0.5f;
+            var r = oceanRect; var corners = new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMin, r.yMax), new Vector2(r.xMax, r.yMax), new Vector2(r.xMax, r.yMin), new Vector2(r.xMin, r.yMin) };
+            for (int s = 0; s < 4; s++)
+            {
+                Vector2 a0 = corners[s], b0 = corners[s + 1]; int n = Mathf.Max(2, Mathf.CeilToInt((b0 - a0).magnitude / 0.4f));
+                for (int k = 0; k < n; k++)
+                {
+                    Vector2 a = Wobble(Vector2.Lerp(a0, b0, k / (float)n), amp), b = Wobble(Vector2.Lerp(a0, b0, (k + 1) / (float)n), amp);
+                    Vector2 d = b - a; float l = d.magnitude; if (l < 1e-5f) continue; d /= l;
+                    Vector2 nn = new Vector2(-d.y, d.x) * h, e = d * h;
+                    int v = q.V.Count;
+                    q.V.Add(new Vector3(a.x - nn.x - e.x, a.y - nn.y - e.y, 0f)); q.V.Add(new Vector3(a.x + nn.x - e.x, a.y + nn.y - e.y, 0f));
+                    q.V.Add(new Vector3(b.x + nn.x + e.x, b.y + nn.y + e.y, 0f)); q.V.Add(new Vector3(b.x - nn.x + e.x, b.y - nn.y + e.y, 0f));
+                    for (int i = 0; i < 4; i++) q.C.Add(NotebookPalette.Ink);
+                    q.T.Add(v); q.T.Add(v + 1); q.T.Add(v + 2); q.T.Add(v); q.T.Add(v + 2); q.T.Add(v + 3);
+                }
+            }
+            Fill(pageEdgeMesh, q);
+        }
+
         // ------------------------------------------------------------------ the map menu outlines
         Mesh menuMesh; object menuKey;
 
@@ -232,7 +261,7 @@ namespace GS.Game
 
         // ------------------------------------------------------------------ the intro hand-over
         float introOcean = 1f;
-        static readonly string[] MapLayers = { "Fill", "TileEdges", "Borders", "RegionBorders", "CountryBorders", "Cities", "Selection", "SupplyOverlay", "OccupationHatch", "InkStroke", "SupplyHatch", "OrderWarning" };
+        static readonly string[] MapLayers = { "PageEdge", "Fill", "TileEdges", "Borders", "RegionBorders", "CountryBorders", "Cities", "Selection", "SupplyOverlay", "OccupationHatch", "InkStroke", "SupplyHatch", "OrderWarning" };
 
         /// <summary>
         /// The intro reveals the page in steps (u = its unroll, 1 = normal): only the bare paper while the globe is round and opening,

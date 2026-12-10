@@ -21,6 +21,79 @@ namespace GS.Game
             return (p - (a + ab * t)).magnitude;
         }
 
+        /// <summary>Screen rectangles (canvas units) of every division token and every army counter: a front tag must not cover them.</summary>
+        List<Rect> FrontTagObstacles(float W, float H)
+        {
+            var list = new List<Rect>(); var sim = Root.Sim;
+            if (Root.Cam.Cam.orthographicSize < 45f)   // tokens are hidden further out (GameRoot)
+                foreach (var u in sim.State.Units)
+                {
+                    Vector2 c = Root.Units.TokenWorld(u.Id);
+                    Vector2 a = WorldToHud(new Vector3(c.x - 0.45f, c.y + 0.52f, 0f)), b = WorldToHud(new Vector3(c.x + 0.72f, c.y - 0.42f, 0f));
+                    var r = Rect.MinMaxRect(Mathf.Min(a.x, b.x) - 3f, Mathf.Min(a.y, b.y) - 3f, Mathf.Max(a.x, b.x) + 3f, Mathf.Max(a.y, b.y) + 3f);
+                    if (r.xMax < 0f || r.x > W || r.yMax < 0f || r.y > H) continue;
+                    list.Add(r);
+                }
+            if (Root.Player != null)   // the army counters (DrawArmyMap draws them after the tags: the same place, the same stacking)
+            {
+                var slots = new Dictionary<int, int>();
+                foreach (var g in PlayerArmies())
+                {
+                    var units = ArmyUnits(g.Id); if (units.Count == 0) continue;
+                    float topY = float.MinValue; Vector2 centre = ArmyCentre(units);
+                    foreach (var u in units) { var c = MapSpace.Center(sim.Graph, u.Tile); if (c.y > topY) topY = c.y; }
+                    var top = WorldToHud(new Vector3(centre.x, topY + 0.55f, 0f));
+                    int key = units[0].Tile, slot; slots.TryGetValue(key, out slot); slots[key] = slot + 1;
+                    list.Add(g.Id == CurrentArmyGroup() ? new Rect(top.x - 100, top.y - 62, 200, 54) : new Rect(top.x - 20, top.y - 22 - slot * 22f, 40, 20));
+                }
+            }
+            return list;
+        }
+
+        static readonly float[] TagFractions = { 0.5f, 0.35f, 0.65f, 0.2f, 0.8f, 0.1f, 0.9f };
+
+        /// <summary>
+        /// Where a front tag stands: on our side of the line, first at its middle, then further along it (35 / 65 %, 20 / 80 %, 10 / 90 %),
+        /// 24 or 46 units off the line; the first spot that covers no division counter, army counter or earlier tag wins
+        /// (else the one that covers the least). `fallback` = the old spot (the middle of the longest piece).
+        /// </summary>
+        Rect PlaceFrontTag(FrontLayer.LineTag tg, float w, List<Rect> obstacles, float W, float H, Vector2 fallback)
+        {
+            List<Vector2> line = null; float best = 0f;
+            foreach (var l in tg.Lines) { float len = 0f; for (int i = 0; i + 1 < l.Count; i++) len += (l[i + 1] - l[i]).magnitude; if (len > best) { best = len; line = l; } }
+            Rect bestR = new Rect(fallback.x - w / 2f, fallback.y - 11f, w, 22f); float bestScore = float.MaxValue;
+            if (line == null || line.Count < 2) return bestR;
+            foreach (float f in TagFractions)
+                foreach (float off in new[] { 24f, 46f })
+                {
+                    float want = best * f, acc = 0f; Vector2 pt = line[0], tan = line[1] - line[0];
+                    for (int i = 0; i + 1 < line.Count; i++)
+                    {
+                        float sl = (line[i + 1] - line[i]).magnitude;
+                        if (acc + sl >= want) { pt = Vector2.Lerp(line[i], line[i + 1], sl > 0f ? (want - acc) / sl : 0f); tan = line[i + 1] - line[i]; break; }
+                        acc += sl;
+                    }
+                    Vector2 n = new Vector2(-tan.y, tan.x); if (n.x * tg.OwnDir.x + n.y * tg.OwnDir.y < 0f) n = new Vector2(-n.x, -n.y);
+                    Vector2 a = WorldToHud(new Vector3(pt.x, pt.y, 0f)), b = WorldToHud(new Vector3(pt.x + n.x * 0.5f, pt.y + n.y * 0.5f, 0f)) - a;
+                    if (b.sqrMagnitude > 0.0001f) a += b.normalized * off;
+                    var r = new Rect(a.x - w / 2f, a.y - 11f, w, 22f);
+                    if (a.x < 20 || a.x > W - 20 || a.y < TopH + 14 || a.y > H - 14) continue;
+                    float score = 0f;
+                    foreach (var o in obstacles) score += Overlap(r, o);
+                    foreach (var o in tagRects) score += 2f * Overlap(r, o);
+                    score += f == 0.5f ? 0f : 0.01f;   // ties: the middle
+                    if (score < bestScore) { bestScore = score; bestR = r; }
+                    if (score <= 0f) return r;
+                }
+            return bestR;
+        }
+
+        static float Overlap(Rect a, Rect b)
+        {
+            float ox = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.x, b.x), oy = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.y, b.y);
+            return ox > 0f && oy > 0f ? ox * oy : 0f;
+        }
+
         void DrawFrontTags(float W, float H)
         {
             if (Event.current.type != EventType.Repaint || picking || Root.FrontView == null || Root.Player == null) return;
@@ -72,6 +145,7 @@ namespace GS.Game
 
             tagRects.Clear();
             int tipFor = -1;
+            List<Rect> obstacles = null;
             foreach (int i in order)
             {
                 var tg = tags[i]; Vector2 p = screenMid[i];
@@ -97,7 +171,8 @@ namespace GS.Game
                 if (g != null) sb.Append(" · ").Append(g.Name);
                 var content = new GUIContent(sb.ToString());
                 float w = Mathf.Min(440f, tagStyle.CalcSize(content).x + 16f + 24f);   // +24: the stance icon on the dark tag plate
-                var r = new Rect(p.x - w / 2f, p.y - 11f, w, 22f);
+                if (obstacles == null) obstacles = FrontTagObstacles(W, H);
+                var r = PlaceFrontTag(tg, w, obstacles, W, H, p);   // never on a division counter: along the line, on our side
                 bool clash = false; foreach (var o in tagRects) if (o.x < r.xMax + 4 && r.x - 4 < o.xMax && o.y < r.yMax + 2 && r.y - 2 < o.yMax) { clash = true; break; }
                 if (clash && i != hovered) continue;
                 tagRects.Add(r);

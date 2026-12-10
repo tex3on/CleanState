@@ -24,6 +24,11 @@ namespace GS.Game
         public static readonly Color Ocean = new Color32(181, 208, 226, 255);
         public static readonly Color OceanStroke = new Color(0.369f, 0.525f, 0.651f, 0.45f);
         public static readonly Color32 NoSupplyInk = new Color32(150, 30, 25, 235);
+        // Supply mode (week 1 item 7a): calm flat fills instead of the old lime tint; the meaning stays (supplied / own without supply + hatch / not ours)
+        public static readonly Color SupplyOk = new Color32(164, 199, 160, 255);      // sage
+        public static readonly Color SupplyBad = new Color32(228, 174, 160, 255);     // muted brick (the dark red hatch goes on top)
+        public static readonly Color SupplyOther = new Color32(214, 209, 196, 255);   // paper grey
+        public static readonly Color32 RangeLine = new Color32(236, 246, 226, 255);   // range outline of a supply point (on the dark underlay)
 
         public static void Load(string dataRoot)
         {

@@ -195,3 +195,9 @@ Hatch lines are 1.2 screen px, spaced 7 screen px (the spacing steps with the zo
 **Easing:** ease-out (cubic, `1 - (1 - t)^3`), 200-400 ms for UI and map events.
 
 **Readability beats beauty.** Front lines, the dashed supply band, unit counters, selection rings, labels and tooltips must stay at least as readable as before in every map mode; if a notebook detail competes with one of them, the detail loses.
+
+**Notebook polish (week 1, item 7).**
+* **Page edge.** The sea ends at a drawn page edge: black ink, 2 screen px, with the same hand-drawn wobble as the borders (`TileMapView.RebuildPageEdge`); outside it is bare squared paper. Chosen over "ocean to the screen edges" because the page margin is where the menu's title plate lives and it keeps "a map drawn on a notebook page". Before / after: `Docs/ui/notebook_polish_before_after.png`.
+* **Supply mode** uses flat fills from the fixed palette: sage `#A4C7A0` = supplied, muted brick `#E4AEA0` + the dark red hatch = ours without supply, paper grey `#D6D1C4` = not ours; range outline of a supply point `#ECF6E2` on the dark underlay (the capital's stays yellow). The legend samples use the same tokens (`NotebookPalette.Supply*`).
+* **Front tags never cover a division counter or an army counter:** the tag tries the middle of the line, then 35 / 65 %, 20 / 80 %, 10 / 90 % along it, 24 or 46 units off the line on our side, and takes the first spot that covers nothing (else the least covered).
+* **Grid at play zoom (measured, nothing added):** at the zoom a new game starts with, the grid shows through the sea as faint 1 px lines about 40 px apart (6-10 grey levels darker than the sea); at close zoom (camera size 8-14) the squares are 150-350 px apart and practically invisible; between land fills it never shows, the tiles cover the land without gaps (only lakes show the paper).

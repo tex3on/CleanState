@@ -105,7 +105,7 @@ namespace GS.Game
                         int other = a == t ? b : a;
                         if (other < 0 || sim.Db.Terrains[s.Tiles[other].Terrain].IsWater || src.Reach.Contains(other)) continue;
                         AddChain(q, c, 0.15f, new Color32(20, 30, 20, 200), 0f);
-                        AddChain(q, c, 0.08f, src.Capital ? new Color32(255, 235, 120, 255) : new Color32(210, 255, 190, 255), 0f);
+                        AddChain(q, c, 0.08f, src.Capital ? new Color32(255, 235, 120, 255) : NotebookPalette.RangeLine, 0f);
                     }
                 }
             // supply point halo: a square frame around the point marker

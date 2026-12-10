@@ -1,0 +1,131 @@
+{
+ "name": "polish",
+ "timeout": 500,
+ "steps": [
+  {
+   "op": "log",
+   "text": "Notebook polish (batch week 1, item 7): page edge (whole world), calm Supply mode, front tags off the counters, the paper grid at the default play zoom and close up. Compare with the notebook.json pictures of item 1"
+  },
+  {
+   "op": "start_game",
+   "country": "LAB"
+  },
+  {
+   "op": "screenshot",
+   "name": "d_default_play_zoom_start"
+  },
+  {
+   "op": "set_speed",
+   "n": 5
+  },
+  {
+   "op": "open_panel",
+   "name": "map_political"
+  },
+  {
+   "op": "camera",
+   "whole": true
+  },
+  {
+   "op": "screenshot",
+   "name": "c_whole_world_page_edge"
+  },
+  {
+   "op": "click_tile",
+   "tile": "LAB"
+  },
+  {
+   "op": "box_select",
+   "from": "LAB",
+   "to": "LAB"
+  },
+  {
+   "op": "ui",
+   "action": "form_army",
+   "name": "Border army"
+  },
+  {
+   "op": "wait_days",
+   "n": 2
+  },
+  {
+   "op": "ui",
+   "action": "select_army",
+   "name": "Border army"
+  },
+  {
+   "op": "ui",
+   "action": "front_pick"
+  },
+  {
+   "op": "ui",
+   "action": "pick_click",
+   "tile": 177
+  },
+  {
+   "op": "assert",
+   "what": "front_given"
+  },
+  {
+   "op": "wait_days",
+   "n": 12
+  },
+  {
+   "op": "ui",
+   "action": "select_army",
+   "name": "Border army"
+  },
+  {
+   "op": "camera",
+   "tile": 177,
+   "size": 14
+  },
+  {
+   "op": "screenshot",
+   "name": "b_front_close_tags"
+  },
+  {
+   "op": "open_panel",
+   "name": "map_supply"
+  },
+  {
+   "op": "camera",
+   "tile": 177,
+   "size": 22
+  },
+  {
+   "op": "screenshot",
+   "name": "a_supply_mode"
+  },
+  {
+   "op": "open_panel",
+   "name": "map_political"
+  },
+  {
+   "op": "open_panel",
+   "name": "map_political"
+  },
+  {
+   "op": "camera",
+   "tile": 177,
+   "size": 8
+  },
+  {
+   "op": "screenshot",
+   "name": "d_close_zoom_size8"
+  },
+  {
+   "op": "camera",
+   "tile": "LAB",
+   "size": 30
+  },
+  {
+   "op": "screenshot",
+   "name": "d_play_zoom_size30_coast"
+  },
+  {
+   "op": "assert",
+   "what": "no_exceptions"
+  }
+ ]
+}
