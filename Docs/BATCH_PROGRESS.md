@@ -1,4 +1,27 @@
-# Batch progress (three phases, items 1-15)
+# Batch progress
+
+Read this first after a context loss. One commit per numbered item. Gate after every item: `bash Tools/headless/run_tests.sh` = ALL OK, VIEW OK, determinism OK. After every PHASE: `git push origin main` (never force).
+
+## Week 1 batch (notebook look, clock, world tension, globe intro, map menu), started 2026-12-10
+
+Start: HEAD e52abf4 (main), save version 12.
+
+| item | what | status | commit |
+|---|---|---|---|
+| 0 | Notebook style rules (Docs/UI_STYLE.md section 10) | in progress | |
+| 1 | Notebook map (view only) | todo | |
+| 2 | Clock in the top bar (view only) | todo | |
+| 3 | World tension (Core + UI, save version bump) | todo | |
+| A | Phase A gate + push | todo | |
+| 4 | GlobeView renderer | todo | |
+| 5 | Intro | todo | |
+| 6 | Map menu | todo | |
+| B | Phase B gate + push | todo | |
+
+---
+
+## Earlier batch (session 22, items 1-15)
+
 
 Read this first after a context loss. One commit per numbered item. After every PHASE: full gate (`bash Tools/headless/run_tests.sh` = ALL OK, VIEW OK, determinism OK) and `git push origin main` (never force).
 
