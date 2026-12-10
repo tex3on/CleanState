@@ -381,7 +381,8 @@ namespace GS.Game
             string name = Sanitize((string)s["name"] ?? "shot");
             if (Application.isEditor && Application.isBatchMode) { r.Fail("the batch-mode editor does not render, so there is nothing to capture; run.ps1 -Mode Player"); yield break; }
             int saved = root.Speed;
-            root.Speed = 0;                                       // the picture shows exactly the state the step list reached
+            bool keep = (bool?)s["keep_speed"] == true;           // keep_speed: the clock keeps running while the picture is taken (the top-bar clock and its tooltip)
+            if (!keep) root.Speed = 0;                            // the picture shows exactly the state the step list reached
             float t0 = Time.realtimeSinceStartup;
             int frames = 0;
             while (frames < 4 || Time.realtimeSinceStartup - t0 < 0.5f) { frames++; yield return null; }   // let IMGUI relayout and the camera glide settle
@@ -449,6 +450,7 @@ namespace GS.Game
                 case "army_window": if (s["open"] == null || (bool)s["open"]) { if (!hud.ArmyWindowOpen) hud.ToggleArmyWindow(); } else hud.CloseArmyWindow(); break;
                 case "army_section": hud.ArmySectionToggle((string)s["key"]); break;      // front | train | plans | general | divs: open / close that section of the army window
                 case "close_panel": hud.ClosePanel(); break;                              // Esc
+                case "speed": root.Speed = Mathf.Clamp((int?)s["n"] ?? 1, 0, 5); root.TickLimit = (int?)s["max_days"] ?? int.MaxValue; break;   // the speed buttons: the clock runs until the next step pauses it (max_days caps the days it may run)
                 case "general_list": hud.SetGeneralList(s["open"] == null || (bool)s["open"]); break;
                 case "front_pick": ok = hud.StartFrontPick(); break;                                   // Create front / hotkey F: enters (or leaves) the border picking mode
                 case "pick_hover": hud.HoverBorder(s["tile"] == null ? -1 : Tile(s["tile"])); break;   // the mouse stands on this tile: its stretch lights up

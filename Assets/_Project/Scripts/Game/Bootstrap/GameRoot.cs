@@ -34,8 +34,14 @@ namespace GS.Game
         /// <summary>0 = paused, 1..5 like HoI4.</summary>
         public int Speed;
         int lastSpeed = 2;
-        float clock;
+        float dayFrac;   // how much of the current game day has passed (0..1); kept while paused, so the clock hands stand still and a speed change keeps the hands where they are
         static readonly float[] SecondsPerDay = { 0f, 1.1f, 0.6f, 0.3f, 0.144f, 0.072f };
+
+        /// <summary>Real seconds per game day at a speed 1..5 (0 = paused).</summary>
+        public static float SecondsPerDayAt(int speed) { return speed >= 1 && speed < SecondsPerDay.Length ? SecondsPerDay[speed] : 0f; }
+
+        /// <summary>Progress of the current game day, 0..1 (the analog clock in the top bar: 2 turns of the hour hand, 24 of the minute hand per day).</summary>
+        public float DayProgress { get { return Mathf.Clamp01(dayFrac); } }
 
         public int SelectedTile = -1, SelectedRegion = -1;
         public readonly List<string> Log = new List<string>();
@@ -356,14 +362,17 @@ namespace GS.Game
         void RunClock()
         {
             if (Speed <= 0) return;
-            clock += Time.unscaledDeltaTime;
             int ticks = 0;
             float spd = SecondsPerDay[Speed];
             if (spd <= 0f) ticks = 10; // max speed: 10 days per frame
-            else while (clock >= spd && ticks < 10) { clock -= spd; ticks++; }
-            if (ticks > TickLimit) ticks = TickLimit;
+            else
+            {
+                dayFrac += Time.unscaledDeltaTime / spd;   // the accumulator counts days, not seconds: a speed change keeps the part of the day already gone
+                while (dayFrac >= 1f && ticks < 10) { dayFrac -= 1f; ticks++; }
+            }
+            if (ticks > TickLimit) { ticks = TickLimit; if (dayFrac > 0.999f) dayFrac = 0.999f; }   // the autotest stops on an exact day: the clock waits at the end of it
             if (ticks <= 0) return;
-            if (spd > 0f && clock > spd) clock = 0f;
+            if (dayFrac > 1f) dayFrac = 0f;
 
             for (int i = 0; i < ticks; i++)
             {

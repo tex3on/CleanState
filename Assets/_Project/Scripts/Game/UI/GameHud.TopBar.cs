@@ -85,32 +85,35 @@ namespace GS.Game
             if (Btn(flag, GUIContent.none, flat)) Toggle(Panel.Government);
             TipRoot(flag, string.Format(Loc.T("ui_tip_flag"), Loc.T(me.Tag)));
 
-            // hotbar: only values that exist in Core
-            const float RightW2 = 484f;
-            float avail = W - 78f - RightW2 - 12f;
-            float[] base_ = { 146, 166, 128, 164, 126, 114, 132 };   // minimum widths; each chip also grows to its caption (the Russian captions are longer)
+            // hotbar: only values that exist in Core; it takes what the right cluster (Fronts, clock, date, pause, speeds) leaves
+            float frontsW = Mathf.Max(96f, buttonC.CalcSize(new GUIContent(Loc.T("ui_fronts"))).x + UiStyle.IconBox + 26f);
+            float rightW2 = 8f + 5f * 36f + 4f + 48f + 120f + ClockSize + 6f + frontsW + 8f;
+            float avail = W - 78f - rightW2 - 12f;
+            float[] base_ = { 146, 166, 128, 164, 126, 114, 132 };   // preferred widths; a chip is never narrower than its caption or its value need (the Russian captions are longer)
             string[] caps = { Loc.T("ui_money"), Loc.T("ui_pp"), Loc.T("ui_stability"), Loc.T("ui_manpower"), Loc.T("ui_production_short"), Loc.T("ui_food"), Loc.T("ui_science") };
-            for (int ci = 0; ci < base_.Length; ci++) base_[ci] = Mathf.Max(base_[ci], chipCap.CalcSize(new GUIContent(UiStyle.Caps(caps[ci]))).x + ChipTextX + ChipPadR);
-            float sum = 0; foreach (float b in base_) sum += b + 6f;
-            float k = Mathf.Min(1f, avail / sum);
-            float x = 78f;
             int trend = StabilityTrend();
             string arrow = trend > 0 ? " <color=" + UiStyle.HexGood + ">▲</color>" : (trend < 0 ? " <color=" + UiStyle.HexBad + ">▼</color>" : " <color=" + UiStyle.HexMuted + ">►</color>");
             string trendWord = Loc.T(trend > 0 ? "ui_trend_up" : (trend < 0 ? "ui_trend_down" : "ui_trend_flat"));
-
-            x = Chip(x, base_[0] * k, "money", Loc.T("ui_money"), "<b>" + Compact(me.Money / Fx.One) + "</b>" + Rate(me.MoneyRate),
-                     MoneyTip(me));
-            x = Chip(x, base_[1] * k, "political_power", Loc.T("ui_pp"), "<b>" + Fx.Format(me.PoliticalPower, 0) + "</b>" + Rate(me.PoliticalPowerRate),
-                     string.Format(Loc.T("ui_tip_pp"), Fx.Format(me.PoliticalPower, 0), Fx.Format(me.PoliticalPowerRate, 1)));
-            x = Chip(x, base_[2] * k, "stability", Loc.T("ui_stability"), "<b>" + (me.Stability / 10) + "%</b>" + arrow,
-                     string.Format(Loc.T("ui_tip_stability"), me.Stability / 10, trendWord));
-            x = Chip(x, base_[3] * k, "manpower", Loc.T("ui_manpower"), "<b>" + Compact(me.Manpower) + "</b>" + (me.ManpowerRate >= 0 ? " <size=13><color=" + UiStyle.HexGood + ">+" + Compact(me.ManpowerRate) + "</color></size>" : " <size=13><color=" + UiStyle.HexBad + ">" + Compact(me.ManpowerRate) + "</color></size>"),
-                     string.Format(Loc.T("ui_tip_manpower"), me.Manpower.ToString("N0"), me.ManpowerRate.ToString("N0")));
-            x = Chip(x, base_[4] * k, "production", Loc.T("ui_production_short"), "<b>" + Fx.Format(me.MilitaryProductionRate, 1) + "</b>",
-                     string.Format(Loc.T("ui_tip_production"), Fx.Format(me.MilitaryProductionRate, 1), Fx.Format(me.ConstructionRate, 1)));
-            x = Chip(x, base_[5] * k, "food", Loc.T("ui_food"), "<b>" + (me.FoodBalance >= 0 ? "<color=" + UiStyle.HexGood + ">+" : "<color=" + UiStyle.HexBad + ">") + Fx.Format(me.FoodBalance, 1) + "</color></b>",
-                     FoodTip(me));
-            Chip(x, base_[6] * k, "science", Loc.T("ui_science"), "<b>" + Fx.Format(me.ScienceRate, 1) + "</b>", Loc.T("ui_tip_science"));
+            string[] icons = { "money", "political_power", "stability", "manpower", "production", "food", "science" };
+            string[] vals = {
+                "<b>" + Compact(me.Money / Fx.One) + "</b>" + Rate(me.MoneyRate),
+                "<b>" + Fx.Format(me.PoliticalPower, 0) + "</b>" + Rate(me.PoliticalPowerRate),
+                "<b>" + (me.Stability / 10) + "%</b>" + arrow,
+                "<b>" + Compact(me.Manpower) + "</b>" + (me.ManpowerRate >= 0 ? " <size=13><color=" + UiStyle.HexGood + ">+" + Compact(me.ManpowerRate) + "</color></size>" : " <size=13><color=" + UiStyle.HexBad + ">" + Compact(me.ManpowerRate) + "</color></size>"),
+                "<b>" + Fx.Format(me.MilitaryProductionRate, 1) + "</b>",
+                "<b>" + (me.FoodBalance >= 0 ? "<color=" + UiStyle.HexGood + ">+" : "<color=" + UiStyle.HexBad + ">") + Fx.Format(me.FoodBalance, 1) + "</color></b>",
+                "<b>" + Fx.Format(me.ScienceRate, 1) + "</b>" };
+            string[] tipsC = {
+                MoneyTip(me),
+                string.Format(Loc.T("ui_tip_pp"), Fx.Format(me.PoliticalPower, 0), Fx.Format(me.PoliticalPowerRate, 1)),
+                string.Format(Loc.T("ui_tip_stability"), me.Stability / 10, trendWord),
+                string.Format(Loc.T("ui_tip_manpower"), me.Manpower.ToString("N0"), me.ManpowerRate.ToString("N0")),
+                string.Format(Loc.T("ui_tip_production"), Fx.Format(me.MilitaryProductionRate, 1), Fx.Format(me.ConstructionRate, 1)),
+                FoodTip(me),
+                Loc.T("ui_tip_science") };
+            var widths = ChipWidths(base_, caps, vals, avail);
+            float x = 78f;
+            for (int ci = 0; ci < vals.Length; ci++) x = Chip(x, widths[ci], icons[ci], caps[ci], vals[ci], tipsC[ci]);
 
             // top-right: Fronts, date, pause, speed 1-5
             float rx = W - 8f;
@@ -125,14 +128,80 @@ namespace GS.Game
             if (Btn(pause, "", Root.Speed == 0 ? buttonOnC : buttonC)) Root.TogglePause();
             Icons.Draw(new Rect(pause.x + 10, pause.y + 6, 20, 20), "speed_pause");   // only pause is an icon; speeds 1-5 stay numerals
             TipRoot(pause, Loc.T("ui_tip_pause"));
-            var date = new Rect(rx - 112, 6, 112, 44); rx -= 120;
+            var date = new Rect(rx - 112, 6, 112, 44); rx -= 116;
             var dateStyle = new GUIStyle(chipVal) { alignment = TextAnchor.MiddleCenter };
             GUI.Label(date, s.Date.ToString(), dateStyle);
-            TipRoot(date, Root.Speed == 0 ? "<b>" + Loc.T("ui_paused") + "</b>" : Loc.T("ui_date_tip"));
-            var fr = new Rect(rx - 112, 12, 112, 32);
+            string clockTip = ClockTip();
+            TipRoot(date, clockTip);
+            var clk = new Rect(rx - ClockSize, 28f - ClockSize * 0.5f, ClockSize, ClockSize); rx -= ClockSize + 10f;
+            DrawClock(clk, Root.DayProgress);
+            TipRoot(clk, clockTip);
+            var fr = new Rect(rx - frontsW, 12, frontsW, 32);
             if (Btn(fr, Loc.T("ui_fronts"), panel == Panel.Fronts ? buttonOnC : buttonC, "fronts")) Toggle(Panel.Fronts);
             TipRoot(fr, Loc.T("ui_tip_fronts"));
             DrawStartHintBadge(fr);
+        }
+
+        // ------------------------------------------------------------------ the analog clock (week 1 batch, item 2)
+        public const float ClockSize = 30f;
+
+        /// <summary>Date, speed and "Paused" (the clock and the date share it).</summary>
+        string ClockTip()
+        {
+            string date = "<b>" + Root.Sim.State.Date + "</b>";
+            if (Root.Speed == 0) return date + "\n" + Loc.T("ui_paused_clock");
+            return date + "\n" + string.Format(Loc.T("ui_tip_clock_speed"), Root.Speed, GameRoot.SecondsPerDayAt(Root.Speed).ToString("0.###"));
+        }
+
+        /// <summary>
+        /// Ink-style analog clock: Paper face, Ink ring, four Ink ticks, an hour hand (2 turns per game day) and a minute hand (24 turns per day),
+        /// both from the progress of the current day, so they move smoothly, stand still while paused and turn faster at a higher speed.
+        /// </summary>
+        void DrawClock(Rect r, float day)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float rad = r.width * 0.5f; var c = new Vector2(r.x + rad, r.y + rad);
+            UiStyle.Round(r, UiStyle.Paper, rad);
+            UiStyle.Ring(new Rect(r.x + 1f, r.y + 1f, r.width - 2f, r.height - 2f), UiStyle.Ink, rad, 1.6f);
+            for (int k = 0; k < 4; k++) ClockHand(c, k * 90f, rad - 5f, rad - 2.5f, 1.4f);       // 12, 3, 6, 9
+            ClockHand(c, day * 720f, -1.5f, rad * 0.52f, 2.4f);                                   // hour hand: 2 turns per day
+            ClockHand(c, day * 8640f, -2f, rad * 0.80f, 1.5f);                                    // minute hand: 24 turns per day
+            UiStyle.Round(new Rect(c.x - 2f, c.y - 2f, 4f, 4f), UiStyle.Ink, 2f);
+        }
+
+        /// <summary>One straight ink stroke from `from` to `to` (distances from the centre) at `deg` clockwise from 12 o'clock.</summary>
+        static void ClockHand(Vector2 c, float deg, float from, float to, float width)
+        {
+            // rotate in canvas space, then the canvas scale (GUIUtility.RotateAroundPivot takes the pivot in screen space and misplaces it on a scaled canvas)
+            var m = GUI.matrix;
+            GUI.matrix = m * Matrix4x4.TRS(new Vector3(c.x, c.y, 0f), Quaternion.Euler(0f, 0f, deg % 360f), Vector3.one) * Matrix4x4.TRS(new Vector3(-c.x, -c.y, 0f), Quaternion.identity, Vector3.one);
+            UiStyle.Fill(new Rect(c.x - width * 0.5f, c.y - to, width, to - from), UiStyle.Ink);
+            GUI.matrix = m;
+        }
+
+        /// <summary>
+        /// Chip widths: every chip gets at least what its caption and its value need; the rest of the room goes out in proportion to
+        /// the preferred widths. Only when even the needs do not fit are all chips scaled down together.
+        /// </summary>
+        float[] ChipWidths(float[] pref, string[] caps, string[] vals, float avail)
+        {
+            int n = pref.Length; var need = new float[n]; var want = new float[n]; float sumNeed = 0f, sumWant = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float text = Mathf.Max(chipCap.CalcSize(new GUIContent(UiStyle.Caps(caps[i]))).x, chipVal.CalcSize(new GUIContent(vals[i])).x);
+                need[i] = text + ChipTextX + ChipPadR + 4f;
+                want[i] = Mathf.Max(pref[i], need[i]);
+                sumNeed += need[i]; sumWant += want[i] + 6f;
+            }
+            sumNeed += 6f * n;
+            var w = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                if (sumWant <= avail) w[i] = want[i];
+                else if (sumNeed <= avail) w[i] = need[i] + (avail - sumNeed) * (want[i] - need[i]) / Mathf.Max(1f, sumWant - sumNeed);
+                else w[i] = need[i] * avail / sumNeed;
+            }
+            return w;
         }
 
         void DrawSideButtons()

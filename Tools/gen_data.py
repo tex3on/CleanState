@@ -715,10 +715,12 @@ assert set(PEACE_EN) == set(PEACE_RU), "PEACE strings: en/ru keys differ: " + st
 NOTEBOOK_EN = {
  "ui_map_animations":"Map animations","ui_tip_map_animations":"Ink strokes when a border changes hands, front lines that draw themselves, the erase between map modes and the moving ocean. Off: nothing on the map moves.",
  "ui_on":"On","ui_off":"Off",
+ "ui_tip_clock_speed":"Speed {0}: one game day = {1} s","ui_paused_clock":"Paused (Space resumes)",
 }
 NOTEBOOK_RU = {
  "ui_map_animations":"Анимация карты","ui_tip_map_animations":"Чернильный штрих, когда граница меняет хозяина, линии фронта, которые рисуются сами, стирание при смене режима карты и движение океана. Выключено: на карте ничего не движется.",
  "ui_on":"Вкл.","ui_off":"Выкл.",
+ "ui_tip_clock_speed":"Скорость {0}: игровой день = {1} с","ui_paused_clock":"Пауза (Пробел — продолжить)",
 }
 ru.update(PEACE_RU)
 ru.update(NOTEBOOK_RU)

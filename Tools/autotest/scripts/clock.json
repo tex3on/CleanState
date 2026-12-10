@@ -1,0 +1,21 @@
+{
+  "name": "clock",
+  "timeout": 300,
+  "steps": [
+    { "op": "log", "text": "Top-bar clock (batch week 1, item 2): hands move with the day, stand still while paused; tooltip = date, speed, Paused. Run at 1280x720 and 1920x1080, EN and RU" },
+    { "op": "start_game", "country": "LAB" },
+    { "op": "set_speed", "n": 1 },
+    { "op": "wait_days", "n": 2 },
+    { "op": "screenshot", "name": "paused_start_of_day" },
+    { "op": "hover", "x": 1229, "y": 28 },
+    { "op": "screenshot", "name": "tip_paused" },
+    { "op": "ui", "action": "speed", "n": 1, "max_days": 1 },
+    { "op": "screenshot", "name": "running_speed1", "keep_speed": true },
+    { "op": "screenshot", "name": "running_speed1_later", "keep_speed": true },
+    { "op": "ui", "action": "speed", "n": 3, "max_days": 3 },
+    { "op": "screenshot", "name": "tip_speed3", "keep_speed": true },
+    { "op": "ui", "action": "speed", "n": 0 },
+    { "op": "hover" },
+    { "op": "assert", "what": "no_exceptions" }
+  ]
+}

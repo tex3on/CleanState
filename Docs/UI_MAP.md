@@ -22,7 +22,7 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 
 * **Flag** (top-left): the `flag_frame` icon with the country colour in its window and the country code on a dark band (placeholder until flag art exists). Click = Government panel.
 * **Hotbar** (a 24 px icon on every chip): money and net income per day; political power and per day; stability in percent with a trend arrow (computed by the HUD from the last days); manpower pool and change per day; military production per day; food balance; science per day. Only values that exist in Core. Every chip has a tooltip with the exact numbers.
-* **Top-right**: Fronts button (summary), date, pause, speed 1-5. There is no era label any more.
+* **Top-right**: Fronts button (summary), an analog ink clock (hour hand 2 turns and minute hand 24 turns per game day, smooth; still while paused; tooltip: date, speed, "Paused"), date, pause, speed 1-5. There is no era label any more. Hotbar chips are as wide as their caption and value need; the rest of the room is shared out.
 * **Side buttons**: Government, Research, Diplomacy, Construction & Economy, Army. One panel is open at a time, a click on the open button closes it, Esc closes it, the X in the corner closes it.
 * **Bottom centre**: "Form army" button for a box selection and the compact army panel for the selected army (name, general slot with rank and command limit, divisions, strength and organization bars, Create front, Hold, Attack and **Orders**, which opens the army window). Above it the **army window** (Front, Train and reinforce, Plans and orders, General, Divisions; sections fold; X or Esc closes it; the mouse wheel scrolls it). No composition or supply detail in the panel.
 * **Top centre, under the hotbar**: the **strip of armies** (one card per army: general portrait placeholder with level, name, divisions, organization bar; click selects and opens the window, double click also moves the camera). Hidden while a slide-out panel or the border picking is open.
@@ -47,6 +47,7 @@ A **stretch** is what you see as one unbroken line along which your land touches
 | Function | Where it lives | Clicks |
 |---|---|---|
 | Pause / resume | top-right "II" (Space) | 1 |
+| Time of day, date and speed at a glance | top-right clock (hover: date, speed, Paused) | 0 |
 | Game speed 1-5 (1.1 / 0.6 / 0.3 / 0.144 / 0.072 s per game day) | top-right buttons (keys 1-5, +/-) | 1 |
 | Money, political power, stability, manpower, production, food, science | hotbar (hover for details) | 0 |
 | Government overview: ideology, stability, development, national spirits | flag, or Government > Overview | 1 |

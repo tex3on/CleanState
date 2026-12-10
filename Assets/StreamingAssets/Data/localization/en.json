@@ -715,6 +715,8 @@
   "err_score_too_low": "Not enough war score for this deal",
   "ui_map_animations": "Map animations",
   "ui_tip_map_animations": "Ink strokes when a border changes hands, front lines that draw themselves, the erase between map modes and the moving ocean. Off: nothing on the map moves.",
+  "ui_tip_clock_speed": "Speed {0}: one game day = {1} s",
+  "ui_paused_clock": "Paused (Space resumes)",
   "LAB": "Лаббсия",
   "LIT": "Литания",
   "FOR": "Форканская Федерация",
