@@ -20,6 +20,8 @@ namespace GS.Game
     public sealed partial class GameHud : MonoBehaviour
     {
         public GameRoot Root;
+        /// <summary>True = the HUD draws nothing (the intro owns the screen; the autotest globe pictures).</summary>
+        public bool Suppressed;
         public enum Panel { None, Government, Research, Diplomacy, Economy, Army, Fronts }
 
         public const float VirtualHeight = 900f;
@@ -110,6 +112,7 @@ namespace GS.Game
 
             if (!string.IsNullOrEmpty(Root.LoadError)) { Area(new Rect(40, 40, W - 80, 200)); GUI.Label(new Rect(60, 60, W - 120, 160), "Data loading error:\n" + Root.LoadError, label); return; }
             if (Root.Sim == null) return;
+            if (Suppressed) { DrawSuppressedOverlay(W, H); return; }
 
             switch (Root.Current)
             {
@@ -170,6 +173,10 @@ namespace GS.Game
             DrawArmyBar(W, H);
             DrawArmyMap(W, H);
         }
+
+        /// <summary>What the HUD still draws while suppressed (the intro hint; nothing else).</summary>
+        partial void DrawIntroOverlay(float W, float H);
+        void DrawSuppressedOverlay(float W, float H) { DrawIntroOverlay(W, H); }
 
         float mapModesNow = MapModesW;   // width of the map mode bar as drawn (the labels decide)
 

@@ -33,15 +33,17 @@ namespace UnityEngine
     public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(System.Collections.IEnumerator e) { return null; } }
     public class Coroutine { }
     public class Transform : Component { public Vector3 position, localPosition, localScale; public void SetParent(Transform t, bool b) { } public void SetParent(Transform t) { } public Transform parent; public Transform Find(string n) { return null; } }
-    public class GameObject : Object { public Transform transform; public GameObject() { } public GameObject(string n, params Type[] t) { } public T AddComponent<T>() { return default(T); } public T GetComponent<T>() { return default(T); } public string tag; public void SetActive(bool b) { } public bool activeSelf; }
+    public class GameObject : Object { public Transform transform; public GameObject() { } public GameObject(string n, params Type[] t) { } public T AddComponent<T>() { return default(T); } public T GetComponent<T>() { return default(T); } public string tag; public int layer; public void SetActive(bool b) { } public bool activeSelf; }
     public class Material : Object { public Material(Shader s) { } public Material(Material m) { } public Color color; public void SetFloat(string n, float v) { } public float GetFloat(string n) { return 0; } public void SetColor(string n, Color c) { } public void SetVector(string n, Vector4 v) { } public void SetTexture(string n, Texture t) { } public int renderQueue; }
     public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
     public enum TextureFormat { RGBA32, R8, ARGB32 }
     public class Shader : Object { public static Shader Find(string n) { return null; } }
     public enum HideFlags { HideAndDontSave }
     public enum TextureWrapMode { Clamp }
-    public class Texture : Object { public HideFlags hideFlags; public TextureWrapMode wrapMode; public FilterMode filterMode; public int width, height; }
-    public enum FilterMode { Point, Bilinear }
+    public class Texture : Object { public int anisoLevel; public HideFlags hideFlags; public TextureWrapMode wrapMode; public FilterMode filterMode; public int width, height; }
+    public enum FilterMode { Point, Bilinear, Trilinear }
+    public enum RenderTextureFormat { ARGB32 }
+    public class RenderTexture : Texture { public RenderTexture(int w, int h, int d, RenderTextureFormat f) { } public bool useMipMap, autoGenerateMips; public bool Create() { return true; } public void Release() { } public static RenderTexture active; }
     public class Texture2D : Texture { public static Texture2D whiteTexture; public byte[] EncodeToPNG() { return null; } public Texture2D(int w, int h) { } public Texture2D(int w, int h, TextureFormat f, bool mip) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels(Color[] c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } }
     public class Sprite : Object { public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu) { return null; } }
     public class Renderer : Component { public int sortingOrder; public Material material; public bool enabled; }
@@ -49,8 +51,8 @@ namespace UnityEngine
     public class LineRenderer : Renderer { public int positionCount; public float widthMultiplier; public Color startColor, endColor; public int numCapVertices, numCornerVertices; public bool useWorldSpace, loop; public void SetPosition(int i, Vector3 v) { } public void SetPositions(Vector3[] v) { } }
     public class MeshRenderer : Renderer { public Material sharedMaterial; }
     public class MeshFilter : Component { public Mesh mesh, sharedMesh; }
-    public class Mesh : Object { public Vector3[] vertices; public int[] triangles; public Color32[] colors32; public Color[] colors; public Vector2[] uv; public void RecalculateBounds() { } public Rendering.IndexFormat indexFormat; public void SetVertices(List<Vector3> v) { } public void SetColors(List<Color32> v) { } public void SetTriangles(List<int> v, int sub) { } public void SetUVs(int ch, List<Vector2> uv) { } public void Clear() { } }
-    public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize, aspect; public Color backgroundColor; public CameraClearFlags clearFlags; public Vector3 ScreenToWorldPoint(Vector3 p) { return p; } public Vector3 WorldToScreenPoint(Vector3 p) { return p; } public int pixelWidth, pixelHeight; }
+    public class Mesh : Object { public Vector3[] vertices; public int[] triangles; public Color32[] colors32; public Color[] colors; public Vector2[] uv; public Bounds bounds; public void RecalculateBounds() { } public Rendering.IndexFormat indexFormat; public void SetVertices(List<Vector3> v) { } public void SetColors(List<Color32> v) { } public void SetTriangles(List<int> v, int sub) { } public void SetUVs(int ch, List<Vector2> uv) { } public void Clear() { } }
+    public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize, aspect; public Color backgroundColor; public CameraClearFlags clearFlags; public Vector3 ScreenToWorldPoint(Vector3 p) { return p; } public Vector3 WorldToScreenPoint(Vector3 p) { return p; } public int pixelWidth, pixelHeight; public RenderTexture targetTexture; public int cullingMask; public void Render() { } }
     public enum CameraClearFlags { SolidColor }
     public static class Screen { public static int width, height; public static float dpi; public static bool fullScreen; public static void SetResolution(int w, int h, bool f) { } }
     public static class Time { public static float deltaTime, unscaledTime, unscaledDeltaTime, time, realtimeSinceStartup; public static float timeScale; }

@@ -27,6 +27,7 @@ namespace GS.Game
         public TileMapView Map;
         public UnitLayer Units;
         public FrontLayer FrontView;
+        public GlobeView Globe;
         public StrategyCamera Cam;
         public GameHud Hud;
         public Phase Current = Phase.MainMenu;
@@ -86,6 +87,7 @@ namespace GS.Game
             Map = new GameObject("Map").AddComponent<TileMapView>();
             Units = new GameObject("Units").AddComponent<UnitLayer>();
             FrontView = new GameObject("Fronts").AddComponent<FrontLayer>();
+            Globe = new GameObject("Globe").AddComponent<GlobeView>();
             Hud = gameObject.AddComponent<GameHud>();
             Hud.Root = this;
         }

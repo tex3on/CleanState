@@ -232,6 +232,7 @@ namespace GS.Game
                 case "log": return Instant(() => { Note("log: " + (string)s["text"]); r.Detail = (string)s["text"]; });
                 case "perf": return Perf(s, r);
                 case "anim_clock": return Instant(() => AnimClockStep(s, r));
+                case "globe": return Instant(() => GlobeStep(s, r));
             }
             r.Fail("unknown op '" + (string)s["op"] + "'");
             return Instant(() => { });
@@ -357,6 +358,28 @@ namespace GS.Game
         }
 
         readonly List<string> perfLines = new List<string>();
+
+        /// <summary>
+        /// globe{show, lon?, unroll?, tilt?, radius?, backdrop?, hud?}: the GlobeView on its own (item 4 checks): lon = rotation in degrees (0 = the map centre faces you),
+        /// unroll 0..1, tilt in degrees (pole check only), radius = share of the screen height, backdrop = the black sheet, hud=false hides the HUD.
+        /// </summary>
+        void GlobeStep(JObject s, StepResult r)
+        {
+            var g = root.Globe;
+            bool show = (bool?)s["show"] ?? true;
+            if (show && !g.Built) g.Build(root.Map);
+            var cam = root.Cam.Cam;
+            g.Center = new Vector2(cam.transform.position.x, cam.transform.position.y);
+            g.Radius = ((float?)s["radius"] ?? 0.42f) * 2f * cam.orthographicSize;
+            g.Lon0 = ((float?)s["lon"] ?? 0f) * Mathf.Deg2Rad;
+            g.Unroll = (float?)s["unroll"] ?? 0f;
+            g.TiltForTest = ((float?)s["tilt"] ?? 0f) * Mathf.Deg2Rad;
+            g.BackdropAlpha = ((bool?)s["backdrop"] ?? true) ? 1f : 0f;
+            g.SetVisible(show);
+            g.Apply();
+            root.Hud.Suppressed = show && !((bool?)s["hud"] ?? false);
+            r.Detail = show ? "globe lon " + (float?)s["lon"] + " unroll " + g.Unroll + " tilt " + (float?)s["tilt"] : "globe hidden";
+        }
 
         /// <summary>anim_clock{freeze:true} holds the view animation clock, {advance:s} moves it on, {release:true} lets it run (AnimClock).</summary>
         void AnimClockStep(JObject s, StepResult r)

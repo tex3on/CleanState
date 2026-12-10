@@ -1,0 +1,174 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace GS.Game
+{
+    /// <summary>
+    /// The globe of «Земля» (week 1 batch, item 4; reusable: the intro now, a mini-globe later).
+    /// Build(): the political map (notebook palette fills, ink borders and coast, flat ocean) is rendered ONCE into a texture by a
+    /// temporary camera; a latitude / longitude grid then draws it on an orthographic sphere (NotebookGlobe shader).
+    /// Rotation is around the vertical axis only (Lon0). Unroll 0..1 morphs the sphere into the flat map lying exactly on the world map
+    /// (MapRect = the ocean frame of TileMapView), so an unrolled globe hands over to the real map without a jump.
+    /// Seam and poles: the texture covers only the map (about 196 x 130 degrees, the map's aspect plus 10 %); the rest of the sphere is the
+    /// flat ocean colour, the same colour the texture uses around the land. So the left and right edges of the map never meet (no seam), and
+    /// no land reaches the poles (no pinching). Pure view.
+    /// </summary>
+    public sealed class GlobeView : MonoBehaviour
+    {
+        public const float LatHalfDeg = 65f;          // the map covers latitudes -65..65
+        const int BakeLayer = 31;                     // an unused layer: only the bake objects are on it
+        const int GridLon = 192, GridLat = 96;
+
+        public Vector2 Center;                        // world position of the sphere centre
+        public float Radius = 50f;                    // world units
+        public float Lon0;                            // rotation, radians (0 = the centre of the map faces the player)
+        public float Unroll;                          // 0 = sphere, 1 = the flat map on MapRect
+        public float Alpha = 1f;
+        public float TiltForTest;                     // autotest only (pole check); the game never tilts
+        public float BackdropAlpha;                   // a black sheet between the map and the globe (the intro's dark screen; it fades as the paper comes in)
+        public Rect MapRect { get; private set; }
+        public float LonHalf { get; private set; }
+        public float LatHalf { get { return LatHalfDeg * Mathf.Deg2Rad; } }
+        public bool Built { get { return tex != null; } }
+
+        Material mat, ringMat, backMat; Mesh mesh, ring, back; RenderTexture tex; MeshRenderer mr, ringMr, backMr;
+
+        /// <summary>Renders the political map of `map` into the globe texture (2048 px wide) and builds the sphere mesh. Call once per new map.</summary>
+        public void Build(TileMapView map)
+        {
+            MapRect = map.OceanRect;
+            LonHalf = LatHalf * (MapRect.width / MapRect.height) * 1.1f;
+            int w = 2048, h = Mathf.Max(256, Mathf.RoundToInt(2048f * MapRect.height / MapRect.width));
+            if (tex != null) { tex.Release(); Destroy(tex); }
+            tex = new RenderTexture(w, h, 16, RenderTextureFormat.ARGB32) { useMipMap = true, autoGenerateMips = true, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4, name = "GlobeMap" };
+            tex.Create();
+            Bake(map, w);
+            if (mat == null)
+            {
+                var sh = Resources.Load<Shader>("Shaders/NotebookGlobe");
+                mat = new Material(sh != null ? sh : Shader.Find("Sprites/Default"));
+                ringMat = new Material(Shader.Find("Sprites/Default")) { renderQueue = 3101 };
+            }
+            mat.SetTexture("_MainTex", tex);
+            mat.SetColor("_Ocean", NotebookPalette.Ocean);
+            mat.SetVector("_MapRect", new Vector4(MapRect.x, MapRect.y, MapRect.width, MapRect.height));
+            mat.SetFloat("_LonHalf", LonHalf); mat.SetFloat("_LatHalf", LatHalf);
+            if (mesh == null)
+            {
+                mesh = BuildGrid();
+                var go = new GameObject("GlobeMesh"); go.transform.SetParent(transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.sortingOrder = 1001;   // the built-in pipeline sorts transparent renderers by order before the queue: above every map layer
+                ring = new Mesh { name = "GlobeRing" };
+                var rg = new GameObject("GlobeRing"); rg.transform.SetParent(transform, false);
+                rg.AddComponent<MeshFilter>().sharedMesh = ring;
+                ringMr = rg.AddComponent<MeshRenderer>(); ringMr.sharedMaterial = ringMat; ringMr.sortingOrder = 1002;
+                back = new Mesh { name = "GlobeBackdrop" };
+                backMat = new Material(Shader.Find("Sprites/Default")) { renderQueue = 3050 };   // after the map (3000), before the globe (3100)
+                var bg = new GameObject("GlobeBackdrop"); bg.transform.SetParent(transform, false);
+                bg.AddComponent<MeshFilter>().sharedMesh = back;
+                backMr = bg.AddComponent<MeshRenderer>(); backMr.sharedMaterial = backMat; backMr.sortingOrder = 1000;
+            }
+            Apply();
+        }
+
+        /// <summary>A latitude / longitude grid: uv = (longitude, latitude) in radians; the shader does the projection (bounds are huge: never culled).</summary>
+        static Mesh BuildGrid()
+        {
+            var v = new Vector3[(GridLon + 1) * (GridLat + 1)]; var uv = new Vector2[v.Length]; var t = new int[GridLon * GridLat * 6];
+            for (int j = 0; j <= GridLat; j++)
+                for (int i = 0; i <= GridLon; i++)
+                {
+                    int k = j * (GridLon + 1) + i;
+                    uv[k] = new Vector2(-Mathf.PI + 2f * Mathf.PI * i / GridLon, -Mathf.PI * 0.5f + Mathf.PI * j / GridLat);
+                    v[k] = Vector3.zero;
+                }
+            int n = 0;
+            for (int j = 0; j < GridLat; j++)
+                for (int i = 0; i < GridLon; i++)
+                {
+                    int a = j * (GridLon + 1) + i, b = a + 1, c = a + GridLon + 1, d = c + 1;
+                    t[n++] = a; t[n++] = c; t[n++] = b; t[n++] = b; t[n++] = c; t[n++] = d;
+                }
+            var m = new Mesh { name = "Globe", indexFormat = IndexFormat.UInt32 };
+            m.vertices = v; m.uv = uv; m.triangles = t;
+            m.bounds = new Bounds(Vector3.zero, new Vector3(100000f, 100000f, 1000f));
+            return m;
+        }
+
+        /// <summary>One render of the political map into the texture: a temporary orthographic camera that sees only the bake layer.</summary>
+        void Bake(TileMapView map, int texWidth)
+        {
+            float wpp = MapRect.width / texWidth;
+            var fill = map.BuildPoliticalFillMesh();
+            var ink = map.BuildInkMesh(2.2f * wpp, 1.5f * wpp);
+            var root = new GameObject("GlobeBake");
+            var spr = new Material(Shader.Find("Sprites/Default"));
+            AddBakeObject(root, fill, spr, 0); AddBakeObject(root, ink, spr, 1);
+            var camGo = new GameObject("GlobeBakeCamera"); camGo.transform.SetParent(root.transform, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.enabled = false; cam.orthographic = true;
+            cam.orthographicSize = MapRect.height * 0.5f; cam.aspect = MapRect.width / MapRect.height;
+            cam.transform.position = new Vector3(MapRect.center.x, MapRect.center.y, -10f);
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = NotebookPalette.Ocean;
+            cam.cullingMask = 1 << BakeLayer; cam.targetTexture = tex;
+            cam.Render();
+            cam.targetTexture = null;
+            Destroy(root); Destroy(fill); Destroy(ink); Destroy(spr);
+        }
+
+        static void AddBakeObject(GameObject root, Mesh m, Material mat, int order)
+        {
+            var go = new GameObject("Bake" + order) { layer = BakeLayer };
+            go.transform.SetParent(root.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.sortingOrder = order;
+        }
+
+        void LateUpdate() { Apply(); }
+
+        /// <summary>Pushes the parameters to the material and redraws the silhouette ring (ink, 2.4 px; it fades out as the globe unrolls).</summary>
+        public void Apply()
+        {
+            if (mat == null) return;
+            mat.SetVector("_Center", new Vector4(Center.x, Center.y, 0f, 0f));
+            mat.SetFloat("_R", Radius); mat.SetFloat("_Lon0", Mathf.Repeat(Lon0 + Mathf.PI, 2f * Mathf.PI) - Mathf.PI);
+            mat.SetFloat("_Unroll", Mathf.Clamp01(Unroll)); mat.SetFloat("_Alpha", Alpha); mat.SetFloat("_Tilt", TiltForTest);
+            mat.SetFloat("_OutsideAlpha", 1f - AnimClock.EaseOut(Mathf.Clamp01((Unroll - 0.35f) / 0.65f)));
+            float ra = Alpha * (1f - Mathf.Clamp01(Unroll * 4f));
+            var cam = Camera.main; float wpp = cam != null && Screen.height > 0 ? 2f * cam.orthographicSize / Screen.height : 0.1f;
+            BuildRing(ring, Center, Radius, 2.4f * wpp, new Color(0.08f, 0.08f, 0.08f, ra));
+            // the black sheet covers the whole view (camera-sized, a little bigger)
+            if (cam != null && back != null)
+            {
+                float hh = cam.orthographicSize * 1.2f, hw = hh * Mathf.Max(1f, cam.aspect); var p = cam.transform.position;
+                back.Clear();
+                back.vertices = new[] { new Vector3(p.x - hw, p.y - hh, -0.05f), new Vector3(p.x - hw, p.y + hh, -0.05f), new Vector3(p.x + hw, p.y + hh, -0.05f), new Vector3(p.x + hw, p.y - hh, -0.05f) };
+                var bc = new Color(0f, 0f, 0f, Mathf.Clamp01(BackdropAlpha)); back.colors = new[] { bc, bc, bc, bc };
+                back.triangles = new[] { 0, 1, 2, 0, 2, 3 }; back.RecalculateBounds();
+                backMr.enabled = BackdropAlpha > 0.001f && mr != null && mr.enabled;
+            }
+        }
+
+        static void BuildRing(Mesh m, Vector2 c, float r, float w, Color col)
+        {
+            const int N = 160;
+            var v = new Vector3[N * 2]; var cs = new Color[N * 2]; var t = new int[N * 6];
+            for (int i = 0; i < N; i++)
+            {
+                float a = 2f * Mathf.PI * i / N; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                v[i * 2] = new Vector3(c.x + d.x * (r - w * 0.5f), c.y + d.y * (r - w * 0.5f), -1.2f);
+                v[i * 2 + 1] = new Vector3(c.x + d.x * (r + w * 0.5f), c.y + d.y * (r + w * 0.5f), -1.2f);
+                cs[i * 2] = cs[i * 2 + 1] = col;
+                int a0 = i * 2, b0 = ((i + 1) % N) * 2;
+                t[i * 6] = a0; t[i * 6 + 1] = a0 + 1; t[i * 6 + 2] = b0 + 1; t[i * 6 + 3] = a0; t[i * 6 + 4] = b0 + 1; t[i * 6 + 5] = b0;
+            }
+            m.Clear(); m.vertices = v; m.colors = cs; m.triangles = t; m.RecalculateBounds();
+        }
+
+        public void SetVisible(bool on) { if (mr != null) mr.enabled = on; if (ringMr != null) ringMr.enabled = on; if (backMr != null && !on) backMr.enabled = false; }
+        public bool Visible { get { return mr != null && mr.enabled; } }
+
+        void OnDestroy() { if (tex != null) tex.Release(); }
+    }
+}

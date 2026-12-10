@@ -167,6 +167,40 @@ namespace GS.Game
             UpdateModeSwitch(now);
         }
 
+        /// <summary>The ocean frame of the page (world units): the map's extent the paper, the globe and the menu work with.</summary>
+        public Rect OceanRect { get { return oceanRect; } }
+
+        /// <summary>A separate fill mesh in the political colours whatever the current map mode is (the globe bakes it; the caller destroys it).</summary>
+        public Mesh BuildPoliticalFillMesh()
+        {
+            var s = sim.State; var cols = new Color32[fillColors.Length];
+            for (int i = 0; i < s.Tiles.Length; i++)
+            {
+                var t = s.Tiles[i]; int who = t.Owner >= 0 ? t.Owner : t.Controller;
+                Color32 c = who >= 0 ? (Color32)NotebookPalette.Of(s, who) : (Color32)NotebookPalette.Paper;
+                int vs = view.tiles[i][0], vc = view.tiles[i][1];
+                for (int k = 0; k < vc; k++) cols[vs + k] = c;
+            }
+            var m = new Mesh { name = "PoliticalFill", indexFormat = IndexFormat.UInt32 };
+            m.vertices = fillMesh.vertices; m.triangles = view.triangles; m.colors32 = cols; m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>Country borders and the coast in ink at fixed world widths (no wobble: the globe texture is small), for the globe bake.</summary>
+        public Mesh BuildInkMesh(float countryWidth, float coastWidth)
+        {
+            var s = sim.State; var q = NewQuads();
+            for (int c = 0; c < view.chainMeta.Length; c++)
+            {
+                int a = view.chainMeta[c][0], b = view.chainMeta[c][1];
+                if (a < 0 || b < 0) { AddChain(q, c, coastWidth, Coast); continue; }
+                if (s.Tiles[a].Controller != s.Tiles[b].Controller) AddChain(q, c, countryWidth, CountryBorder);
+            }
+            var m = new Mesh { name = "Ink", indexFormat = IndexFormat.UInt32 };
+            Fill(m, q);
+            return m;
+        }
+
         // ------------------------------------------------------------------ occupation hatching
         /// <summary>Cross-hatch over every occupied tile in the occupier's colour (darkened), political mode only.</summary>
         void RebuildHatch()
