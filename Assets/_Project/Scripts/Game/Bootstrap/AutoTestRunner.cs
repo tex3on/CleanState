@@ -814,6 +814,15 @@ namespace GS.Game
                 case "no_command_errors":
                     if (commandErrors.Count > 0) r.Fail(commandErrors.Count + " command error(s): " + string.Join("; ", commandErrors));
                     break;
+                case "logo_clear":   // the logo and the menu plate lie over no menu island (Intro polish, item 3); also reports the variant and the reveal
+                    {
+                        string hit = root.Hud.MenuIslandUnder(root.Hud.LogoRect);
+                        r.Detail = "logo " + root.Hud.LogoVariant + " at " + root.Hud.LogoRect + ", reveal " + root.Hud.LogoReveal.ToString("0.00", CultureInfo.InvariantCulture) + (hit != null ? ", over " + hit : ", clear");
+                        if (hit != null) r.Fail("the logo covers the menu island of '" + hit + "'");
+                        if (s["reveal_min"] != null && root.Hud.LogoReveal < (float)s["reveal_min"] - 0.005f) r.Fail("logo reveal " + root.Hud.LogoReveal + " < " + (float)s["reveal_min"]);
+                        if (s["reveal_max"] != null && root.Hud.LogoReveal > (float)s["reveal_max"] + 0.005f) r.Fail("logo reveal " + root.Hud.LogoReveal + " > " + (float)s["reveal_max"]);
+                        break;
+                    }
                 case "no_exceptions":
                     lock (logLock) if (logErrors.Count > 0) r.Fail(logErrors.Count + " logged error(s), first: " + logErrors[0].Message);
                     break;

@@ -11,6 +11,11 @@
    "name": "main_menu"
   },
   {
+   "op": "assert",
+   "what": "logo_clear",
+   "reveal_min": 0.99
+  },
+  {
    "op": "screenshot",
    "name": "menu_rest"
   },

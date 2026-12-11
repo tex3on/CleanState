@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "comment": "The 'Clean State' wordmark on the map menu (Docs/UI_STYLE.md section 10, Docs/ui/logo_variants.png). variant: a = hand-lettered ink (default), b = display font Caveat, c = ink stamp, d = pencil sketch with a ruler line. Edit freely, no code; the textures are Assets/_Project/Resources/Ink/logo_<variant>.png made by Tools/ui/logo/make_logo.py.",
+  "variant": "a"
+}

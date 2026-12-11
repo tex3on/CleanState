@@ -184,6 +184,37 @@
       "advance": 1.0
     },
     {
+      "op": "screenshot",
+      "name": "menu_appearing_0"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.3
+    },
+    {
+      "op": "assert",
+      "what": "logo_clear",
+      "reveal_min": 0.6,
+      "reveal_max": 0.7
+    },
+    {
+      "op": "screenshot",
+      "name": "logo_writing_0_3s"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 0.8
+    },
+    {
+      "op": "assert",
+      "what": "logo_clear",
+      "reveal_min": 0.99
+    },
+    {
+      "op": "screenshot",
+      "name": "logo_written"
+    },
+    {
       "op": "anim_clock",
       "release": true
     },

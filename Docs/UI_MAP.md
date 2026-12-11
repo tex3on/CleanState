@@ -10,7 +10,7 @@ Black screen; the globe of «Земля» comes down to the centre (2.5 s) while
 
 ## Map menu (the main menu)
 
-The flat political map is the menu (`GameHud.MapMenu.cs`). Six actions live on regions of the map; at rest each menu region has a dashed ink outline, hover = a solid ink outline 1 px thicker than a country border plus the action's label, a click unfolds the action's panel out of the region (300 ms, ease-out); Esc or a click outside folds it back (200 ms). The camera follows the mouse a little (at most 2 % of the screen, smoothed; off with Map animations off). Over a game in progress the title plate has "Back to the game" (Esc does the same once no panel is open).
+The flat political map is the menu (`GameHud.MapMenu.cs`). Six actions live on regions of the map; at rest each menu region has a dashed ink outline, hover = a solid ink outline 1 px thicker than a country border plus the action's label, a click unfolds the action's panel out of the region (300 ms, ease-out); Esc or a click outside folds it back (200 ms). The camera follows the mouse a little (at most 2 % of the screen, smoothed; off with Map animations off). The logo (variant from `StreamingAssets/Data/ui/logo.json`, see UI_STYLE section 10) writes itself into the top-left corner when the menu first shows (1 s); the plate under it holds the subtitle and the hint. Over a game in progress the plate has "Back to the game" (Esc does the same once no panel is open).
 
 | Action | Regions (landmass) | Panel |
 |---|---|---|

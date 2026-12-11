@@ -189,17 +189,20 @@ namespace GS.Game
 
         void DrawMapMenuBody(float W, float H)
         {
-            // title plate on the paper margin left of the map (it must not lie over a menu region): as wide as the margin allows, the text wraps
+            // the logo (Intro polish, item 3) writes itself into the top-left corner; the plate (subtitle, hint, "Back to the game") stands under it.
+            // Both on the paper margin left of the map (they must not lie over a menu region): as wide as the margin allows, the text wraps
             float margin = WorldRectToCanvas(Root.Map.OceanRect).x;
-            float hw = Mathf.Clamp(margin - 28f, 210f, 360f), inner = hw - 32f;
+            if (!Suppressed) StartLogoReveal();   // not in the intro's invisible warm-up draw
+            var logo = LogoPlace(margin);
+            DrawLogo(logo, LogoReveal);
+            float hw = Mathf.Clamp(margin - 28f, 180f, 360f), inner = hw - 32f;
             var subC = new GUIContent(Loc.T("ui_world_subtitle")); var hintC = new GUIContent(Loc.T("ui_menu_hint"));
             var wrapSmall = new GUIStyle(small) { wordWrap = true };
             float hs = wrapSmall.CalcHeight(subC, inner), hh = wrapSmall.CalcHeight(hintC, inner);
-            float plateH = 10f + 32f + hs + 6f + hh + 14f + (Root.Player != null ? 44f : 0f);
-            var head = Area(new Rect(14f, 16f, hw, plateH));
-            GUI.Label(new Rect(head.x + 16, head.y + 10, inner, 30), "Clean State", title);
-            GUI.Label(new Rect(head.x + 16, head.y + 42, inner, hs), subC, wrapSmall);
-            GUI.Label(new Rect(head.x + 16, head.y + 48 + hs, inner, hh), hintC, wrapSmall);
+            float plateH = 10f + hs + 6f + hh + 14f + (Root.Player != null ? 44f : 0f);
+            var head = Area(new Rect(14f, logo.yMax + 8f, hw, plateH));
+            GUI.Label(new Rect(head.x + 16, head.y + 10, inner, hs), subC, wrapSmall);
+            GUI.Label(new Rect(head.x + 16, head.y + 16 + hs, inner, hh), hintC, wrapSmall);
             if (Root.Player != null && Btn(new Rect(head.x + 16, head.yMax - 44, inner, 32), Loc.T("ui_menu_continue"), buttonC)) ContinueGame();
 
             // hover: label at the region
