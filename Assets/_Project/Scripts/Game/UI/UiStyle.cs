@@ -375,6 +375,42 @@ namespace GS.Game
         public static bool Button(Rect r, string text, GUIStyle st, string icon = null) { return Button(r, new GUIContent(text), st, icon); }
 
         /// <summary>
+        /// A button on a notebook page (the cycle summary, the legacy cards; Docs/UI_STYLE.md section 10): an ink outline (1.5 px, hover 2.5 px: "hover = a slightly
+        /// thicker ink line", pressed: a faint ink wash) with ink text in `inkText`; disabled = pencil grey. Same click rules as Button.
+        /// </summary>
+        public static bool PageButton(Rect r, string text, GUIStyle inkText)
+        {
+            var ev = Event.current;
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            bool enabled = GUI.enabled, clicked = false;
+            switch (ev.type)
+            {
+                case EventType.MouseDown:
+                    if (enabled && ev.button == 0 && r.Contains(ev.mousePosition)) { GUIUtility.hotControl = id; ev.Use(); }
+                    break;
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl == id) { GUIUtility.hotControl = 0; ev.Use(); if (enabled && r.Contains(ev.mousePosition)) { clicked = true; GUI.changed = true; } }
+                    break;
+                case EventType.Repaint:
+                {
+                    bool hover = enabled && r.Contains(LocalMouse()) && (GUIUtility.hotControl == 0 || GUIUtility.hotControl == id);
+                    bool pressed = enabled && GUIUtility.hotControl == id && r.Contains(LocalMouse());
+                    Color ink = enabled ? PageInk : PagePencil;
+                    if (pressed) Fill(r, new Color(ink.r, ink.g, ink.b, 0.10f));
+                    float w = hover ? 2.5f : 1.5f;
+                    Fill(new Rect(r.x, r.y, r.width, w), ink); Fill(new Rect(r.x, r.yMax - w, r.width, w), ink);
+                    Fill(new Rect(r.x, r.y, w, r.height), ink); Fill(new Rect(r.xMax - w, r.y, w, r.height), ink);
+                    var st = new GUIStyle(inkText) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
+                    st.normal.textColor = ink;
+                    st.Draw(r, new GUIContent(text), false, false, false, false);
+                    break;
+                }
+            }
+            return clicked;
+        }
+        static readonly Color PageInk = Hex("#141414"), PagePencil = Hex("#575757");   // = NotebookPalette.HexInk / HexPencilText (pages are paper, not the HUD ground)
+
+        /// <summary>
         /// Button with the five states of the spec (normal / hover / pressed / disabled / active) and the underline rule.
         /// The style passed in says which family it is (pill, active pill, big pill, tab, active tab, ghost).
         /// Returns true on the frame the mouse is released over it.

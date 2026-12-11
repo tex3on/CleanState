@@ -59,8 +59,9 @@ namespace GS.Game
         string TensionTip(GameState s)
         {
             var sb = new StringBuilder();
-            sb.Append("<b>").Append(Loc.T("ui_tension")).Append(": ").Append(Fx.Format(s.Tension, 1)).Append(" / 100</b>\n");
-            sb.Append(Loc.T("ui_tension_thresholds")).Append("\n\n<b>").Append(Loc.T("ui_tension_why")).Append("</b>");
+            sb.Append("<b>").Append(Loc.T("ui_tension")).Append(": ").Append(Fx.Format(s.Tension, 1)).Append(" / 100</b>");
+            if (s.GameMode == GameModes.Cycles) sb.Append("   ").Append(string.Format(Loc.T("ui_cycle_label"), s.CycleNumber));
+            sb.Append("\n").Append(Loc.T(s.GameMode == GameModes.Cycles ? "ui_tension_thresholds_cycles" : "ui_tension_thresholds")).Append("\n\n<b>").Append(Loc.T("ui_tension_why")).Append("</b>");
             if (s.TensionLog.Count == 0) sb.Append("\n").Append(Loc.T("ui_tension_none"));
             for (int i = s.TensionLog.Count - 1; i >= 0; i--)
             {

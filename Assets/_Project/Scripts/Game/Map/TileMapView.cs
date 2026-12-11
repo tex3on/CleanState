@@ -68,6 +68,7 @@ namespace GS.Game
             BuildFill();
             BuildTileEdges();
             BuildNotebook();
+            BuildCycleLayers();
             Recolor();
             RebuildBorders();
             RebuildCities();
@@ -229,6 +230,7 @@ namespace GS.Game
             Fill(borderMesh, qCoast); Fill(regionBorderMesh, qRegion); Fill(countryBorderMesh, qCountry);
             RebuildPageEdge(countryWpp);   // same zoom bucket as the borders
             if (inkMesh != null) { inkMesh.Clear(); inkMesh.SetVertices(iv); inkMesh.SetColors(ic); inkMesh.SetUVs(0, iu); inkMesh.SetTriangles(it, 0); inkMesh.RecalculateBounds(); }
+            RebuildGhost(countryWpp);   // last cycle's borders, same zoom bucket
             UpdateBorderZoom();
         }
 

@@ -100,6 +100,14 @@ namespace GS.Game
             if (LBtn(Loc.T("ui_off"), !skip ? buttonOn : button)) AnimClock.SkipIntro = false;
             GUILayout.EndHorizontal();
             TipRoot(GUILayoutUtility.GetLastRect(), Loc.T("ui_tip_skip_intro"));
+            GUILayout.Space(10);
+            GUILayout.Label(Loc.T("ui_ghost_borders"), label);
+            GUILayout.BeginHorizontal();
+            bool ghost = AnimClock.GhostBorders;
+            if (LBtn(Loc.T("ui_on"), ghost ? buttonOn : button)) { AnimClock.GhostBorders = true; Root.Map.RefreshGhost(); }
+            if (LBtn(Loc.T("ui_off"), !ghost ? buttonOn : button)) { AnimClock.GhostBorders = false; Root.Map.RefreshGhost(); }
+            GUILayout.EndHorizontal();
+            TipRoot(GUILayoutUtility.GetLastRect(), Loc.T("ui_tip_ghost_borders"));
         }
 
         static string Rank(JObject lore, string key, string locKey)

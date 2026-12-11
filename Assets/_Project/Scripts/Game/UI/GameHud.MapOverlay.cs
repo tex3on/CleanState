@@ -29,7 +29,7 @@ namespace GS.Game
             int tile = MapSpace.TileAt(sim.Graph, Root.Cam.Cam.ScreenToWorldPoint(MouseScreen()));
             if (tile < 0) return;
             var list = sim.Cache.UnitsAt(tile);
-            if (list.Count == 0) return;
+            if (list.Count == 0) { ScarTip(tile, m); return; }
             // divisions with identical numbers are listed once ("x2"); at most 4 different entries
             var texts = new System.Collections.Generic.List<string>(); var counts = new System.Collections.Generic.List<int>();
             foreach (var u in list)
@@ -44,6 +44,20 @@ namespace GS.Game
                 if (i > 0) sb.Append("\n\n");
                 if (counts[i] > 1) sb.Append("<b>x").Append(counts[i]).Append("</b>  ");
                 sb.Append(texts[i]);
+            }
+            tips.Add(new TipEntry { R = new Rect(m.x - 1, m.y - 1, 2, 2), Text = sb.ToString(), Bounds = new Rect(0, 0, 100000, 100000) });
+        }
+
+        /// <summary>One line per scar on the hovered tile (Political mode, where the scars are drawn).</summary>
+        void ScarTip(int tile, Vector2 m)
+        {
+            if (Root.Map.Mode != MapMode.Political || Root.Sim.State.Scars.Count == 0) return;
+            var scars = Root.Map.ScarsAt(tile); if (scars.Count == 0) return;
+            var r = Root.Sim.Db.Rules; var sb = new StringBuilder();
+            foreach (var sc in scars)
+            {
+                if (sb.Length > 0) sb.Append("\n");
+                sb.Append(sc.Type == Scars.Battlefield ? string.Format(Loc.T("scar_battlefield"), sc.Cycle, (int)System.Math.Round(r.ScarBattleDefence * 100)) : string.Format(Loc.T("scar_frontier"), sc.Cycle));
             }
             tips.Add(new TipEntry { R = new Rect(m.x - 1, m.y - 1, 2, 2), Text = sb.ToString(), Bounds = new Rect(0, 0, 100000, 100000) });
         }

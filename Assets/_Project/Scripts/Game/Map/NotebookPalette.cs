@@ -24,6 +24,9 @@ namespace GS.Game
         public static readonly Color Ocean = new Color32(181, 208, 226, 255);
         public static readonly Color OceanStroke = new Color(0.369f, 0.525f, 0.651f, 0.45f);
         public static readonly Color32 NoSupplyInk = new Color32(150, 30, 25, 235);
+        // notebook pages (week 2: the cycle summary and the legacy cards): ink text on the paper, contrast on Paper >= 4.5:1 each
+        public const string HexInk = "#141414", HexPencilText = "#575757", HexPlus = "#2C6A34", HexMinus = "#961E19";   // 15.9, 6.2, 5.6, 7.3 : 1 on #F3EEDF
+        public static readonly Color PageLine = new Color(0.08f, 0.08f, 0.08f, 1f);   // the page edge and card outlines (ink)
         // Supply mode (week 1 item 7a): calm flat fills instead of the old lime tint; the meaning stays (supplied / own without supply + hatch / not ours)
         public static readonly Color SupplyOk = new Color32(164, 199, 160, 255);      // sage
         public static readonly Color SupplyBad = new Color32(228, 174, 160, 255);     // muted brick (the dark red hatch goes on top)

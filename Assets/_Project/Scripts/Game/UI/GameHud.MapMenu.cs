@@ -202,7 +202,7 @@ namespace GS.Game
             float inner = pw - 64f, h = 14f + title.CalcHeight(new GUIContent("Ag"), inner) + 6f + 28f;
             switch (action)
             {
-                case "settings": h += 250f; break;
+                case "settings": h += 320f; break;   // language, map animations, skip intro, last cycle's borders
                 case "help": h += wrap.CalcHeight(new GUIContent(Loc.T("ui_menu_help_text")), inner) + 12f; break;
                 default:
                     string key = action == "load" ? (File.Exists(Root.SavePath) ? "ui_menu_load_text" : "ui_menu_no_save") : "ui_menu_" + action + "_text";

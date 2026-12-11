@@ -46,10 +46,14 @@ namespace GS.Game
     ///   camera{tile?, size?}                 move / zoom the camera
     ///   debug{what, ...}                     test scaffolding (changes the state directly, never used by the game): occupy_region{country, region} (every tile of the region goes to the country, as if conquered)
     ///                                        | war_score{country, points} (adds war score to the side of the country in its first war)
+    ///                                        | transfer_regions{country, from, count} (border regions of `from` pass to `country`) | scar_counters{country, count} (battle / front counters on border tiles)
     ///                                        | spawn_deep{country, enemy, depth?=3, org?=0 (fraction of the maximum)}
     ///                                        = a division of `country` standing `depth` tiles inside the land of `enemy`, selected, camera on it (its tile is remembered for the assert debug_tile_held_by)
     ///   screenshot{name}                     PNG of the screen (paused, camera settled)
     ///   assert{what, ...}                    region_owner{region,owner} | war_count{min?,max?} | selected_home | debug_tile_held_by{country} | selected_units{min,max} | army_count{min} | front_given | army_on_front{min} | supply_points{min} | order_warning{min?,max?} (tiles marked by the no-supply order warning) | toast_text{contains} | no_command_errors | no_exceptions | country_alive{id} | tile_owner{tile,owner} | units_count{country,min,max?} | days_elapsed{min}
+    ///   start_game{country, mode?}           mode "cycles" = a Cycles game (the Great Coming at tension 100)
+    ///   ui{action: cycle_continue | cycle_pick{index|card} | cycle_replace{index|card} | cycle_back | legacy_fill{cards[]}}   the cycle pages (GameHud.Cycle.cs)
+    ///   assert{what: cycle_stage{stage} | cycle_number{n} | legacy_count{min,max} | minute_hand{visible}}
     ///   log{text}                            a line in the report and the log
     /// </summary>
     public sealed class AutoTestRunner : MonoBehaviour
@@ -253,6 +257,7 @@ namespace GS.Game
         {
             int c = Country(s["country"]);
             if (!root.Sim.State.Countries[c].Alive) { r.Fail("country is dead"); yield break; }
+            if (s["mode"] != null) root.Sim.State.GameMode = (string)s["mode"] == "cycles" ? GameModes.Cycles : GameModes.Sandbox;   // "mode": "cycles" = a Cycles game (the map menu's Cycles)
             root.StartAs(c);
             root.Select(-1);                                      // like a fresh game: no tile selected, no stale picker card
             root.Speed = 0;
@@ -531,6 +536,19 @@ namespace GS.Game
                 case "deal_accept": ok = hud.DealAccept(); break;
                 case "deal_white": ok = hud.DealWhitePeace(); break;
                 case "deal_close": hud.CloseDeal(); break;
+                // the end of a cycle (GameHud.Cycle.cs): what the buttons of the cycle pages do
+                case "cycle_continue": ok = hud.CycleContinue(); break;                                                  // "Choose your Legacy" on the summary page
+                case "cycle_pick": ok = hud.CyclePick(OfferCard(s)); break;                                             // "Take" on a card: {"index": 0..2} or {"card": "legacy_..."}
+                case "cycle_replace": { var me2 = root.Player; int k = (int?)s["index"] ?? 0; ok = me2 != null && k < me2.Legacy.Count && hud.CycleReplace(s["card"] != null ? (string)s["card"] : me2.Legacy[k].Id); break; }   // "Give up" on a held card
+                case "cycle_back": hud.CycleBack(); break;
+                case "legacy_fill":   // test scaffolding: the player already holds cards (fills the legacy so the replacement dialog can be shown); no "cards" = the first cards not offered
+                {
+                    var me3 = root.Player; me3.Legacy.Clear();
+                    var offered = Legacy.OfferOf(root.Sim.State, me3.Index);
+                    if (s["cards"] != null) foreach (var id in (JArray)s["cards"]) me3.Legacy.Add(new LegacyCard { Id = (string)id, Target = -1, Cycle = 0 });
+                    else foreach (var id in Legacy.Cards) if (me3.Legacy.Count < root.Sim.Db.Rules.LegacyMaxCards && (offered == null || !offered.Cards.Contains(id)) && id != Legacy.Revanche && id != Legacy.OldOaths) me3.Legacy.Add(new LegacyCard { Id = id, Target = -1, Cycle = 0 });
+                    break;
+                }
                 default: r.Fail("unknown ui action '" + action + "'"); return;
             }
             if (!ok && !((bool?)s["expect_fail"] ?? false)) r.Fail("ui action " + action + " failed" + (root.LastCommandError != null ? " (" + root.LastCommandError + ")" : ""));
@@ -578,6 +596,37 @@ namespace GS.Game
         {
             var sim = root.Sim; var st = sim.State;
             string what = (string)s["what"];
+            if (what == "transfer_regions")   // {country, from, count}: the first `count` regions of `from` that border `country` pass to it (as in a peace deal), so the ghost borders show after a reset
+            {
+                int to = Country(s["country"]), from = Country(s["from"]), want = (int?)s["count"] ?? 1, done = 0;
+                for (int ri = 0; ri < st.Regions.Count && done < want; ri++)
+                {
+                    if (st.Regions[ri].Owner != from) continue;
+                    bool border = false;
+                    foreach (var l in st.Links) if ((l.A == ri && st.Regions[l.B].Owner == to) || (l.B == ri && st.Regions[l.A].Owner == to)) { border = true; break; }
+                    int left = 0; foreach (var rg in st.Regions) if (rg.Owner == from) left++;
+                    if (!border || left <= 1) continue;
+                    DiplomacySystem.TransferRegion(sim, ri, to); done++;
+                }
+                root.RefreshMapNow(false);
+                r.Detail = done + " regions of " + st.Countries[from].Tag + " now belong to " + st.Countries[to].Tag;
+                return;
+            }
+            if (what == "scar_counters")   // {country, count}: battle and front counters on `count` border tiles of the country (alternately), so the Great Coming leaves scars there
+            {
+                int sc = Country(s["country"]), want = (int?)s["count"] ?? 6, done = 0; var run = st.Cycle;
+                for (int t = 0; t < st.Tiles.Length && done < want; t++)
+                {
+                    if (st.Tiles[t].Owner != sc) continue;
+                    bool border = false;
+                    for (int d = 0; d < TileGraph.MaxDegree && !border; d++) { int nb = sim.Graph.Neighbor(t, d); if (nb >= 0 && st.Tiles[nb].Owner >= 0 && st.Tiles[nb].Owner != sc) border = true; }
+                    if (!border) continue;
+                    if (done % 2 == 0) run.TileKills[t] += sim.Db.Rules.ScarBattleKills + 2; else run.TileFront[t] += sim.Db.Rules.ScarFrontierDays + 20;
+                    done++; t += 40;   // spread over the border, not one cluster
+                }
+                r.Detail = done + " border tiles of " + st.Countries[sc].Tag + " got scar counters";
+                return;
+            }
             if (what == "occupy_region")
             {
                 int oc = Country(s["country"]), ori = RegionIndex(s["region"]), moved = 0;
@@ -891,6 +940,24 @@ namespace GS.Game
                         if (d < (int)s["min"]) r.Fail("only " + d + " days elapsed, expected at least " + (int)s["min"]);
                         break;
                     }
+                case "cycle_stage":   // {"stage": "None|Erasing|Summary|Cards|Replace|PageTurn"}
+                    {
+                        string want = (string)s["stage"]; r.Detail = "stage " + root.Hud.Stage + ", phase " + root.Current;
+                        if (!string.Equals(root.Hud.Stage.ToString(), want, StringComparison.OrdinalIgnoreCase)) r.Fail("cycle stage is " + root.Hud.Stage + ", expected " + want);
+                        break;
+                    }
+                case "cycle_number":   // {"n": 2}: the running cycle; also checks the history has n - 1 records
+                    {
+                        int n = (int)s["n"]; r.Detail = "cycle " + st.CycleNumber + ", history " + st.CycleHistory.Count + ", scars " + st.Scars.Count + ", ghost owners " + st.GhostOwners.Count;
+                        if (st.CycleNumber != n || st.CycleHistory.Count != n - 1) r.Fail("cycle " + st.CycleNumber + " with " + st.CycleHistory.Count + " records, expected " + n);
+                        break;
+                    }
+                case "legacy_count":   // {"min": 1, "max": 3}: cards the player holds
+                    {
+                        int have = root.Player != null ? root.Player.Legacy.Count : -1; r.Detail = "legacy " + have;
+                        if (have < ((int?)s["min"] ?? 0) || have > ((int?)s["max"] ?? 99)) r.Fail("the player holds " + have + " cards");
+                        break;
+                    }
                 case "minute_hand":   // the clock's minute hand opacity: {"visible": true|false} (hidden at speed 4-5 after a 200 ms fade)
                     {
                         bool want = (bool?)s["visible"] ?? true; float a = root.Hud.MinuteHandAlpha;
@@ -900,6 +967,15 @@ namespace GS.Game
                     }
                 default: r.Fail("unknown assert '" + what + "'"); break;
             }
+        }
+
+        /// <summary>A card of the player's offer: {"card": id} or {"index": n} (default 0).</summary>
+        string OfferCard(JObject s)
+        {
+            if (s["card"] != null) return (string)s["card"];
+            var o = Legacy.OfferOf(root.Sim.State, root.Sim.State.PlayerCountry);
+            int k = (int?)s["index"] ?? 0;
+            return o != null && k < o.Cards.Count ? o.Cards[k] : null;
         }
 
         // ------------------------------------------------------------------ reference resolving

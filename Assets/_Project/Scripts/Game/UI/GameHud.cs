@@ -48,6 +48,7 @@ namespace GS.Game
         void Update()
         {
             if (Root == null || Root.Sim == null) return;
+            UpdateCycle();   // the erase and the page turn of the Great Coming (GameHud.Cycle.cs)
             TrackTrend();
             if (panel != Panel.None && slide < 1f) slide = Mathf.Min(1f, slide + Time.unscaledDeltaTime / 0.18f);
             if (Root.Current == GameRoot.Phase.MainMenu && GInput.Down(GKey.Escape) && !MenuClose() && Root.Player != null) ContinueGame();   // map menu: Esc folds the panel, then goes back to the game
@@ -81,7 +82,7 @@ namespace GS.Game
         /// <summary>True when the mouse is over any HUD rectangle drawn last frame (map clicks are ignored there).</summary>
         public bool PointerOverUi()
         {
-            if (Root.Current == GameRoot.Phase.MainMenu || Root.Current == GameRoot.Phase.Intro) return true;
+            if (Root.Current == GameRoot.Phase.MainMenu || Root.Current == GameRoot.Phase.Intro || Root.Current == GameRoot.Phase.CycleEnd) return true;
             return OverUi(MouseV());
         }
 
@@ -120,6 +121,7 @@ namespace GS.Game
                 case GameRoot.Phase.MainMenu: DrawMapMenu(W, H); break;   // the old button menu is its fallback
                 case GameRoot.Phase.PickCountry: DrawPickCountry(W, H); break;
                 case GameRoot.Phase.Playing: DrawPlaying(W, H); break;
+                case GameRoot.Phase.CycleEnd: DrawCycleEnd(W, H); break;   // the Great Coming, the summary, the legacy cards
             }
 
             if (toast != null && Time.unscaledTime < toastUntil)

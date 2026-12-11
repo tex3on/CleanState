@@ -14,7 +14,7 @@ namespace GS.Game
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
-        public enum Phase { MainMenu, PickCountry, Playing, Intro }
+        public enum Phase { MainMenu, PickCountry, Playing, Intro, CycleEnd }   // CycleEnd: the Great Coming, the cycle summary and the legacy cards (GameHud.Cycle.cs)
 
         public string ScenarioId = "zemlya";
         public string Language = "en";
@@ -253,6 +253,7 @@ namespace GS.Game
             if (Sim == null) return;
             bool overUi = Hud.PointerOverUi();
             if (Current == Phase.Intro) { Map.UpdateBorderZoom(); return; }   // the intro owns camera and input
+            if (Current == Phase.CycleEnd) { Map.UpdateBorderZoom(); return; }   // the cycle pages own the screen: no clock, no map input
             if (Current == Phase.MainMenu) Hud.UpdateMapMenu(); else { Hud.LeaveMapMenu(false); Cam.Tick(overUi); }   // any way out of the menu drops its outlines   // the map menu holds the camera on the whole world (with a little parallax)
             Units.SetVisible(Cam.Cam.orthographicSize < 45f);
 
@@ -466,6 +467,13 @@ namespace GS.Game
                             }
                             break;
                         }
+                        if (e.Text != null && e.Text.StartsWith("cycle:end:"))   // Cycles.EndCycle: the Great Coming
+                        {
+                            AddLog(Loc.T("ui_cycle_great_coming"), "warning");
+                            BeginCycleEnd();
+                            break;
+                        }
+                        if (e.Text != null && e.Text.StartsWith("legacy:")) break;   // a card taken (the cycle pages show it)
                         if (e.Text != null && e.Text.StartsWith("tension:"))   // TensionSystem: "tension:up:50" / "tension:down:50"
                         {
                             var tp = e.Text.Split(':');
@@ -553,8 +561,41 @@ namespace GS.Game
             AttachSimulation(new Simulation(Db, state));
             Current = state.PlayerCountry >= 0 ? Phase.Playing : Phase.PickCountry;
             Speed = 0;
+            if (state.CycleOver) { Current = Phase.CycleEnd; Hud.ShowCycleSummaryNow(); }   // saved while the legacy cards waited
             startHintPending = false; StartHintActive = false;   // the hint is for a new game, never for a loaded save
             Hud.Toast(Loc.T("ui_loaded"));
+        }
+
+        // ---- cycles (week 2 batch, items 4 and 7)
+        /// <summary>The Great Coming: the clock stops, the cycle pages take the screen (erase, summary, cards).</summary>
+        void BeginCycleEnd()
+        {
+            Speed = 0;
+            Current = Phase.CycleEnd;
+            Units.Sync();
+            Hud.BeginCycleEnd();
+        }
+
+        /// <summary>Every card offer is answered: the world is rebuilt from the scenario (Cycles.Rebuild) and the blank page turns away.</summary>
+        public void StartNextCycle()
+        {
+            if (Sim == null || !Cycles.ReadyToReset(Sim.State)) return;
+            var next = Cycles.Rebuild(Db, Scenario, MapData, Sim.State);
+            AttachSimulation(next);
+            Current = Phase.CycleEnd;
+            Speed = 0;
+            Hud.BeginPageTurn();
+        }
+
+        /// <summary>The page has turned: play on in the new cycle with the same country (no country pick).</summary>
+        public void EnterNewCycle()
+        {
+            var s = Sim.State;
+            Current = s.PlayerCountry >= 0 ? Phase.Playing : Phase.PickCountry;
+            Speed = 0;
+            Map.PlayerCountry = s.PlayerCountry;
+            if (Player != null && Player.CapitalRegion >= 0) Cam.FocusOn(MapSpace.Center(Sim.Graph, s.Regions[Player.CapitalRegion].CityTile));
+            AddLog(string.Format(Loc.T("ui_cycle_started"), s.CycleNumber), "experience");
         }
 
         public void SetLanguage(string lang)

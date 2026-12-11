@@ -163,6 +163,7 @@ namespace GS.Game
             {
                 hm.SetFloat("_Step", step); hm.SetFloat("_Wpp", wpp); hm.SetFloat("_Width", HatchLinePixels * wpp);
             }
+            UpdateCycleLayers(step, wpp);
             inkMat.SetFloat("_Now", now); inkMat.SetFloat("_Dur", InkStrokeSeconds);
             // tile edges: only when zoomed in (flat fills at the whole-world view), like the region borders
             if (ViewCamera != null) edgeMat.color = new Color(1f, 1f, 1f, RegionBorderAlpha(Mode, ViewCamera.orthographicSize));
@@ -235,17 +236,22 @@ namespace GS.Game
         void AddChainDashed(Quads q, int chain, float width, Color32 col, float dash, float gap)
         {
             int ps = view.chainMeta[chain][2], pc = view.chainMeta[chain][3];
-            float h = width * 0.5f, pos = 0f;
+            float h = width * 0.5f, phase = 0f, period = dash + gap;
+            if (dash <= 1e-6f || gap <= 1e-6f) return;
+            // `phase` is kept inside one dash period and snapped to the dash / gap boundary when the float rest is too small to move on
+            // (with pos % period a rest of 0 never advanced: an endless loop at close zoom, seen with the ghost borders of week 2)
             for (int k = 0; k + 1 < pc; k++)
             {
                 Vector2 a = W(view.chainPts, ps + k), b = W(view.chainPts, ps + k + 1);
                 Vector2 d = b - a; float l = d.magnitude; if (l < 1e-5f) continue; d /= l;
                 for (float s0 = 0f; s0 < l; )
                 {
-                    float cyc = pos % (dash + gap);
-                    float left = cyc < dash ? dash - cyc : (dash + gap) - cyc;
+                    bool on = phase < dash;
+                    float left = (on ? dash : period) - phase;
+                    if (left <= period * 1e-4f) { phase = on ? dash : 0f; continue; }
                     float s1 = Mathf.Min(l, s0 + left);
-                    if (cyc < dash)
+                    if (s1 <= s0) break;
+                    if (on)
                     {
                         Vector2 p0 = a + d * s0, p1 = a + d * s1; Vector2 n = new Vector2(-d.y, d.x) * h;
                         int v = q.V.Count;
@@ -254,14 +260,14 @@ namespace GS.Game
                         for (int i = 0; i < 4; i++) q.C.Add(col);
                         q.T.Add(v); q.T.Add(v + 1); q.T.Add(v + 2); q.T.Add(v); q.T.Add(v + 2); q.T.Add(v + 3);
                     }
-                    pos += s1 - s0; s0 = s1;
+                    phase += s1 - s0; if (phase >= period) phase -= period; s0 = s1;
                 }
             }
         }
 
         // ------------------------------------------------------------------ the intro hand-over
         float introOcean = 1f;
-        static readonly string[] MapLayers = { "PageEdge", "Fill", "TileEdges", "Borders", "RegionBorders", "CountryBorders", "Cities", "Selection", "SupplyOverlay", "OccupationHatch", "InkStroke", "SupplyHatch", "OrderWarning" };
+        static readonly string[] MapLayers = { "PageEdge", "Fill", "TileEdges", "Borders", "RegionBorders", "CountryBorders", "Cities", "Selection", "SupplyOverlay", "OccupationHatch", "InkStroke", "SupplyHatch", "OrderWarning", "GhostBorders", "ScarBattle", "ScarFrontier" };
 
         /// <summary>
         /// The intro reveals the page in steps (u = its unroll, 1 = normal): only the bare paper while the globe is round and opening,
@@ -325,6 +331,7 @@ namespace GS.Game
                     AddTilePolygon(i, col, verts, cols, tris);
                 }
             hatchMesh.Clear(); hatchMesh.SetVertices(verts); hatchMesh.SetColors(cols); hatchMesh.SetTriangles(tris, 0); hatchMesh.RecalculateBounds();
+            RebuildScars();
         }
 
         void AddTilePolygon(int tile, Color32 col, List<Vector3> verts, List<Color32> cols, List<int> tris)
@@ -427,7 +434,7 @@ namespace GS.Game
         {
             if (m == Mode) { Recolor(); return; }
             Mode = m;
-            if (!AnimClock.MapAnimations || fillMat == null) { Recolor(); RebuildHatch(); UpdateBorderZoom(); return; }
+            if (!AnimClock.MapAnimations || fillMat == null) { Recolor(); RebuildHatch(); RefreshGhost(); UpdateBorderZoom(); return; }
             modeSwitchAt = AnimClock.Now; modeRecolored = false;
             UpdateBorderZoom();
             UpdateModeSwitch(modeSwitchAt);
@@ -438,7 +445,7 @@ namespace GS.Game
             if (modeSwitchAt < 0f) { fillMat.SetFloat("_EraseMode", 0f); return; }
             float t = now - modeSwitchAt;
             if (t < EraseSeconds) { fillMat.SetFloat("_EraseMode", 1f); fillMat.SetFloat("_EraseT", AnimClock.EaseOut(t / EraseSeconds) * 1.02f); return; }
-            if (!modeRecolored) { Recolor(); RebuildHatch(); modeRecolored = true; }
+            if (!modeRecolored) { Recolor(); RebuildHatch(); RefreshGhost(); modeRecolored = true; }
             if (t < EraseSeconds + RedrawSeconds) { fillMat.SetFloat("_EraseMode", 2f); fillMat.SetFloat("_EraseT", AnimClock.EaseOut((t - EraseSeconds) / RedrawSeconds) * 1.02f); return; }
             fillMat.SetFloat("_EraseMode", 0f); modeSwitchAt = -1f;
         }

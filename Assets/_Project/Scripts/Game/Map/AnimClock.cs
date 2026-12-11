@@ -33,8 +33,15 @@ namespace GS.Game
         }
 
         // ------------------------------------------------------------------ view settings (PlayerPrefs)
-        const string KeyMapAnim = "gs_map_animations", KeySkipIntro = "gs_skip_intro";
-        static int mapAnim = -1, skipIntro = -1;
+        const string KeyMapAnim = "gs_map_animations", KeySkipIntro = "gs_skip_intro", KeyGhost = "gs_ghost_borders";
+        static int mapAnim = -1, skipIntro = -1, ghost = -1;
+
+        /// <summary>"Last cycle's borders" (on by default): the faint grey ghost lines of the borders at the end of the last cycle (Political mode).</summary>
+        public static bool GhostBorders
+        {
+            get { if (ghost < 0) ghost = PlayerPrefs.GetInt(KeyGhost, 1); return ghost == 1; }
+            set { ghost = value ? 1 : 0; PlayerPrefs.SetInt(KeyGhost, ghost); }
+        }
 
         /// <summary>"Map animations" (on by default): when off, nothing on the map moves, the ocean included.</summary>
         public static bool MapAnimations
