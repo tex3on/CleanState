@@ -304,9 +304,9 @@ namespace GS.Game
                 case Legacy.OldTrenches: plus = string.Format(Loc.T(id + "_plus"), SPct(r.LegacyTrenchesDefence)); minus = string.Format(Loc.T(id + "_minus"), SPct(r.LegacyTrenchesConstruction)); break;
                 case Legacy.Revanche: plus = string.Format(Loc.T(id + "_plus"), SPct(r.LegacyRevancheAttack), who); minus = string.Format(Loc.T(id + "_minus"), SPct(r.LegacyRevancheStability)); break;
                 case Legacy.Factories: plus = string.Format(Loc.T(id + "_plus"), SPct(r.LegacyFactoriesProduction)); minus = string.Format(Loc.T(id + "_minus"), r.LegacyFactoriesDivisions); break;
-                case Legacy.OldRoads: plus = string.Format(Loc.T(id + "_plus"), r.LegacyRoadsHubs); minus = string.Format(Loc.T(id + "_minus"), SPct(r.LegacyRoadsIncome)); break;
+                case Legacy.OldRoads: plus = string.Format(Loc.T(id + "_plus"), Num(r.LegacyRoadsHubs)); minus = string.Format(Loc.T(id + "_minus"), SPct(r.LegacyRoadsIncome)); break;
                 case Legacy.Granaries: plus = string.Format(Loc.T(id + "_plus"), SPct(r.LegacyGranariesFood)); minus = string.Format(Loc.T(id + "_minus"), SPct(r.LegacyGranariesManpower)); break;
-                case Legacy.OldOaths: plus = string.Format(Loc.T(id + "_plus"), who); minus = string.Format(Loc.T(id + "_minus"), who); break;
+                case Legacy.OldOaths: plus = string.Format(Loc.T(id + "_plus"), who, r.LegacyOathsYears); minus = string.Format(Loc.T(id + "_minus"), who); break;
                 case Legacy.Peacemaker: plus = string.Format(Loc.T(id + "_plus"), SPct(-r.LegacyPeacemakerTension).TrimStart('+')); minus = string.Format(Loc.T(id + "_minus"), SPct(r.LegacyPeacemakerWarScore)); break;
                 case Legacy.TrustedName: plus = string.Format(Loc.T(id + "_plus"), Num(r.LegacyTrustedOpinion)); minus = string.Format(Loc.T(id + "_minus"), SPct(r.LegacyTrustedUpkeep)); break;
                 default: plus = minus = "?"; break;
@@ -321,21 +321,21 @@ namespace GS.Game
             string text = string.Format(Loc.T("ui_legacy_replace_text"), Loc.T(replacePick));
             PageStyles();
             float th = pageWrap.CalcHeight(new GUIContent(text), pw - 64f);
-            float ph = 30f + 36f + th + 16f + me.Legacy.Count * 62f + 64f;
+            float ph = 30f + 36f + th + 16f + me.Legacy.Count * 66f + 64f;
             var r = Page(new Rect(W * 0.5f - pw * 0.5f, H * 0.5f - ph * 0.5f, pw, ph));
             float x = r.x + 32f, w = r.width - 64f, y = r.y + 24f;
             GUI.Label(new Rect(x, y, w, 34f), Loc.T("ui_legacy_replace_title"), pageTitle); y += 40f;
             GUI.Label(new Rect(x, y, w, th), text, pageWrap); y += th + 16f;
             foreach (var l in new List<LegacyCard>(me.Legacy))
             {
-                var row = new Rect(x, y, w, 52f);
+                var row = new Rect(x, y, w, 56f);
                 if (Event.current.type == EventType.Repaint) Outline(row, 1.5f);
                 GUI.Label(new Rect(row.x + 12f, row.y + 4f, row.width - 190f, 24f), "<b>" + Loc.T(l.Id) + "</b>", pageText);
                 string plus, minus; CardLines(l.Id, l.Target, out plus, out minus);
-                GUI.Label(new Rect(row.x + 12f, row.y + 27f, row.width - 190f, 20f), UiStyle.Ellipsize(plus, pageSmall, row.width - 190f), pageSmall);
+                GUI.Label(new Rect(row.x + 12f, row.y + 28f, row.width - 190f, 24f), UiStyle.Ellipsize(plus, pageSmall, row.width - 190f), pageSmall);
                 TipRoot(row, CardTip(l.Id, l.Target));
-                if (UiStyle.PageButton(new Rect(row.xMax - 168f, row.y + 10f, 156f, 32f), Loc.T("ui_legacy_give_up"), pageText)) CycleReplace(l.Id);
-                y += 62f;
+                if (UiStyle.PageButton(new Rect(row.xMax - 168f, row.y + 12f, 156f, 32f), Loc.T("ui_legacy_give_up"), pageText)) CycleReplace(l.Id);
+                y += 66f;
             }
             if (UiStyle.PageButton(new Rect(r.x + r.width * 0.5f - 90f, r.yMax - 50f, 180f, 34f), Loc.T("ui_back"), pageText)) CycleBack();
         }
