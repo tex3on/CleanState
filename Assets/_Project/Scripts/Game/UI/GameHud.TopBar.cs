@@ -163,19 +163,29 @@ namespace GS.Game
             float rad = r.width * 0.5f; var c = new Vector2(r.x + rad, r.y + rad);
             UiStyle.Round(r, UiStyle.Paper, rad);
             UiStyle.Ring(new Rect(r.x + 1f, r.y + 1f, r.width - 2f, r.height - 2f), UiStyle.Ink, rad, 1.6f);
-            for (int k = 0; k < 4; k++) ClockHand(c, k * 90f, rad - 5f, rad - 2.5f, 1.4f);       // 12, 3, 6, 9
-            ClockHand(c, day * 720f, -1.5f, rad * 0.52f, 2.4f);                                   // hour hand: 2 turns per day
-            ClockHand(c, day * 8640f, -2f, rad * 0.80f, 1.5f);                                    // minute hand: 24 turns per day
+            for (int k = 0; k < 4; k++) ClockHand(c, k * 90f, rad - 5f, rad - 2.5f, 1.4f, UiStyle.Ink);       // 12, 3, 6, 9
+            ClockHand(c, day * 720f, -1.5f, rad * 0.52f, 2.4f, UiStyle.Ink);                      // hour hand: 2 turns per day
+            // minute hand: 24 turns per day. At speeds 4-5 it would turn faster than the frame rate (24 turns in 0.144 / 0.072 s) and look random,
+            // so it fades out there (about 200 ms) and only the hour hand is left; it fades back in at speeds 1-3 (and while paused)
+            float target = Root.Speed >= MinuteHandHideSpeed ? 0f : 1f;
+            minuteAlpha = Mathf.MoveTowards(minuteAlpha, target, Time.unscaledDeltaTime / MinuteHandFade);
+            if (minuteAlpha > 0.004f) ClockHand(c, day * 8640f, -2f, rad * 0.80f, 1.5f, new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, UiStyle.Ink.a * minuteAlpha));
             UiStyle.Round(new Rect(c.x - 2f, c.y - 2f, 4f, 4f), UiStyle.Ink, 2f);
         }
 
         /// <summary>One straight ink stroke from `from` to `to` (distances from the centre) at `deg` clockwise from 12 o'clock.</summary>
-        static void ClockHand(Vector2 c, float deg, float from, float to, float width)
+        public const int MinuteHandHideSpeed = 4;     // speeds at and above this hide the minute hand
+        const float MinuteHandFade = 0.2f;            // seconds for a full fade out / in
+        float minuteAlpha = 1f;
+        /// <summary>Opacity of the minute hand now (0 = hidden at speed 4-5); the autotest reads it.</summary>
+        public float MinuteHandAlpha { get { return minuteAlpha; } }
+
+        static void ClockHand(Vector2 c, float deg, float from, float to, float width, Color col)
         {
             // rotate in canvas space, then the canvas scale (GUIUtility.RotateAroundPivot takes the pivot in screen space and misplaces it on a scaled canvas)
             var m = GUI.matrix;
             GUI.matrix = m * Matrix4x4.TRS(new Vector3(c.x, c.y, 0f), Quaternion.Euler(0f, 0f, deg % 360f), Vector3.one) * Matrix4x4.TRS(new Vector3(-c.x, -c.y, 0f), Quaternion.identity, Vector3.one);
-            UiStyle.Fill(new Rect(c.x - width * 0.5f, c.y - to, width, to - from), UiStyle.Ink);
+            UiStyle.Fill(new Rect(c.x - width * 0.5f, c.y - to, width, to - from), col);
             GUI.matrix = m;
         }
 
