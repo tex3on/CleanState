@@ -164,6 +164,26 @@ namespace GS.Core
             return l != null && l.Target == partner;
         }
 
+        /// <summary>The Old Oaths alliances end after Rules.LegacyOathsYears of the cycle: the holder leaves the alliance it shares with its partner (an alliance of two is removed).</summary>
+        public static void BreakOaths(Simulation sim)
+        {
+            var s = sim.State;
+            foreach (var c in s.Countries)
+            {
+                var l = Find(c, OldOaths);
+                if (l == null || l.Target < 0) continue;
+                for (int i = s.Alliances.Count - 1; i >= 0; i--)
+                {
+                    var al = s.Alliances[i];
+                    if (!al.Contains(c.Index) || !al.Contains(l.Target)) continue;
+                    if (al.Count <= 2) s.Alliances.RemoveAt(i); else al.Remove(c.Index);
+                    sim.Cache.InvalidateNetwork();
+                    sim.Emit(SimEventType.Message, c.Index, l.Target, "oaths_end");
+                    break;
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ effects at the start of a cycle
         /// <summary>Applies every card of every country (ascending country index, cards oldest first) right after the world was rebuilt.</summary>
         public static void ApplyStart(Simulation sim, bool[] adjacent)

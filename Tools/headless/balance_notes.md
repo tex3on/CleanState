@@ -680,3 +680,83 @@ Goal: with every country on AI, the **median day of reaching 100 falls between g
 Every seed reaches 100 (between year 18.5 and 23.4). Points summed over the 10 seeds: wars +1376, regions +345, capitals +213, food +134, peace -740, calm (decay) -351.
 
 **Reading.** Wars and their peaces dominate: a war nets +2.5 once it ends in peace, plus what it moves (regions, capitals). The decay is small on purpose (about -1.4 per peaceful year): with -0.02 the world sat near 0 for long peaceful stretches and some seeds never reached 100. Food is a whisper after year 2 (+0.1 a year); in year 1 it gives about +3.4 (the start imbalance). Capitulations never happened in 250 AI years, so their weight is untested by the AI; the unit test checks it. If the Great Coming should come earlier or later, scale war and peace together (the replay answers in seconds: edit the weights in `tension_fit.py` or `rules.json`, no new simulation needed as long as the AI does not change).
+
+## Cycles: length, snowball, legacy cards (2026-12-11, week 2 batch item 9) - Old Oaths limited to 10 years, style weights recalibrated
+
+Tool: `bash Tools/headless/run_tests.sh cycles 10 3 40` (`Tools/headless/CycleProbe.cs`): 10 seeds x 3 cycles, every country on AI, Cycles mode, natural tension (the Great Coming at 100), each cycle capped at 40 years (a capped cycle is ended by hand and counted). Per cycle: length, wars declared per year (allies joining not counted), region owner changes per year, peace deals, the card every country took, scars made, and the snowball check (the largest country's share of all owned regions at the end of each cycle must not grow by more than 25 % relative per cycle). Report: `Tools/headless/out/cycle_report.md`. Diagnosis switches (probe only): `GS_BAN_CARDS=<id,...>` takes the listed cards away after every cycle end, `GS_CYCLE_TAG=<x>` keeps the files apart.
+
+**Run 1 (first weights): every country-cycle was a Builder.** Style weights conquer 1.0 / build 0.25 / diplomat 1.5. What the AI does in a 20-year cycle (190 country-cycles): buildings median 349 (p90 797, TAR about 1500), regions conquered median 0 (p90 6, only LAB, TAR, VAL, OPA, VER ever conquer), peace deals median 2 (p90 7), **alliances always 0** (the AI never forms one). 0.25 x 349 buried everything. **Kept: conquer 2.5 per region, build 0.01 per building, diplomat 1.0 per peace deal or alliance** (a typical AI cycle: about 3.5 for building; LAB / TAR / VAL above it by conquest, FOR / LAT / TNR / VER / SAA by peace deals).
+
+**Run 2 (new weights, Old Oaths permanent): the cycles got longer and longer**: median 20.3 -> 29.4 -> 40.0 years, 7 of 10 seeds hit the 40-year cap in cycle 3, wars per year 1.19 -> 0.78. Diagnosis, 6 seeds x 3 cycles with one card banned each (cycle 1 / 2 / 3 median length):
+
+| banned | cycle 1 | cycle 2 | cycle 3 | wars / year, cycle 3 |
+|---|---|---|---|---|
+| none (run 2) | 20.3 | 29.4 | 40.0 (7 capped) | 0.78 |
+| legacy_peacemaker | 20.5 | 24.2 | 32.7 | 0.93 |
+| legacy_trusted_name | 20.5 | 29.7 | 35.8 | 0.98 |
+| **legacy_old_oaths** | 20.5 | **24.0** | **23.4** | **1.24** |
+
+The cause is **Old Oaths**: its alliance was permanent and the card stays with the country, so every cycle added alliances (about 2-3 a world) and a world full of alliances stops declaring wars. **Kept: the Old Oaths alliance lasts `legacyOathsYears` = 10 years of the cycle** (then it breaks, a log line tells the player). Peacemaker (-10 % on every rise while a holder lives, no stacking) is the designed plus and stays; Trusted Name stays.
+
+**Run 3 (kept numbers): final tables.**
+
+| cycle | length, years | wars / year | region changes / year | peace deals | capitulations | largest share of regions | battlefield / frontier scars | capped |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 20.3 (18.5..23.4) | 1.19 (1.09..1.35) | 1.1 (1.0..1.1) | 23 (22..26) | 0 (0..0) | 23.2 (22.7..23.5) % | 17 (16..21) / 57 (54..61) | 0 |
+| 2 | 23.9 (20.6..28.7) | 1.25 (1.15..1.36) | 1.1 (1.0..1.2) | 29 (24..33) | 0 (0..0) | 23.5 (22.9..24.4) % | 11 (6..16) / 40 (32..44) | 0 |
+| 3 | 23.5 (19.8..26.5) | 1.24 (1.17..1.37) | 1.1 (0.9..1.3) | 27 (25..30) | 0 (0..0) | 23.2 (22.4..23.8) % | 1 (0..7) / 9 (5..14) | 0 |
+
+Snowball check (the largest country is always TAR, which starts with 74 of 353 regions = 21 %):
+
+| seed | cycle 1 | cycle 2 | cycle 3 | growth 1->2 | growth 2->3 | over 25 % |
+|---|---|---|---|---|---|---|
+| 0 | 23.2 % TAR | 23.8 % TAR | 23.2 % TAR | +2 % | -2 % | no |
+| 1 | 22.9 % TAR | 23.2 % TAR | 23.2 % TAR | +1 % | +0 % | no |
+| 2 | 23.5 % TAR | 23.5 % TAR | 22.7 % TAR | +0 % | -4 % | no |
+| 3 | 23.5 % TAR | 24.4 % TAR | 22.7 % TAR | +4 % | -7 % | no |
+| 4 | 23.2 % TAR | 24.1 % TAR | 22.4 % TAR | +4 % | -7 % | no |
+| 5 | 23.2 % TAR | 23.2 % TAR | 22.9 % TAR | +0 % | -1 % | no |
+| 6 | 22.7 % TAR | 23.5 % TAR | 23.8 % TAR | +4 % | +1 % | no |
+| 7 | 23.5 % TAR | 22.9 % TAR | 23.2 % TAR | -2 % | +1 % | no |
+| 8 | 22.9 % TAR | 23.5 % TAR | 23.5 % TAR | +2 % | +0 % | no |
+| 9 | 22.7 % TAR | 23.2 % TAR | 23.8 % TAR | +2 % | +2 % | no |
+
+**No seed breaks the 25 % rule** (largest growth +4 %), so neither the strongest card nor the winner penalty needed weakening. The winner penalty (-20 opinion with the land neighbours) hits TAR every cycle.
+
+Cards taken (by the end of cycle 1 / 2 / 3):
+
+| card | style | cycle 1 | cycle 2 | cycle 3 | total |
+|---|---|---|---|---|---|
+| legacy_veterans | conqueror | 18 | 16 | 6 | 40 |
+| legacy_old_trenches | conqueror | 14 | 20 | 2 | 36 |
+| legacy_revanche | conqueror | 0 | 0 | 0 | 0 |
+| legacy_factories | builder | 28 | 30 | 45 | 103 |
+| legacy_old_roads | builder | 37 | 26 | 35 | 98 |
+| legacy_granaries | builder | 38 | 34 | 24 | 96 |
+| legacy_old_oaths | diplomat | 14 | 21 | 27 | 62 |
+| legacy_peacemaker | diplomat | 24 | 16 | 26 | 66 |
+| legacy_trusted_name | diplomat | 17 | 27 | 25 | 69 |
+
+Play styles found (country-cycles):
+
+| style | cycle 1 | cycle 2 | cycle 3 | total |
+|---|---|---|---|---|---|
+| legacy_veterans | conqueror | 18 | 16 | 6 | 40 |
+| legacy_old_trenches | conqueror | 14 | 20 | 2 | 36 |
+| legacy_revanche | conqueror | 0 | 0 | 0 | 0 |
+| legacy_factories | builder | 28 | 30 | 45 | 103 |
+| legacy_old_roads | builder | 37 | 26 | 35 | 98 |
+| legacy_granaries | builder | 38 | 34 | 24 | 96 |
+| legacy_old_oaths | diplomat | 14 | 21 | 27 | 62 |
+| legacy_peacemaker | diplomat | 24 | 16 | 26 | 66 |
+| legacy_trusted_name | diplomat | 17 | 27 | 25 | 69 |
+
+## Play styles found (country-cycles)
+
+| style | cycle 1 | cycle 2 | cycle 3 |
+|---|---|---|---|
+| conqueror | 32 | 36 | 33 |
+| builder | 103 | 90 | 93 |
+| diplomat | 55 | 64 | 64 |
+
+**Reading.** The world does not snowball: TAR holds 22-25 % in every cycle, region changes stay about 1 a year. Cycle 2 and 3 are about 3 years longer than cycle 1 (Peacemaker holders, Trusted Name opinion, Old Oaths for 10 years); acceptable, but if the Great Coming should come at about 20 years in every cycle, raise `tensionWarDeclared` slightly from cycle 2 or shorten Old Oaths further - Daniil's call. **Revanche is never taken by the AI**: it needs a country that took our regions, and the AI's own style comes first in the offer (conquerors rarely lose regions); it is a card for the player. Scars: cycle 1 leaves about 17 battlefield and 57 frontier scars, later cycles fewer (the regions on the old front lines are full, 2 scars each). "Card holders vs the rest" in the report (conqueror holders +6.5 regions per cycle, diplomat holders -4) is selection, not the card: the same countries conquer or lose every cycle.

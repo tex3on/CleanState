@@ -234,6 +234,7 @@ namespace GS.Core
         public void Tick(Simulation sim)
         {
             var s = sim.State; var run = s.Cycle; int every = sim.Db.Rules.CycleFrontSampleDays;
+            if (sim.Db.Rules.LegacyOathsYears > 0 && s.Tick == sim.Db.Rules.LegacyOathsYears * 365L) Legacy.BreakOaths(sim);   // the cycle's tick starts at 0 at every reset
             if (run == null || run.TileFront == null || every <= 0 || s.Wars.Count == 0 || s.Tick % every != 0) return;
             int n = s.Countries.Count;
             foreach (var w in s.Wars)

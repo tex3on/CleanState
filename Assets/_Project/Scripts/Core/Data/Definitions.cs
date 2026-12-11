@@ -336,7 +336,7 @@ namespace GS.Core
         public double TensionPeace = 2.5, TensionDecayPerDay = 0.006;
         // cycles (week 2: Cycles.cs, Legacy.cs, Scars.cs). Legacy cards: one plus and one minus each (fractions unless noted)
         public int LegacyMaxCards = 3;
-        public double LegacyStyleConquer = 1.0, LegacyStyleBuild = 0.25, LegacyStyleDiplomat = 1.5;   // play style = the largest of regions conquered / buildings / (peace deals + alliances) times these
+        public double LegacyStyleConquer = 2.5, LegacyStyleBuild = 0.01, LegacyStyleDiplomat = 1.0;   // play style = the largest of regions conquered / buildings / (peace deals + alliances) times these
         public double LegacyVeteransExperience = 50, LegacyVeteransOpinion = -20;                     // starting divisions' experience (points of experienceMax) / opinion of land neighbours
         public double LegacyTrenchesDefence = 0.10, LegacyTrenchesConstruction = -0.05;               // more defence on battlefield scars / construction speed
         public double LegacyRevancheAttack = 0.15, LegacyRevancheStability = -0.10;                   // attack against the country that took most of our regions / stability
@@ -345,6 +345,7 @@ namespace GS.Core
         public double LegacyGranariesFood = 0.10, LegacyGranariesManpower = -0.05;                     // food / recruits
         public double LegacyPeacemakerTension = -0.10, LegacyPeacemakerWarScore = -0.10;               // every tension rise while a Peacemaker lives / war score it can spend in a deal
         public double LegacyTrustedOpinion = 15, LegacyTrustedUpkeep = 0.05;                           // opinion of everybody / division money upkeep
+        public int LegacyOathsYears = 10;                 // the Old Oaths alliance breaks after N years of the cycle (permanent oaths piled up and froze the world: balance_notes "Cycles")
         public double CycleWinnerOpinion = -20;           // the country with the most regions at the end of a cycle: opinion of its land neighbours at the next start
         public int CycleFrontSampleDays = 5;              // front-line and war-day counters are sampled every N days
         public int ScarMaxPerRegion = 2;

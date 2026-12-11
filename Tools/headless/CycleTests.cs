@@ -74,7 +74,7 @@ public static class CycleTests
 
         // ---- 4. style detection
         Check(Legacy.DetectStyle(r, new CycleCountryStats { RegionsConquered = 6, Buildings = 4, PeaceDeals = 1 }) == Legacy.Conqueror, "style: 6 regions conquered -> conqueror");
-        Check(Legacy.DetectStyle(r, new CycleCountryStats { RegionsConquered = 0, Buildings = 30, PeaceDeals = 1 }) == Legacy.Builder, "style: 30 buildings -> builder");
+        Check(Legacy.DetectStyle(r, new CycleCountryStats { RegionsConquered = 0, Buildings = 400, PeaceDeals = 1 }) == Legacy.Builder, "style: 400 buildings, 1 peace -> builder");
         Check(Legacy.DetectStyle(r, new CycleCountryStats { RegionsConquered = 1, Buildings = 4, PeaceDeals = 3, Alliances = 2 }) == Legacy.Diplomat, "style: 3 peace deals + 2 alliances -> diplomat");
         Check(Legacy.DetectStyle(r, new CycleCountryStats()) == Legacy.Builder, "style: a cycle with nothing -> builder");
 
@@ -107,7 +107,7 @@ public static class CycleTests
 
         // ---- 6. the 4th card replaces one the player chooses
         var me = s.Countries[player];
-        me.Legacy = new List<LegacyCard> { new LegacyCard { Id = mine.Cards.Contains(Legacy.Veterans) ? Legacy.Granaries : Legacy.Veterans }, new LegacyCard { Id = mine.Cards.Contains(Legacy.OldRoads) ? Legacy.Peacemaker : Legacy.OldRoads }, new LegacyCard { Id = mine.Cards.Contains(Legacy.TrustedName) ? Legacy.Revanche : Legacy.TrustedName } };
+        me.Legacy = new List<LegacyCard> { new LegacyCard { Id = mine.Cards.Contains(Legacy.Veterans) ? Legacy.Granaries : Legacy.Veterans }, new LegacyCard { Id = mine.Cards.Contains(Legacy.OldRoads) ? Legacy.Peacemaker : Legacy.OldRoads }, new LegacyCard { Id = mine.Cards.Contains(Legacy.TrustedName) ? Legacy.Revanche : Legacy.TrustedName, Target = victim } };
         string pick = mine.Cards[0], drop = me.Legacy[1].Id;
         err = cy.ExecuteNow(new ChooseLegacyCommand { CountryIndex = player, Card = pick });
         Check(err == "legacy_full", "a 4th card without a card to give up is refused (" + err + ")");
@@ -162,6 +162,15 @@ public static class CycleTests
             }
         }
         Check(effects, "reset: every held card's start effect is in place" + effLog);
+        var oath = n.Countries.FirstOrDefault(c => Legacy.Find(c, Legacy.OldOaths) != null && next.Allied(c.Index, Legacy.Find(c, Legacy.OldOaths).Target));
+        if (oath != null)
+        {
+            int partner = Legacy.Find(oath, Legacy.OldOaths).Target;
+            var trial = SaveSystem.FromJson(SaveSystem.ToJson(n)); var trialSim = new Simulation(db, trial);
+            trial.Tick = r.LegacyOathsYears * 365L; trialSim.Tick();   // the day the cycle reaches N years
+            Check(!trialSim.Allied(oath.Index, partner) && trialSim.Events.Any(e => e.Text == "oaths_end"), "Old Oaths: the alliance " + oath.Tag + " + " + n.Countries[partner].Tag + " ends after " + r.LegacyOathsYears + " years");
+        }
+        else Check(true, "Old Oaths: no holder with a partner in this run (skipped)");
         Check(Scars.DefenceBonus(next, player, s.Scars[0].Tile) >= Fx.FromDouble(r.ScarBattleDefence), "reset: a battlefield scar gives +" + Fx.Format(Scars.DefenceBonus(next, player, s.Scars[0].Tile) * 100, 0) + " % defence on its tile");
         int w = rec.Winner; var adj = WarEvaluation.OwnerAdjacency(next); int nc = n.Countries.Count;
         int wn = Enumerable.Range(0, nc).First(o => o != w && adj[w * nc + o]);

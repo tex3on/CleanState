@@ -21,6 +21,12 @@ if [ "$1" = "tension" ]; then   # bash Tools/headless/run_tests.sh tension [seed
   for k in $(seq 0 $((N-1))); do dotnet Tools/headless/bin/tension/TensionProbe.dll seed $k $Y & done; wait
   dotnet Tools/headless/bin/tension/TensionProbe.dll report $N $Y; exit $?
 fi
+if [ "$1" = "cycles" ]; then   # bash Tools/headless/run_tests.sh cycles [seeds=10] [cycles=3] [capYears=40]: Cycles mode, all AI, seeds in parallel processes -> Tools/headless/out/cycle_report.md
+  export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"; N="${2:-10}"; C="${3:-3}"; Y="${4:-40}"
+  dotnet build -c Release Tools/headless/CycleProbe.csproj -o Tools/headless/bin/cycles >/dev/null || exit 1
+  for k in $(seq 0 $((N-1))); do dotnet Tools/headless/bin/cycles/CycleProbe.dll seed $k $C $Y & done; wait
+  dotnet Tools/headless/bin/cycles/CycleProbe.dll report $N $C; exit $?
+fi
 if [ "$1" = "frontquality" ]; then   # bash Tools/headless/run_tests.sh frontquality [seeds=5] [years=5] [humanDays=365] [humanSeeds=3]: pockets / isolated divisions / front contiguity -> Tools/headless/out/frontquality_report.md
   export GS_DATA="$(pwd)/Assets/StreamingAssets/Data"
   dotnet run -c Release --project Tools/headless/FrontQuality.csproj -- "${2:-5}" "${3:-5}" "${4:-365}" "${5:-3}"; exit $?

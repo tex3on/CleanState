@@ -474,6 +474,7 @@ namespace GS.Game
                             break;
                         }
                         if (e.Text != null && e.Text.StartsWith("legacy:")) break;   // a card taken (the cycle pages show it)
+                        if (e.Text == "oaths_end") { if (e.Country == me || e.Other == me) AddLog(string.Format(Loc.T("ui_oaths_end"), Loc.T(Sim.State.Countries[e.Country == me ? e.Other : e.Country].Tag)), "alliance"); break; }
                         if (e.Text != null && e.Text.StartsWith("tension:"))   // TensionSystem: "tension:up:50" / "tension:down:50"
                         {
                             var tp = e.Text.Split(':');

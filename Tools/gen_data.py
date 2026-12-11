@@ -62,8 +62,8 @@ rules = {
  # + per region short of food on the 1st of every month; - per peace signed, - per day while the world has no war. Thresholds 25/50/75/100: no effect yet.
  "tensionWarDeclared":5.0,"tensionRegionTransferred":1.5,"tensionCapitalCaptured":3.0,"tensionCapitulation":8.0,"tensionFoodDeficitRegion":0.003,"tensionPeace":2.5,"tensionDecayPerDay":0.006,
  # cycles (week 2 batch: Core/Sim/Cycles.cs, Legacy.cs, Scars.cs; measured in Tools/headless/balance_notes.md "Cycles"). Legacy cards: one plus, one minus each.
- # play style = the largest of regions conquered x conquer / buildings x build / (peace deals + alliances) x diplomat
- "legacyMaxCards":3,"legacyStyleConquer":1.0,"legacyStyleBuild":0.25,"legacyStyleDiplomat":1.5,
+ # play style = the largest of regions conquered x conquer / buildings x build / (peace deals + alliances) x diplomat (AI cycle: ~350 buildings, 0-9 regions, 0-13 peace deals; balance_notes "Cycles")
+ "legacyMaxCards":3,"legacyStyleConquer":2.5,"legacyStyleBuild":0.01,"legacyStyleDiplomat":1.0,
  # Veterans: starting divisions' experience (points of experienceMax 100: 50 = +7.5 % attack and defence) / opinion of land neighbours
  "legacyVeteransExperience":50,"legacyVeteransOpinion":-20,
  # Old Trenches: more defence on battlefield scars / construction speed; Revanche: attack against the country that took most of our regions / stability
@@ -72,6 +72,8 @@ rules = {
  "legacyFactoriesProduction":0.05,"legacyFactoriesDivisions":1,"legacyRoadsHubs":1,"legacyRoadsIncome":-0.03,"legacyGranariesFood":0.10,"legacyGranariesManpower":-0.05,
  # Peacemaker: every tension rise while a Peacemaker lives (no stacking) / war score it can spend in a deal; Trusted Name: opinion of everybody / division upkeep
  "legacyPeacemakerTension":-0.10,"legacyPeacemakerWarScore":-0.10,"legacyTrustedOpinion":15,"legacyTrustedUpkeep":0.05,
+ # Old Oaths: the alliance lasts N years of the cycle (permanent oaths piled up across cycles and froze the world: cycles of 40 years)
+ "legacyOathsYears":10,
  # the winner of a cycle (most regions at its end) starts the next with this opinion of its land neighbours; counters sampled every N days
  "cycleWinnerOpinion":-20,"cycleFrontSampleDays":5,
  # scars: at most 2 per region; battlefield = N divisions destroyed or M division-days of combat on a tile -> +X defence there; old frontier = N days a front line -> a ready hub at every reset
@@ -767,11 +769,11 @@ CYCLE_EN = {
  "legacy_factories":"Memory of Factories","legacy_factories_plus":"{0} production","legacy_factories_minus":"{0} division fewer at the start",
  "legacy_old_roads":"Old Roads","legacy_old_roads_plus":"{0} ready supply hub at the start","legacy_old_roads_minus":"{0} income",
  "legacy_granaries":"Granaries","legacy_granaries_plus":"{0} food","legacy_granaries_minus":"{0} recruits",
- "legacy_old_oaths":"Old Oaths","legacy_old_oaths_plus":"Start allied with {0}, the neighbour you were at peace with longest","legacy_old_oaths_minus":"You join the wars of {0} at once",
+ "legacy_old_oaths":"Old Oaths","legacy_old_oaths_plus":"Start allied with {0}, the neighbour you were at peace with longest (for {1} years)","legacy_old_oaths_minus":"You join the wars of {0} at once",
  "legacy_peacemaker":"Peacemaker","legacy_peacemaker_plus":"World tension rises {0} slower","legacy_peacemaker_minus":"{0} war score to spend in peace deals",
  "legacy_trusted_name":"Trusted Name","legacy_trusted_name_plus":"{0} opinion with every country","legacy_trusted_name_minus":"{0} division upkeep",
  "scar_battlefield":"Battlefield of cycle {0}: +{1} % defence here (old trenches)","scar_frontier":"Old frontier of cycle {0}: a ready supply hub appears on it at the start of every cycle",
- "ui_ghost_borders":"Last cycle's borders","ui_tip_ghost_borders":"Faint grey lines where the borders ran at the end of the last cycle (Political mode).",
+ "ui_oaths_end":"The Old Oaths with {0} have run out: the alliance is over","ui_ghost_borders":"Last cycle's borders","ui_tip_ghost_borders":"Faint grey lines where the borders ran at the end of the last cycle (Political mode).",
  "err_legacy_full":"Your Legacy holds 3 cards: choose one to give up","err_card_not_held":"You do not hold that card","err_card_not_offered":"That card was not offered",
  "err_no_offer":"There is no card to choose","err_cycle_not_over":"The cycle is not over","err_cycle_over":"The cycle is over","err_bad_value":"Bad value",
 }
@@ -794,11 +796,11 @@ CYCLE_RU = {
  "legacy_factories":"Память заводов","legacy_factories_plus":"{0} производства","legacy_factories_minus":"Дивизий на старте меньше на {0}",
  "legacy_old_roads":"Старые дороги","legacy_old_roads_plus":"{0} готовый пункт снабжения на старте","legacy_old_roads_minus":"{0} дохода",
  "legacy_granaries":"Житницы","legacy_granaries_plus":"{0} еды","legacy_granaries_minus":"{0} призывников",
- "legacy_old_oaths":"Старые клятвы","legacy_old_oaths_plus":"Начать в союзе со страной «{0}» — соседом, с которым вы дольше всех жили в мире","legacy_old_oaths_minus":"Вы сразу вступаете в войны страны «{0}»",
+ "legacy_old_oaths":"Старые клятвы","legacy_old_oaths_plus":"Начать в союзе со страной «{0}» — соседом, с которым вы дольше всех жили в мире (на {1} лет)","legacy_old_oaths_minus":"Вы сразу вступаете в войны страны «{0}»",
  "legacy_peacemaker":"Миротворец","legacy_peacemaker_plus":"Мировая напряжённость растёт на {0} медленнее","legacy_peacemaker_minus":"{0} очков войны в мирных договорах",
  "legacy_trusted_name":"Доброе имя","legacy_trusted_name_plus":"{0} к отношениям со всеми странами","legacy_trusted_name_minus":"{0} к содержанию дивизий",
  "scar_battlefield":"Поле сражения цикла {0}: +{1} % к обороне здесь (старые окопы)","scar_frontier":"Старый рубеж цикла {0}: в начале каждого цикла здесь появляется готовый пункт снабжения",
- "ui_ghost_borders":"Границы прошлого цикла","ui_tip_ghost_borders":"Бледные серые линии там, где проходили границы в конце прошлого цикла (политический режим).",
+ "ui_oaths_end":"Старые клятвы со страной «{0}» истекли: союз окончен","ui_ghost_borders":"Границы прошлого цикла","ui_tip_ghost_borders":"Бледные серые линии там, где проходили границы в конце прошлого цикла (политический режим).",
  "err_legacy_full":"В Наследии уже 3 карты: выберите, от какой отказаться","err_card_not_held":"У вас нет этой карты","err_card_not_offered":"Эту карту не предлагали",
  "err_no_offer":"Выбирать нечего","err_cycle_not_over":"Цикл ещё не окончен","err_cycle_over":"Цикл окончен","err_bad_value":"Неверное значение",
 }
