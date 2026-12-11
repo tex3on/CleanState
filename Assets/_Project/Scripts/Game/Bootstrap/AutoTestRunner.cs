@@ -394,7 +394,8 @@ namespace GS.Game
         /// globe{show, lon?, unroll?, tilt?, radius?, backdrop?, hud?}: the GlobeView on its own (item 4 checks): lon = rotation in degrees (0 = the map centre faces you),
         /// unroll 0..1, tilt in degrees (pole check only), radius = share of the screen height, backdrop = the black sheet, hud=false hides the HUD.
         /// </summary>
-        /// <summary>intro{action: restart | key | click | click_outside | unroll_at{p} | finish | check}: drives the intro like the player would (freeze the clock with anim_clock for exact frames).
+        /// <summary>intro{action: restart | key | click | click_outside | transition_at{p} | finish | check}: drives the intro like the player would (freeze the clock with anim_clock for exact frames).
+        /// transition_at: the crumple transition at p (0 = the click, 0.5 = the ball opening, 1 = the flat sheet on the map; the cross-fade when Map animations are off).
         /// hint_min / hint_max: the hint's opacity must lie in that range (check = no action, only the checks).</summary>
         void IntroStep(JObject s, StepResult r)
         {
@@ -405,12 +406,12 @@ namespace GS.Game
                 case "key": it.Input(false, true, Vector2.zero); break;
                 case "click": it.ClickGlobe(); break;                                                     // a click on the globe
                 case "click_outside": it.Input(true, false, new Vector2(4f, 4f)); break;                    // a click on the black corner
-                case "unroll_at": it.JumpToUnroll((float?)s["p"] ?? 0.5f); break;
+                case "transition_at": it.JumpToTransition((float?)s["p"] ?? 0.5f); break;
                 case "finish": it.Finish(); break;
                 case "check": break;
                 default: r.Fail("unknown intro action '" + a + "'"); return;
             }
-            r.Detail = a + " -> stage " + it.Current + ", unroll " + it.UnrollNow.ToString("0.00", CultureInfo.InvariantCulture) + ", hint " + it.HintAlpha.ToString("0.00", CultureInfo.InvariantCulture) + ", phase " + root.Current;
+            r.Detail = a + " -> stage " + it.Current + ", transition " + it.TransitionNow.ToString("0.00", CultureInfo.InvariantCulture) + ", open " + it.UnrollNow.ToString("0.00", CultureInfo.InvariantCulture) + ", crumple " + it.CrumpleNow.ToString("0.00", CultureInfo.InvariantCulture) + ", hint " + it.HintAlpha.ToString("0.00", CultureInfo.InvariantCulture) + ", phase " + root.Current;
             if (s["hint_min"] != null && it.HintAlpha < (float)s["hint_min"] - 0.005f) r.Fail("hint opacity " + it.HintAlpha.ToString("0.00", CultureInfo.InvariantCulture) + " < " + (float)s["hint_min"]);
             if (s["hint_max"] != null && it.HintAlpha > (float)s["hint_max"] + 0.005f) r.Fail("hint opacity " + it.HintAlpha.ToString("0.00", CultureInfo.InvariantCulture) + " > " + (float)s["hint_max"]);
             if (s["expect"] != null && !string.Equals((string)s["expect"], it.Current.ToString(), StringComparison.OrdinalIgnoreCase)) r.Fail("expected stage " + (string)s["expect"] + ", got " + it.Current);
@@ -437,10 +438,10 @@ namespace GS.Game
         /// <summary>anim_clock{freeze:true} holds the view animation clock, {advance:s} moves it on, {release:true} lets it run (AnimClock).</summary>
         void AnimClockStep(JObject s, StepResult r)
         {
-            if ((bool?)s["release"] == true) { AnimClock.Release(); r.Detail = "released"; return; }
+            if (s["animations"] != null) AnimClock.MapAnimations = (bool)s["animations"];   // first: a release step may switch them back on (PlayerPrefs: a test must leave them as it found them)
+            if ((bool?)s["release"] == true) { AnimClock.Release(); r.Detail = "released, map animations " + (AnimClock.MapAnimations ? "on" : "off"); return; }
             if ((bool?)s["freeze"] == true) AnimClock.Freeze();
             if (s["advance"] != null) AnimClock.Advance((float)s["advance"]);
-            if (s["animations"] != null) AnimClock.MapAnimations = (bool)s["animations"];
             r.Detail = "clock " + AnimClock.Now.ToString("0.000", CultureInfo.InvariantCulture) + (AnimClock.Frozen ? " (frozen)" : "") + ", map animations " + (AnimClock.MapAnimations ? "on" : "off");
         }
 

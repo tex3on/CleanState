@@ -37,7 +37,7 @@
     {
       "op": "intro",
       "action": "click",
-      "expect": "Turn"
+      "expect": "Crumple"
     },
     {
       "op": "perf",

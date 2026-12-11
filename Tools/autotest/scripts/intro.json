@@ -5,7 +5,11 @@
   "steps": [
     {
       "op": "log",
-      "text": "Intro (batch week 1, item 5): descent, rest, hint (fade-in, breathing 40-100 %, fade-out on click), a key during the descent, a click beside the globe, the turn, the unroll at 0 / 0.5 / 1, the hand-over to the menu. Run at 1280x720 and 1920x1080, EN and RU"
+      "text": "Intro: descent, rest, hint (fade-in, breathing 40-100 %, fade-out on click), a key during the descent, a click beside the globe, the crumple transition at 0 / 0.25 / 0.5 / 0.75 / 1 (Docs/ui/crumple_frames.png), the logo writing itself, the cross-fade with Map animations off. Run at 1280x720 and 1920x1080, EN and RU"
+    },
+    {
+      "op": "anim_clock",
+      "animations": true
     },
     {
       "op": "anim_clock",
@@ -93,7 +97,7 @@
     {
       "op": "intro",
       "action": "click",
-      "expect": "Turn"
+      "expect": "Crumple"
     },
     {
       "op": "anim_clock",
@@ -137,47 +141,67 @@
       "name": "key_during_descent_jumps_to_rest"
     },
     {
+      "op": "anim_clock",
+      "advance": 4.0
+    },
+    {
+      "op": "screenshot",
+      "name": "rest_before_click"
+    },
+    {
       "op": "intro",
       "action": "click",
-      "expect": "Turn"
-    },
-    {
-      "op": "anim_clock",
-      "advance": 0.25
-    },
-    {
-      "op": "screenshot",
-      "name": "turning_to_the_map_centre"
+      "expect": "Crumple"
     },
     {
       "op": "intro",
-      "action": "unroll_at",
+      "action": "transition_at",
       "p": 0.0,
-      "expect": "Unroll"
+      "expect": "Crumple"
     },
     {
       "op": "screenshot",
-      "name": "unroll_0"
+      "name": "crumple_0"
     },
     {
       "op": "intro",
-      "action": "unroll_at",
+      "action": "transition_at",
+      "p": 0.25,
+      "expect": "Crumple"
+    },
+    {
+      "op": "screenshot",
+      "name": "crumple_0_25"
+    },
+    {
+      "op": "intro",
+      "action": "transition_at",
       "p": 0.5,
-      "expect": "Unroll"
+      "expect": "Uncrumple"
     },
     {
       "op": "screenshot",
-      "name": "unroll_0_5"
+      "name": "crumple_0_5"
     },
     {
       "op": "intro",
-      "action": "unroll_at",
-      "p": 0.97,
-      "expect": "Unroll"
+      "action": "transition_at",
+      "p": 0.75,
+      "expect": "Uncrumple"
     },
     {
       "op": "screenshot",
-      "name": "unroll_1"
+      "name": "crumple_0_75"
+    },
+    {
+      "op": "intro",
+      "action": "transition_at",
+      "p": 1.0,
+      "expect": "Uncrumple"
+    },
+    {
+      "op": "screenshot",
+      "name": "crumple_1"
     },
     {
       "op": "anim_clock",
@@ -221,6 +245,49 @@
     {
       "op": "screenshot",
       "name": "landed_on_the_menu"
+    },
+    {
+      "op": "anim_clock",
+      "freeze": true,
+      "animations": false
+    },
+    {
+      "op": "intro",
+      "action": "restart",
+      "expect": "Descent"
+    },
+    {
+      "op": "intro",
+      "action": "key",
+      "expect": "Rest"
+    },
+    {
+      "op": "intro",
+      "action": "click",
+      "expect": "CrossFade"
+    },
+    {
+      "op": "intro",
+      "action": "transition_at",
+      "p": 0.5,
+      "expect": "CrossFade"
+    },
+    {
+      "op": "screenshot",
+      "name": "animations_off_crossfade_0_5"
+    },
+    {
+      "op": "anim_clock",
+      "advance": 1.0
+    },
+    {
+      "op": "anim_clock",
+      "release": true,
+      "animations": true
+    },
+    {
+      "op": "screenshot",
+      "name": "animations_off_landed"
     },
     {
       "op": "assert",

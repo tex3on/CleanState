@@ -25,7 +25,8 @@ namespace GS.Game
         public Vector2 Center;                        // world position of the sphere centre
         public float Radius = 50f;                    // world units
         public float Lon0;                            // rotation, radians (0 = the centre of the map faces the player)
-        public float Unroll;                          // 0 = sphere, 1 = the flat map on MapRect
+        public float Unroll;                          // 0 = sphere (or the paper ball), 1 = the flat map on MapRect
+        public float Crumple;                         // 0 = smooth paper, 1 = a crumpled ball (Intro polish, item 4: dents and crease shading in the shader)
         public float Alpha = 1f;
         public float TiltForTest;                     // autotest only (pole check); the game never tilts
         public float BackdropAlpha;                   // a black sheet between the map and the globe (the intro's dark screen; it fades as the paper comes in)
@@ -136,12 +137,12 @@ namespace GS.Game
             if (mat == null) return;
             mat.SetVector("_Center", new Vector4(Center.x, Center.y, 0f, 0f));
             mat.SetFloat("_R", Radius); mat.SetFloat("_Lon0", Mathf.Repeat(Lon0 + Mathf.PI, 2f * Mathf.PI) - Mathf.PI);
-            mat.SetFloat("_Unroll", Mathf.Clamp01(Unroll)); mat.SetFloat("_Alpha", Alpha); mat.SetFloat("_Tilt", TiltForTest);
-            mat.SetFloat("_OutsideAlpha", 1f - AnimClock.EaseOut(Mathf.Clamp01((Unroll - 0.35f) / 0.65f)));
-            mat.SetFloat("_GridAlpha", 1f - Mathf.Clamp01(Unroll * 3f));                       // the graticule belongs to the sphere: gone by a third of the unroll
+            mat.SetFloat("_Unroll", Mathf.Clamp01(Unroll)); mat.SetFloat("_Alpha", Alpha); mat.SetFloat("_Tilt", TiltForTest); mat.SetFloat("_Crumple", Mathf.Clamp01(Crumple));
+            mat.SetFloat("_OutsideAlpha", 1f - AnimClock.EaseOut(Mathf.Clamp01((Unroll - 0.05f) / 0.35f)));   // the sea beyond the map is gone early as the sheet opens (no ghost frame round it)
+            mat.SetFloat("_GridAlpha", (1f - Mathf.Clamp01(Unroll * 3f)) * (1f - Mathf.Clamp01(Crumple * 2.5f)));   // the graticule belongs to the sphere: gone as it crumples or opens
             mat.SetFloat("_GridStep", GraticuleDeg * Mathf.Deg2Rad);
             mat.SetColor("_Pencil", NotebookPalette.Pencil);
-            float ra = Alpha * (1f - Mathf.Clamp01(Unroll * 4f));
+            float ra = Alpha * (1f - Mathf.Clamp01(Unroll * 4f)) * (1f - Mathf.Clamp01(Crumple * 3f));   // the round outline goes as soon as the ball dents
             var cam = Camera.main; float wpp = cam != null && Screen.height > 0 ? 2f * cam.orthographicSize / Screen.height : 0.1f;
             // the ink outline lies just inside the limb (3 px in, 0.5 px out): it reads on the light globe and on the black intro screen alike
             BuildRing(ring, Center, Radius - 1.25f * wpp, 3.5f * wpp, new Color(0.078f, 0.078f, 0.078f, ra));
