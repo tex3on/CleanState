@@ -2,6 +2,7 @@
 
     python Tools/ui/icons/make_icons.py            # icons + sheets into Tools/ui/icons/out/
     python Tools/ui/icons/make_icons.py --docs     # also copy the sheets to Docs/ui/icons_draft_*.png
+    python Tools/ui/icons/make_icons.py --menu     # the six map-menu ink icons (menu_icons.py) and Docs/ui/menu_icons.png
 
 Needs Pillow. Each icon is code (icons_def.py) on a 64x64 grid; nothing here touches the game.
 """
@@ -326,7 +327,22 @@ def sheet_revision(icons, before_dir, path):
     im.save(path)
 
 
+def menu_main():
+    """--menu: the six map-menu icons (menu_icons.py) -> Resources/Ink textures and Docs/ui/menu_icons.png (MENU_OUT=dir: both into dir instead)."""
+    import menu_icons
+    icons = menu_icons.render_all()
+    out = os.environ.get("MENU_OUT")
+    tex = out or os.path.join(ROOT, "Assets", "_Project", "Resources", "Ink")
+    doc = os.path.join(out, "menu_icons.png") if out else os.path.join(ROOT, "Docs", "ui", "menu_icons.png")
+    n = menu_icons.export(icons, tex)
+    menu_icons.sheet(icons, doc, os.environ.get("MENU_FONTS") or FONTS)
+    print("menu icons: %d textures -> %s, sheet -> %s" % (n, tex, doc))
+
+
 def main():
+    if "--menu" in sys.argv:
+        menu_main()
+        return
     docs = "--docs" in sys.argv
     before = None
     for a in sys.argv:

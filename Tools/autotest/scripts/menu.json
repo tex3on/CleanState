@@ -4,7 +4,7 @@
  "steps": [
   {
    "op": "log",
-   "text": "Map menu (batch week 1, item 6): hover and open each of the six actions; one panel caught while it unfolds; fold back; the menu over a game in progress. Run at 1280x720 and 1920x1080, EN and RU"
+   "text": "Map menu: the logo, the six ink icons with labels, hover (110 %, bold ink) and open each action; the gear's click animation and the settings panel sliding down from the top and back up (frozen clock); the menu over a game in progress. Run at 1280x720 and 1920x1080, EN and RU"
   },
   {
    "op": "open_panel",
@@ -117,11 +117,35 @@
   },
   {
    "op": "anim_clock",
-   "advance": 0.12
+   "advance": 0.1
   },
   {
    "op": "screenshot",
-   "name": "4_settings_unfolding_120ms"
+   "name": "4_settings_gear_turning_100ms"
+  },
+  {
+   "op": "anim_clock",
+   "advance": 0.15
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_gear_turning_250ms"
+  },
+  {
+   "op": "anim_clock",
+   "advance": 0.25
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_panel_sliding_down_500ms"
+  },
+  {
+   "op": "anim_clock",
+   "advance": 0.1
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_panel_sliding_down_600ms"
   },
   {
    "op": "anim_clock",
@@ -137,15 +161,27 @@
   },
   {
    "op": "anim_clock",
-   "advance": 0.08
+   "advance": 0.1
   },
   {
    "op": "screenshot",
-   "name": "4_settings_folding_80ms"
+   "name": "4_settings_panel_sliding_up_100ms"
   },
   {
    "op": "anim_clock",
-   "advance": 0.4
+   "advance": 0.5
+  },
+  {
+   "op": "hover",
+   "x": 800,
+   "y": 893
+  },
+  {
+   "op": "screenshot",
+   "name": "4_settings_closed_gear_back"
+  },
+  {
+   "op": "hover"
   },
   {
    "op": "anim_clock",

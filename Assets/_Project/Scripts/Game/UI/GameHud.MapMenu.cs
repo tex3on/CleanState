@@ -8,8 +8,8 @@ namespace GS.Game
 {
     // The map menu (week 1 batch, item 6): the flat political map IS the main menu. Six actions live on regions of the map
     // (StreamingAssets/Data/ui/menu_regions.json: region id -> action; Docs/UI_MAP.md). At rest every menu region has a thin ink
-    // outline; hover = a thicker ink outline and the action's label; a click unfolds the action's panel out of the region (300 ms,
-    // ease-out); Esc or a click outside folds it back. The camera follows the mouse a little (at most 2 % of the screen, smoothed;
+    // outline and an ink icon with its label (GameHud.MenuIcons.cs); hover = a thicker ink outline, the icon grows; a click plays the icon's
+    // micro animation and slides the action's panel down from the top; Esc or a click outside slides it back up. The camera follows the mouse a little (at most 2 % of the screen, smoothed;
     // off with "Map animations" off). Cycles and Sandbox both lead to the country pick (GameState.GameMode remembers which).
     // The old button menu (GameHud.Menu.cs) is only the fallback when the menu file cannot be used.
     public sealed partial class GameHud
@@ -84,6 +84,7 @@ namespace GS.Game
         string MenuActionAt(Vector2 canvas)
         {
             if (OverUi(canvas)) return null;
+            string ia = MenuIconAt(canvas); if (ia != null) return ia;   // the icon and its label count as the island (they may stand over the sea)
             Vector2 screen = new Vector2(canvas.x * scale, Screen.height - canvas.y * scale);
             int tile = MapSpace.TileAt(Root.Sim.Graph, Root.Cam.Cam.ScreenToWorldPoint(screen));
             if (tile < 0) return null;
@@ -98,7 +99,9 @@ namespace GS.Game
         {
             EnsureMenu();
             MenuItem it; if (action == null || !menuItems.TryGetValue(action, out it)) return false;
+            if (menuOpen != null && menuOpen != action) StartIconAnim(menuOpen, -1);
             menuOpen = action; menuOpenAt = AnimClock.Now; menuFoldAt = -1f; menuFrom = WorldRectToCanvas(it.World);
+            StartIconAnim(action, +1);   // the icon plays its micro animation; the panel follows when it is done
             scroll = Vector2.zero;
             return true;
         }
@@ -107,7 +110,7 @@ namespace GS.Game
         public bool MenuClose()
         {
             if (menuOpen == null) return false;
-            if (menuFoldAt < 0f) menuFoldAt = AnimClock.Now;
+            if (menuFoldAt < 0f) { menuFoldAt = AnimClock.Now; StartIconAnim(menuOpen, -1); }   // the panel slides up, the icon plays back to rest
             return true;
         }
 
@@ -205,19 +208,10 @@ namespace GS.Game
             GUI.Label(new Rect(head.x + 16, head.y + 16 + hs, inner, hh), hintC, wrapSmall);
             if (Root.Player != null && Btn(new Rect(head.x + 16, head.yMax - 44, inner, 32), Loc.T("ui_menu_continue"), buttonC)) ContinueGame();
 
-            // hover: label at the region
+            // hover: the island's icon grows and its ink thickens (the label stands under every icon all the time)
             if (menuOpen == null) menuHover = MenuActionAt(MouseV());
             else menuHover = null;
-            if (menuHover != null)
-            {
-                var it = menuItems[menuHover]; var p = WorldToCanvas(it.Label);
-                string text = Loc.T("ui_menu_" + menuHover);
-                var st = new GUIStyle(h2) { alignment = TextAnchor.MiddleCenter };
-                float w = st.CalcSize(new GUIContent(text)).x + 28f;
-                var r = new Rect(p.x - w * 0.5f, p.y - 18f, w, 36f);
-                UiStyle.DrawPanel(r, null, UiStyle.RadiusSmall);
-                GUI.Label(r, text, st);
-            }
+            DrawMenuIcons();
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
             {
                 Vector2 m = Event.current.mousePosition;
@@ -255,20 +249,24 @@ namespace GS.Game
             float x = reg.xMax + 24f + pw < W - 16f ? reg.xMax + 24f : reg.x - 24f - pw;
             x = Mathf.Clamp(x, 16f, W - pw - 16f);
             float y = Mathf.Clamp(reg.center.y - ph * 0.5f, 16f, H - ph - 16f);
-            var target = new Rect(x, y, pw, ph);
-            float k;
+            // Intro polish, item 5: the panel slides DOWN from above the screen to its place (0.35 s, ease-out) once the icon's animation is done;
+            // folding, it slides back up (0.25 s, ease-in). Map animations off: it is simply there / gone.
+            float above = -ph - 30f, py;
             if (menuFoldAt >= 0f)
             {
-                k = 1f - AnimClock.EaseOut((AnimClock.Now - menuFoldAt) / 0.2f);
-                if (k <= 0f) { menuOpen = null; menuFoldAt = -1f; return; }
+                float u = MenuMotion ? Mathf.Clamp01((AnimClock.Now - menuFoldAt) / PanelUpSeconds) : 1f;
+                if (u >= 1f) { menuOpen = null; menuFoldAt = -1f; menuPanelRect = new Rect(); return; }
+                py = Mathf.Lerp(y, above, u * u * u);
             }
-            else k = Mathf.Max(0.02f, AnimClock.EaseOut((AnimClock.Now - menuOpenAt) / 0.3f));   // opening: never "closed" at its first frame
-            if (!AnimClock.MapAnimations) k = menuFoldAt >= 0f ? 0f : 1f;
-            if (k <= 0f) { menuOpen = null; menuFoldAt = -1f; return; }
-            var r = new Rect(Mathf.Lerp(reg.x, target.x, k), Mathf.Lerp(reg.y, target.y, k), Mathf.Lerp(reg.width, target.width, k), Mathf.Lerp(reg.height, target.height, k));
+            else
+            {
+                float start = menuOpenAt + (MenuMotion ? IconAnimSeconds : 0f);
+                if (AnimClock.Now < start) { menuPanelRect = new Rect(); return; }   // the icon is still playing
+                py = MenuMotion ? Mathf.Lerp(above, y, AnimClock.EaseOut((AnimClock.Now - start) / PanelSlideSeconds)) : y;
+            }
+            var r = new Rect(x, py, pw, ph);
             menuPanelRect = r;
             Area(r);
-            if (k < 0.85f) return;   // the content appears when the sheet is (almost) open
             tipBounds = r;
             var close = new Rect(r.xMax - 36, r.y + 10, 26, 26);
             if (Btn(close, "×", buttonC)) MenuClose();
@@ -319,7 +317,7 @@ namespace GS.Game
         }
 
         /// <summary>Opens a panel already unfolded (the autotest's open_panel settings / help: no half-open sheet in the picture).</summary>
-        public bool MenuOpenNow(string action) { if (!MenuOpen(action)) return false; menuOpenAt = AnimClock.Now - 1f; return true; }
+        public bool MenuOpenNow(string action) { if (!MenuOpen(action)) return false; menuOpenAt = AnimClock.Now - 1f; iconA0 = 1f; iconT0 = AnimClock.Now - 1f; return true; }
 
         /// <summary>"Back to the game": the menu over a game in progress closes and the camera goes back where it was.</summary>
         public void ContinueGame()
