@@ -355,17 +355,24 @@ namespace GS.Game
             // ---- General
             if (SecHeader(ref y, w, "general", Loc.T("ui_aw_general"), "general", draw))
             {
+                // three stacked lines beside the portrait (name, command limit, traits); each line is as tall as its style needs, so the trait
+                // line never runs into the limit line above it (week 2, item 3: it did with the fixed 22 / 18 px steps, at both resolutions, EN and RU)
+                float tw = w - 66;
+                string line1 = cm == null ? "<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_commander") + "</color>" : "<b>" + cm.Name + "</b> · " + Loc.T(cm.Level >= 5 ? "ui_rank_general" : (cm.Level >= 3 ? "ui_rank_lieutenant" : "ui_rank_major")) + " · " + Loc.T("ui_level") + " " + cm.Level;
+                int lim = cm != null ? Commanders.DivisionLimit(sim, cm) : 0;
+                string line2 = cm == null ? Loc.T("ui_aw_no_limit") : Loc.T("ui_command_limit") + ": <b>" + units.Count + " / " + lim + "</b>";
+                var tb = new StringBuilder(); if (cm != null) foreach (var t in cm.Traits) { if (tb.Length > 0) tb.Append(", "); tb.Append(Loc.T(t)); }
+                string line3 = cm == null ? "" : (tb.Length > 0 ? tb.ToString() : Loc.T("ui_no_traits"));
+                float h1 = Mathf.Max(20f, label.CalcHeight(new GUIContent(line1), tw)), h2 = Mathf.Max(18f, small.CalcHeight(new GUIContent(line2), tw)), h3 = line3.Length > 0 ? Mathf.Max(18f, small.CalcHeight(new GUIContent(line3), tw)) : 0f;
+                float y2 = y + h1 + 1f, y3 = y2 + h2 + 1f;
                 if (draw)
                 {
                     var pr = new Rect(0, y, 56, 56); DrawPortrait(pr, cm); TipRoot(Abs(pr, origin), cm != null ? CommanderTip(cm) : Loc.T("ui_tip_no_general"));
-                    string rank = cm == null ? "" : Loc.T(cm.Level >= 5 ? "ui_rank_general" : (cm.Level >= 3 ? "ui_rank_lieutenant" : "ui_rank_major"));
-                    GUI.Label(new Rect(66, y, w - 66, 22), cm == null ? "<color=" + UiStyle.HexMuted + ">" + Loc.T("ui_no_commander") + "</color>" : "<b>" + cm.Name + "</b> · " + rank + " · " + Loc.T("ui_level") + " " + cm.Level, label);
-                    int lim = cm != null ? Commanders.DivisionLimit(sim, cm) : 0;
-                    GUI.Label(new Rect(66, y + 22, w - 66, 20), cm == null ? Loc.T("ui_aw_no_limit") : Loc.T("ui_command_limit") + ": <b>" + units.Count + " / " + lim + "</b>", small);
-                    var tb = new StringBuilder(); if (cm != null) foreach (var t in cm.Traits) { if (tb.Length > 0) tb.Append(", "); tb.Append(Loc.T(t)); }
-                    GUI.Label(new Rect(66, y + 40, w - 66, 20), cm == null ? "" : (tb.Length > 0 ? tb.ToString() : Loc.T("ui_no_traits")), small);
+                    GUI.Label(new Rect(66, y, tw, h1), line1, label);
+                    GUI.Label(new Rect(66, y2, tw, h2), line2, small);
+                    if (h3 > 0f) GUI.Label(new Rect(66, y3, tw, h3), line3, small);
                 }
-                y += 62;
+                y += Mathf.Max(62f, y3 + h3 - y + 6f);
                 var free = new List<CommanderState>(); foreach (var m in me.Commanders) if (m.AssignedArmy == 0) free.Add(m);
                 var assign = new Rect(0, y, (w - 8) / 2f, 28); var remove = new Rect(assign.xMax + 8, y, w - assign.xMax - 8, 28);
                 if (draw)

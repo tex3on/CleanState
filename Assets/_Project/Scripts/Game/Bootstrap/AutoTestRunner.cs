@@ -891,6 +891,13 @@ namespace GS.Game
                         if (d < (int)s["min"]) r.Fail("only " + d + " days elapsed, expected at least " + (int)s["min"]);
                         break;
                     }
+                case "minute_hand":   // the clock's minute hand opacity: {"visible": true|false} (hidden at speed 4-5 after a 200 ms fade)
+                    {
+                        bool want = (bool?)s["visible"] ?? true; float a = root.Hud.MinuteHandAlpha;
+                        r.Detail = "minute hand alpha " + a.ToString("0.00", CultureInfo.InvariantCulture);
+                        if (want ? a < 0.99f : a > 0.01f) r.Fail("minute hand alpha " + a + ", expected " + (want ? "1" : "0"));
+                        break;
+                    }
                 default: r.Fail("unknown assert '" + what + "'"); break;
             }
         }
