@@ -9,13 +9,16 @@ namespace GS.Game
     /// temporary camera; a latitude / longitude grid then draws it on an orthographic sphere (NotebookGlobe shader).
     /// Rotation is around the vertical axis only (Lon0). Unroll 0..1 morphs the sphere into the flat map lying exactly on the world map
     /// (MapRect = the ocean frame of TileMapView), so an unrolled globe hands over to the real map without a jump.
-    /// Seam and poles: the texture covers only the map (about 196 x 130 degrees, the map's aspect plus 10 %); the rest of the sphere is the
-    /// flat ocean colour, the same colour the texture uses around the land. So the left and right edges of the map never meet (no seam), and
-    /// no land reaches the poles (no pinching). Pure view.
+    /// Coverage (week 2, item 1): the map is stretched horizontally over LonCoverDeg = 340 degrees of longitude (latitudes stay -65..65), so a turn
+    /// always shows land; a 20 degree strip of flat ocean is left at the back, where the map's left and right edges would meet (no seam), and
+    /// no land reaches the poles (no pinching). An ink outline sits just inside the limb and a faint pencil graticule (every 30 degrees) turns
+    /// with the sphere; both fade out as it unrolls (the flat map has neither). No shading, no gradients. Pure view.
     /// </summary>
     public sealed class GlobeView : MonoBehaviour
     {
         public const float LatHalfDeg = 65f;          // the map covers latitudes -65..65
+        public const float LonCoverDeg = 340f;        // ... and 340 degrees of longitude (a horizontal stretch: it is our world); 20 degrees of ocean at the back
+        public const float GraticuleDeg = 30f;        // pencil parallels and meridians every 30 degrees
         const int BakeLayer = 31;                     // an unused layer: only the bake objects are on it
         const int GridLon = 192, GridLat = 96;
 
@@ -37,7 +40,7 @@ namespace GS.Game
         public void Build(TileMapView map)
         {
             MapRect = map.OceanRect;
-            LonHalf = LatHalf * (MapRect.width / MapRect.height) * 1.1f;
+            LonHalf = LonCoverDeg * 0.5f * Mathf.Deg2Rad;
             int w = 2048, h = Mathf.Max(256, Mathf.RoundToInt(2048f * MapRect.height / MapRect.width));
             if (tex != null) { tex.Release(); Destroy(tex); }
             tex = new RenderTexture(w, h, 16, RenderTextureFormat.ARGB32) { useMipMap = true, autoGenerateMips = true, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4, name = "GlobeMap" };
@@ -135,9 +138,13 @@ namespace GS.Game
             mat.SetFloat("_R", Radius); mat.SetFloat("_Lon0", Mathf.Repeat(Lon0 + Mathf.PI, 2f * Mathf.PI) - Mathf.PI);
             mat.SetFloat("_Unroll", Mathf.Clamp01(Unroll)); mat.SetFloat("_Alpha", Alpha); mat.SetFloat("_Tilt", TiltForTest);
             mat.SetFloat("_OutsideAlpha", 1f - AnimClock.EaseOut(Mathf.Clamp01((Unroll - 0.35f) / 0.65f)));
+            mat.SetFloat("_GridAlpha", 1f - Mathf.Clamp01(Unroll * 3f));                       // the graticule belongs to the sphere: gone by a third of the unroll
+            mat.SetFloat("_GridStep", GraticuleDeg * Mathf.Deg2Rad);
+            mat.SetColor("_Pencil", NotebookPalette.Pencil);
             float ra = Alpha * (1f - Mathf.Clamp01(Unroll * 4f));
             var cam = Camera.main; float wpp = cam != null && Screen.height > 0 ? 2f * cam.orthographicSize / Screen.height : 0.1f;
-            BuildRing(ring, Center, Radius, 2.4f * wpp, new Color(0.08f, 0.08f, 0.08f, ra));
+            // the ink outline lies just inside the limb (3 px in, 0.5 px out): it reads on the light globe and on the black intro screen alike
+            BuildRing(ring, Center, Radius - 1.25f * wpp, 3.5f * wpp, new Color(0.078f, 0.078f, 0.078f, ra));
             // the black sheet covers the whole view (camera-sized, a little bigger)
             if (cam != null && back != null)
             {

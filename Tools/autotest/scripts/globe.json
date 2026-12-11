@@ -2,26 +2,112 @@
   "name": "globe",
   "timeout": 300,
   "steps": [
-    { "op": "log", "text": "GlobeView (batch week 1, item 4): front, the back of the map (seam), the map's east edge on the limb, both poles (test tilt), unroll 0 / 0.5 / 1. Run at 1280x720 and 1920x1080" },
-    { "op": "camera", "whole": true },
-    { "op": "globe", "show": true, "lon": 0 },
-    { "op": "screenshot", "name": "front_map_centre" },
-    { "op": "globe", "show": true, "lon": 180 },
-    { "op": "screenshot", "name": "back_where_a_seam_would_be" },
-    { "op": "globe", "show": true, "lon": -97 },
-    { "op": "screenshot", "name": "map_east_edge_on_the_limb_centre" },
-    { "op": "globe", "show": true, "lon": 0, "tilt": 70 },
-    { "op": "screenshot", "name": "north_pole_test_tilt" },
-    { "op": "globe", "show": true, "lon": 0, "tilt": -70 },
-    { "op": "screenshot", "name": "south_pole_test_tilt" },
-    { "op": "globe", "show": true, "lon": 0, "unroll": 0.5 },
-    { "op": "screenshot", "name": "unroll_0_5" },
-    { "op": "globe", "show": true, "lon": 0, "unroll": 1.0 },
-    { "op": "screenshot", "name": "unroll_1_on_black" },
-    { "op": "globe", "show": true, "lon": 0, "unroll": 1.0, "backdrop": false },
-    { "op": "screenshot", "name": "unroll_1_over_the_real_map" },
-    { "op": "globe", "show": false },
-    { "op": "screenshot", "name": "real_map_alone" },
-    { "op": "assert", "what": "no_exceptions" }
+    {
+      "op": "log",
+      "text": "GlobeView (week 1 item 4, week 2 item 1: the map covers 340 deg of longitude, ink outline, pencil graticule every 30 deg): front, side, the 20 deg ocean gap at the back, the map's east edge on the limb, both poles (test tilt), unroll 0 / 0.5 / 1. Run at 1280x720 and 1920x1080"
+    },
+    {
+      "op": "camera",
+      "whole": true
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 0
+    },
+    {
+      "op": "screenshot",
+      "name": "front_map_centre"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 90
+    },
+    {
+      "op": "screenshot",
+      "name": "side_turned_90"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 180
+    },
+    {
+      "op": "screenshot",
+      "name": "back_ocean_gap"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": -170
+    },
+    {
+      "op": "screenshot",
+      "name": "map_east_edge_on_the_limb_centre"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 0,
+      "tilt": 70
+    },
+    {
+      "op": "screenshot",
+      "name": "north_pole_test_tilt"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 0,
+      "tilt": -70
+    },
+    {
+      "op": "screenshot",
+      "name": "south_pole_test_tilt"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 0,
+      "unroll": 0.5
+    },
+    {
+      "op": "screenshot",
+      "name": "unroll_0_5"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 0,
+      "unroll": 1.0
+    },
+    {
+      "op": "screenshot",
+      "name": "unroll_1_on_black"
+    },
+    {
+      "op": "globe",
+      "show": true,
+      "lon": 0,
+      "unroll": 1.0,
+      "backdrop": false
+    },
+    {
+      "op": "screenshot",
+      "name": "unroll_1_over_the_real_map"
+    },
+    {
+      "op": "globe",
+      "show": false
+    },
+    {
+      "op": "screenshot",
+      "name": "real_map_alone"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
   ]
 }
