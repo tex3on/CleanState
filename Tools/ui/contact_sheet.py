@@ -17,7 +17,7 @@ def main():
         if not label:
             base = os.path.splitext(os.path.basename(path))[0]
             label = base[3:] if len(base) > 3 and base[2] == "_" else base
-            label = label.replace("_", " ")
+        label = label.replace("_", " ")
         items.append((path, label))
     ims = []
     for path, label in items:

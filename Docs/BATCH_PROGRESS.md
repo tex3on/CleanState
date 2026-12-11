@@ -2,6 +2,27 @@
 
 Read this first after a context loss. One commit per numbered item. Gate after every item: `bash Tools/headless/run_tests.sh` = ALL OK, VIEW OK, determinism OK. After every PHASE: `git push origin main` (never force).
 
+## Week 2 batch (fixes from review, the cycle: Great Coming, summary, legacy cards, reset, scars), started 2026-12-11
+
+Start: HEAD 28ba165 (main), save version 13, determinism hash 12903239801540715744.
+Autotest matrix: `bash Tools/autotest/run_matrix.sh "<scripts>" "1280x720 1920x1080" "en ru"`; contact sheets for review: `python Tools/ui/contact_sheet.py OUT.png COLS WIDTH IMG[=label] ...`. Do not edit Assets/ while a matrix runs.
+
+| item | what | status | commit |
+|---|---|---|---|
+| 1 | Globe: 340 deg of longitude, ink outline, pencil graticule; Docs/ui/globe_checks.png | done (view only, hash unchanged) | 763efe3 + check sheet in the phase A commit |
+| 2 | Clock: minute hand fades out at speeds 4-5 | done (assert minute_hand in clock.json) | 612898f |
+| 3 | Army window: General section trait line | done (line heights measured) | 2606d02 |
+| A | Phase A gate + push | done: gate green (hash 12903239801540715744), 40 autotest runs green (globe clock army_window smoke ui_tour front_pick army style_sample intro menu x 2 res x EN/RU), screenshots read | see git log |
+| 4 | Great Coming | in progress | |
+| 5 | Cycle summary | | |
+| 6 | Legacy cards | | |
+| 7 | Reset | | |
+| 8 | Scars + ghost borders | | |
+| 9 | Balance 10 seeds x 3 cycles | | |
+| 10 | Tests + cycle_end autotest | | |
+| 11 | Docs | | |
+| B | Phase B gate + push | | |
+
 ## Week 1 batch (notebook look, clock, world tension, globe intro, map menu), started 2026-12-10
 
 Start: HEAD e52abf4 (main), save version 12, determinism hash 8328662476371110295.
