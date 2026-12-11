@@ -13,15 +13,17 @@ Autotest matrix: `bash Tools/autotest/run_matrix.sh "<scripts>" "1280x720 1920x1
 | 2 | Clock: minute hand fades out at speeds 4-5 | done (assert minute_hand in clock.json) | 612898f |
 | 3 | Army window: General section trait line | done (line heights measured) | 2606d02 |
 | A | Phase A gate + push | done: gate green (hash 12903239801540715744), 40 autotest runs green (globe clock army_window smoke ui_tour front_pick army style_sample intro menu x 2 res x EN/RU), screenshots read | see git log |
-| 4 | Great Coming | in progress | |
-| 5 | Cycle summary | | |
-| 6 | Legacy cards | | |
-| 7 | Reset | | |
-| 8 | Scars + ghost borders | | |
-| 9 | Balance 10 seeds x 3 cycles | | |
-| 10 | Tests + cycle_end autotest | | |
-| 11 | Docs | | |
-| B | Phase B gate + push | | |
+| 4 | Great Coming (Cycles: tension 100 ends the cycle, clock stops, erase sweep 2 s; Sandbox capped; DevForceTensionCommand) | done | core 5d69ddd, view 793a224 |
+| 5 | Cycle summary page | done | 793a224 |
+| 6 | Legacy cards (9 cards, style detection, offers, 4th replaces, AI picks, winner penalty) | done | core 5d69ddd, view 793a224 |
+| 7 | Reset (Cycles.Rebuild, page turn, save v14) | done (hash 6393239931746854090) | core 5d69ddd, view 793a224 |
+| 8 | Scars + ghost borders | done (+ fix: AddChainDashed endless loop at close zoom) | core 5d69ddd, view 793a224 |
+| 9 | Balance 10 seeds x 3 cycles (`run_tests.sh cycles`) | done: length 20.3 / 23.9 / 23.5 y, snowball 0 of 10 over 25 %; style weights recalibrated, Old Oaths 10 years | a1fe5a8 |
+| 10 | Tests (CycleTests 39 checks) + cycle_end autotest | done: 48 runs green (cycle_end smoke ui_tour front_pick army style_sample intro menu tension clock globe army_window x 2 res x EN/RU), screenshots read; fixes: page buttons in ink, dashed ghost borders over region borders, top 3 one per line, replacement rows | 5d69ddd, 793a224, see git log (item 10 commit) |
+| 11 | Docs (Bible 4.27 + section 9, UI_MAP "The end of a cycle", UI_STYLE notebook pages and scars, CLAUDE.md save 14 + cycle_end + run_tests cycles) | done | see git log (item 11 commit) |
+| B | Phase B gate + push | done: gate green (ALL OK, VIEW OK, determinism OK 6393239931746854090; cycles determinism 4156519149643131010), save version 14 | see git log |
+
+Note on items 4-8: the core is ONE step (Cycles.EndCycle writes the record, the scars and the card offers together; Cycles.Rebuild applies cards and scars), so the core of 4, 6, 7, 8 is one commit and the view of 4-8 another; each commit compiles and passes the gate.
 
 ## Week 1 batch (notebook look, clock, world tension, globe intro, map menu), started 2026-12-10
 

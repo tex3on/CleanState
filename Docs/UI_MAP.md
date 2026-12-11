@@ -14,14 +14,28 @@ The flat political map is the menu (`GameHud.MapMenu.cs`). Six actions live on r
 
 | Action | Regions (landmass) | Panel |
 |---|---|---|
-| Cycles | lab_01, lab_30, lab_10 (Labbsia, the south-west continent) | text, "Choose a country": a new game in Cycles mode (`GameState.GameMode` = "cycles", saved with the game; no reset yet) |
+| Cycles | lab_01, lab_30, lab_10 (Labbsia, the south-west continent) | text, "Choose a country": a new game in Cycles mode (`GameState.GameMode` = "cycles", saved with the game): at tension 100 the Great Coming ends the cycle (see "The end of a cycle") |
 | Sandbox | opa_05, opa_07 (the south-east continent) | text, "Choose a country": a new game, mode "sandbox" |
 | Load | fes_01, fes_07 (the western island) | loads the quick save (disabled with a note when there is none) |
-| Settings | tar_29, tar_46, tar_04, tar_20 (the southern tip of Tarkia by the strait; chosen by Daniil) | language, map animations, skip intro |
+| Settings | tar_29, tar_46, tar_04, tar_20 (the southern tip of Tarkia by the strait; chosen by Daniil) | language, map animations, skip intro, last cycle's borders |
 | Help | soi_01, soi_11 (the north-western islands) | controls and keys |
 | Quit | kon_05, kon_01 (the eastern island) | "Leave Clean State?" + Quit |
 
 **File format** (`Assets/StreamingAssets/Data/ui/menu_regions.json`, edit freely, no code): `{"version": 1, "regions": {"<region id>": "<action>", ...}}`, actions `cycles | sandbox | load | settings | help | quit`; several regions may share an action (they light up together, the label stands on the action's tile nearest to the centre of its tiles). Unknown region ids and actions are skipped with a warning; when an action ends up with no region (or the file is missing or broken) the game shows the old button menu instead. Keep the regions away from the top-left paper margin (the title plate) and pick landmasses far apart, so the unfolded panels do not cover each other's regions.
+
+## The end of a cycle (week 2: Cycles mode only)
+
+When world tension reaches 100 in a Cycles game the clock stops by itself and the cycle pages take the screen (`GameRoot.Phase.CycleEnd`, `Game/UI/GameHud.Cycle.cs`); nothing else of the HUD is drawn and the map takes no input. No clicks are needed to get there; from the summary every step is 1 click.
+
+| Step | What is on screen | Click |
+|---|---|---|
+| The Great Coming | a blank sheet of squared paper sweeps over the whole map from the left (2 s, ease-out; instant with Map animations off), caption "The Great Coming" at the top | - |
+| Cycle summary | a notebook page: cycle number, dates and years, your country (regions start -> end, wars won / lost / drawn, peace deals, play style), the biggest event (the largest tension cause), the world (top 3 by regions, scars left, the winner's penalty) | "Choose your Legacy" |
+| Legacy cards | three cards (style, name, + in green ink, - in red ink, "Take"); below, the cards you hold (n of 3) with a tooltip each | "Take" on a card |
+| Legacy full (4th card) | a smaller page over the cards: your three cards, each with "Give up"; "Back" returns to the three cards | "Give up" on one |
+| Page turn | the world of 1345 is rebuilt; the blank page turns away to the right with an ink page edge (0.6 s), the camera goes to your capital, the log says "Cycle N begins" | - |
+
+A save made while the cards wait loads straight onto the summary page. In the new cycle: last cycle's borders are dashed grey pencil lines in Political mode (Settings > Last cycle's borders hides them); scars are faint pencil hatching on single tiles ("\" battlefield, horizontal old frontier) with a one-line tooltip on hover (Political mode, no division on the tile); the tension tooltip names the cycle. Autotest: `cycle_end.json` (ops `start_game{mode:"cycles"}`, `command DevForceTension`, `ui cycle_continue / cycle_pick / cycle_replace / cycle_back / legacy_fill`, asserts `cycle_stage`, `cycle_number`, `legacy_count`).
 
 ## Screen layout
 
@@ -135,6 +149,7 @@ A **stretch** is what you see as one unbroken line along which your land touches
 | Language, settings, help | Esc (no panel open) > map menu > the Settings / Help region | 2 |
 | Map animations on / off (ink strokes, front lines drawing themselves, the mode-switch erase, the moving ocean) | Esc > map menu > Settings region > Map animations | 3 |
 | Skip the intro | Esc > map menu > Settings region > Skip intro | 3 |
+| Last cycle's borders on / off (dashed grey ghost lines, Political mode) | Esc > map menu > Settings region > Last cycle's borders | 3 |
 
 ## Hotkeys
 
@@ -152,4 +167,4 @@ G Government, R Research, P Diplomacy, E Construction & Economy, M Army, T Front
 
 ## Code map
 
-`UiStyle.cs` colours, fonts, styles and drawing helpers (buttons, panels, chips, tooltips, toast); `GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and the compact army panel (every button calls a public method the autotest also calls); `GameHud.ArmyUi.cs` army counters, ring and plaque on the map, the strip of armies and the army window (`SelectArmyUi`, `ArmyCardClick`, `ToggleArmyWindow`, `ArmySectionToggle`); `GameHud.StartHint.cs` the start hint chip and the Fronts badge; `GameHud.BorderPick.cs` the border picking mode (StartFrontPick, HoverBorder, ClickBorder, CancelBorderPick), banner, text at the mouse, auto-cover toast and flash; `GameHud.FrontTags.cs` tags and tooltips on the front lines, legend; `Map/FrontLayer.cs` the lines, the band (SetPreview, Flash) and the tag anchors; Core: `Sim/BorderStretch.cs` (stretches and `CreateFrontOnStretchCommand`); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Deal.cs` Diplomacy > Wars: war rows with scores and the peace deal screen (every button calls a public method the autotest also calls: OpenDeal, DealToggle, DealAccept, DealWhitePeace, CloseDeal); `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick; `Map/TileMapView.Notebook.cs` paper, ocean, hatching, ink strokes and the mode-switch erase (shaders in `Assets/_Project/Resources/Shaders/Notebook*.shader`); `Map/NotebookPalette.cs` the harmonised country palette (`Tools/ui/notebook_palette.py` -> `StreamingAssets/Data/ui/notebook_palette.json`); `Map/AnimClock.cs` the clock of every view animation (frozen and stepped by the autotest op `anim_clock`) and the view settings.
+`UiStyle.cs` colours, fonts, styles and drawing helpers (buttons, panels, chips, tooltips, toast); `GameHud.cs` frame, hotkeys, autotest entry (`OpenPanel`, `SetHover`); `GameHud.Widgets.cs` styles, tooltips, tabs, flag; `GameHud.TopBar.cs` flag, hotbar, speed, side buttons; `GameHud.ArmyBar.cs` bottom-centre form-army button and the compact army panel (every button calls a public method the autotest also calls); `GameHud.ArmyUi.cs` army counters, ring and plaque on the map, the strip of armies and the army window (`SelectArmyUi`, `ArmyCardClick`, `ToggleArmyWindow`, `ArmySectionToggle`); `GameHud.StartHint.cs` the start hint chip and the Fronts badge; `GameHud.BorderPick.cs` the border picking mode (StartFrontPick, HoverBorder, ClickBorder, CancelBorderPick), banner, text at the mouse, auto-cover toast and flash; `GameHud.FrontTags.cs` tags and tooltips on the front lines, legend; `Map/FrontLayer.cs` the lines, the band (SetPreview, Flash) and the tag anchors; Core: `Sim/BorderStretch.cs` (stretches and `CreateFrontOnStretchCommand`); `GameHud.MapOverlay.cs` division tooltips, supply labels and legend; `GameHud.Government.cs`; `GameHud.Panels.cs` Research, Diplomacy, Economy; `GameHud.Deal.cs` Diplomacy > Wars: war rows with scores and the peace deal screen (every button calls a public method the autotest also calls: OpenDeal, DealToggle, DealAccept, DealWhitePeace, CloseDeal); `GameHud.Army.cs` templates, armies, commanders, front orders; `GameHud.Fronts.cs` summary; `GameHud.Selection.cs` right panel; `GameHud.Menu.cs` main menu and country pick; `Map/TileMapView.Notebook.cs` paper, ocean, hatching, ink strokes and the mode-switch erase (shaders in `Assets/_Project/Resources/Shaders/Notebook*.shader`); `Map/NotebookPalette.cs` the harmonised country palette (`Tools/ui/notebook_palette.py` -> `StreamingAssets/Data/ui/notebook_palette.json`); `GameHud.Cycle.cs` the cycle pages (summary, legacy cards, replacement dialog; `CycleContinue`, `CyclePick`, `CycleReplace`, `CycleBack`); `Map/TileMapView.Cycle.cs` the erase / page-turn sheet (`SetCover`), ghost borders, scar hatching; `Map/AnimClock.cs` the clock of every view animation (frozen and stepped by the autotest op `anim_clock`) and the view settings.
