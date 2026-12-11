@@ -24,6 +24,7 @@ namespace GS.Core
             var c = sim.State.Countries[u.Owner];
             long m = c.Mod(Modifiers.DefenseFactor) + Experience(sim, u) + u.Trench + Season(sim, u) + Doctrine(sim, c, false) + Commanders.ModsFor(sim, u).Defense;
             if (sim.State.Tiles[tile].Owner == u.Owner) m += c.Mod(Modifiers.HomeDefense);   // spirits like "defend the homeland"
+            m += Scars.DefenceBonus(sim, u.Owner, tile);   // old trenches of a battlefield scar (and the Old Trenches card)
             return Floor(Fx.One + m);
         }
 

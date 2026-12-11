@@ -333,6 +333,7 @@ namespace GS.Core
                     if (db.BuildingById.TryGetValue(kv.Key, out bd)) fort += bd.FortLevelFx * kv.Value;
                 }
 
+            Cycles.OnCombatDay(sim, b.Tile, attackers.Count + defenders.Count);   // battlefield scars
             long atkPower = 0, defPower = 0;
             foreach (var a in attackers) atkPower += Power(sim, a, defenders, true, b.Tile);
             foreach (var d in defenders) defPower += Power(sim, d, attackers, false, b.Tile);
@@ -366,6 +367,7 @@ namespace GS.Core
             long p = Fx.Mul(baseStat, strengthRatio);
             p = Fx.Mul(p, attacking ? Channels.Attack(sim, u) : Channels.Defense(sim, u, tile));
             if (!u.Supplied) p = p / 2;
+            if (attacking && enemies.Count > 0) p = Fx.Mul(p, Legacy.AttackFactor(sim, u.Owner, enemies[0].Owner));   // Revanche
 
             // counters: average bonus vs enemy categories
             if (st.BonusVs.Count > 0 && enemies.Count > 0)

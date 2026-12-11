@@ -16,8 +16,9 @@ namespace GS.Core
             var adj = WarEvaluation.OwnerAdjacency(sim);
             List<int> attAllies, defAllies, attNow, defNow;
             WarEvaluation.Sides(sim, adj, war.Declarer, war.Target, out attAllies, out defAllies, out attNow, out defNow);
-            foreach (int m in attAllies) { if (attNow.Contains(m)) war.Attackers.Add(m); else war.PendingAttackers.Add(m); }
-            foreach (int m in defAllies) { if (defNow.Contains(m)) war.Defenders.Add(m); else war.PendingDefenders.Add(m); }
+            // Old Oaths (legacy card): a country sworn to the declarer or the target joins its war at once (the minus of the card)
+            foreach (int m in attAllies) { if (attNow.Contains(m) || Legacy.SwornTo(sim, m, war.Declarer)) war.Attackers.Add(m); else war.PendingAttackers.Add(m); }
+            foreach (int m in defAllies) { if (defNow.Contains(m) || Legacy.SwornTo(sim, m, war.Target)) war.Defenders.Add(m); else war.PendingDefenders.Add(m); }
         }
 
         /// <summary>Daily-ish step (DiplomacySystem, every 7 days): lets waiting allies join. Deterministic: wars, sides and allies are walked in list order.</summary>

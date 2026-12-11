@@ -38,6 +38,7 @@ namespace GS.Core
                 if (w.Attackers.Count == 0 || w.Defenders.Count == 0)
                 {
                     s.Wars.RemoveAt(i); sim.Cache.InvalidateNetwork();
+                    Cycles.OnWarOver(sim, w.Attackers.Count > 0 ? w.Attackers : w.Defenders);
                     sim.Emit(SimEventType.PeaceMade, w.Attackers.Count > 0 ? w.Attackers[0] : -1, w.Defenders.Count > 0 ? w.Defenders[0] : -1, "war_over");
                 }
             }
@@ -81,6 +82,7 @@ namespace GS.Core
             c.Alive = false;
             c.Construction.Clear(); c.Recruitment.Clear();
             for (int i = s.SupplyPoints.Count - 1; i >= 0; i--) if (s.SupplyPoints[i].Owner == c.Index) sim.RemoveSupplyPoint(s.SupplyPoints[i], "defeated");
+            Cycles.OnCapitulation(sim, c.Index);
             sim.Emit(SimEventType.CountryDefeated, c.Index, -1, c.Tag);
         }
 
@@ -118,6 +120,7 @@ namespace GS.Core
                 if (newOwner >= 0) r.UnrestDays = sim.Db.Rules.WarAnnexUnrestDays;
             }
             sim.Cache.FrontsDirty = true; sim.Cache.InvalidateNetwork();
+            Cycles.OnRegionTransferred(sim, old, newOwner);
             sim.Emit(SimEventType.RegionOwnerChanged, newOwner, regionIndex, r.Id);
         }
 
@@ -175,6 +178,7 @@ namespace GS.Core
             }
             sim.AddRelation(a, b, 20);
             sim.SetTruce(a, b);
+            Cycles.OnWhitePeace(sim, a, b);
             sim.Emit(SimEventType.PeaceMade, a, b, "white_peace");
         }
 

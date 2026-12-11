@@ -107,7 +107,7 @@ namespace GS.Core
                 int k; perOwner.TryGetValue(l, out k);
                 if (k > 0 && have - k < 1) return "leaves_nothing";     // the loser keeps at least one region (unless it capitulates)
             }
-            if (TotalCost(sim, regions, winners) > WarScore.Of(w, att)) return "score_too_low";
+            if (TotalCost(sim, regions, winners) > Legacy.DealScore(sim, issuer, WarScore.Of(w, att))) return "score_too_low";   // a Peacemaker spends less of its score
             return null;
         }
 
@@ -142,6 +142,7 @@ namespace GS.Core
         {
             var s = sim.State;
             var attackers = new List<int>(w.Attackers); var defenders = new List<int>(w.Defenders);
+            if (how == "deal") Cycles.OnDeal(sim, attackers, defenders, a);
             s.Wars.Remove(w);
             sim.Cache.FrontsDirty = true; sim.Cache.InvalidateNetwork();
             foreach (int x in attackers) foreach (int y in defenders) sim.SetTruce(x, y);
@@ -200,7 +201,7 @@ namespace GS.Core
             var s = sim.State; var demands = new List<int>();
             bool att = WarScore.SideOf(w, issuer) == 1; if (!att) return demands;
             var winners = Side(w, true); var losers = Side(w, false);
-            long left = WarScore.Of(w, true);
+            long left = Legacy.DealScore(sim, issuer, WarScore.Of(w, true));
             foreach (int gi in w.Goals)
             {
                 if (gi < 0 || gi >= s.Regions.Count || s.Regions[gi].Owner < 0 || !losers.Contains(s.Regions[gi].Owner)) continue;

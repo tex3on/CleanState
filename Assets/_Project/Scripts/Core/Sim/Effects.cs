@@ -30,6 +30,7 @@ namespace GS.Core
                     {
                         var r = sim.State.Regions[c.CapitalRegion];
                         r.Buildings[e.Key] = r.BuildingCount(e.Key) + (e.Value > 0 ? (int)e.Value : 1);
+                        Cycles.OnBuilding(sim, c.Index);
                         sim.Emit(SimEventType.BuildingCompleted, c.Index, c.CapitalRegion, e.Key);
                     }
                     break;

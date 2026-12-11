@@ -15,7 +15,7 @@ namespace GS.Core
     public sealed class GameState
     {
         /// <summary>Save format version. Bumped when the saved state changes in a way old saves cannot represent (2 = commanders, training, reinforcement; 3 = enclave timers and cut-off divisions; 4 = standing fronts and the auto-cover flag; 5 = retreat mode; 6 = AI war evaluation: war goals, pending allies, declare cooldown; 7 = AI concentration plan; 8 = war score, peace deals, truces, annexation unrest; 9 = days a division has waited on an order without progress). SaveSystem rejects other versions with a clear error.</summary>
-        public const int CurrentVersion = 13;   // 13: world tension (Tension, TensionLog, TensionCalm); 12: UnitState.UnsuppliedDays (AI peace rule); 11: ArmyGroup.Reserve (general command limit)
+        public const int CurrentVersion = 14;   // 14: cycles (CycleNumber, Cycle, CycleHistory, Scars, GhostOwners, CycleOver, LegacyOffers, CountryState.Legacy); 13: world tension (Tension, TensionLog, TensionCalm); 12: UnitState.UnsuppliedDays (AI peace rule); 11: ArmyGroup.Reserve (general command limit)
         public int Version = CurrentVersion;
         public string ScenarioId;
         public GameDate Date;
@@ -31,6 +31,22 @@ namespace GS.Core
         public List<TensionCause> TensionLog = new List<TensionCause>();
         /// <summary>Decay applied since the last 1st of a month (Fx): logged then as one "a month without war" cause.</summary>
         public long TensionCalm;
+
+        // ---- cycles (week 2 batch, items 4-8; see Core/Sim/Cycles.cs). Counters are kept in every mode; the Great Coming only in Cycles mode.
+        /// <summary>1 for the first world; +1 at every reset.</summary>
+        public int CycleNumber = 1;
+        /// <summary>Counters of the running cycle (what the summary shows, where scars appear).</summary>
+        public CycleRun Cycle = new CycleRun();
+        /// <summary>Finished cycles, oldest first.</summary>
+        public List<CycleRecord> CycleHistory = new List<CycleRecord>();
+        /// <summary>Permanent scars of every finished cycle (ascending Tile, then Type).</summary>
+        public List<ScarState> Scars = new List<ScarState>();
+        /// <summary>Owner of every region at the end of the last cycle (the faint ghost borders), empty in cycle 1.</summary>
+        public List<int> GhostOwners = new List<int>();
+        /// <summary>The Great Coming happened: the clock stands still until every LegacyOffer is answered and the world is rebuilt (Cycles.Rebuild).</summary>
+        public bool CycleOver;
+        /// <summary>Card offers still waiting for a choice (the human's; the AI chooses at once).</summary>
+        public List<LegacyOffer> LegacyOffers = new List<LegacyOffer>();
 
         public int MapWidth, MapHeight;
         /// <summary>Static map geometry (tile centroids, areas, adjacency). Saved with the game; the Simulation builds its TileGraph from it.</summary>
@@ -238,6 +254,8 @@ namespace GS.Core
         public int NextCommanderId = 1;
         /// <summary>Active national spirits (ids from spirits.json). Their modifiers live in Modifiers.</summary>
         public List<string> Spirits = new List<string>();
+        /// <summary>Legacy cards of this country (Core/Sim/Legacy.cs), oldest first, at most Rules.LegacyMaxCards; carried over every reset.</summary>
+        public List<LegacyCard> Legacy = new List<LegacyCard>();
 
         public long Mod(string key) { long v; return Modifiers.TryGetValue(key, out v) ? v : 0; }
         public void AddMod(string key, long v) { Modifiers[key] = Mod(key) + v; }
@@ -322,12 +340,16 @@ namespace GS.Core
         public const string TrenchFactor = "trench_factor";
         public const string ExperienceGain = "experience_gain";
         public const string SiegeSpeed = "siege_speed";
+        public const string StabilityTarget = "stability_target";       // added to the level stability drifts to (Legacy: Revanche)
+        public const string FoodFactor = "food_factor";                 // x region food output (Legacy: Granaries)
+        public const string ManpowerGain = "manpower_gain";             // x daily recruits from the population (Legacy: Granaries)
+        public const string UnitUpkeepFactor = "unit_upkeep_factor";    // x money upkeep of the divisions (Legacy: Trusted Name)
 
         public static readonly HashSet<string> Known = new HashSet<string>
         {
             ProductionFactor, ConstructionSpeed, MilitaryProductionFactor, ResearchSpeed, PoliticalPowerGain,
             MoneyFactor, RecruitableFactor, AttackFactor, DefenseFactor, StabilityDaily, PopulationGrowth, SupplyRange,
-            MovementSpeed, OrganizationFactor, HomeDefense, TrenchFactor, ExperienceGain, SiegeSpeed
+            MovementSpeed, OrganizationFactor, HomeDefense, TrenchFactor, ExperienceGain, SiegeSpeed, StabilityTarget, FoodFactor, ManpowerGain, UnitUpkeepFactor
         };
     }
 }

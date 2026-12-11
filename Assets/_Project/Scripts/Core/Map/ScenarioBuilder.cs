@@ -292,6 +292,7 @@ namespace GS.Core
                     sim.SpawnUnit(c.Index, template, tile);
                 }
             }
+            Cycles.Begin(sim);   // the counters of the first cycle (kept in every mode)
             sim.Events.Clear();
             return sim;
         }

@@ -334,6 +334,22 @@ namespace GS.Core
         public double TensionWarDeclared = 5, TensionRegionTransferred = 1.5, TensionCapitalCaptured = 3, TensionCapitulation = 8;
         public double TensionFoodDeficitRegion = 0.003;  // per region short of food, on the 1st of every month
         public double TensionPeace = 2.5, TensionDecayPerDay = 0.006;
+        // cycles (week 2: Cycles.cs, Legacy.cs, Scars.cs). Legacy cards: one plus and one minus each (fractions unless noted)
+        public int LegacyMaxCards = 3;
+        public double LegacyStyleConquer = 1.0, LegacyStyleBuild = 0.25, LegacyStyleDiplomat = 1.5;   // play style = the largest of regions conquered / buildings / (peace deals + alliances) times these
+        public double LegacyVeteransExperience = 50, LegacyVeteransOpinion = -20;                     // starting divisions' experience (points of experienceMax) / opinion of land neighbours
+        public double LegacyTrenchesDefence = 0.10, LegacyTrenchesConstruction = -0.05;               // more defence on battlefield scars / construction speed
+        public double LegacyRevancheAttack = 0.15, LegacyRevancheStability = -0.10;                   // attack against the country that took most of our regions / stability
+        public double LegacyFactoriesProduction = 0.05; public int LegacyFactoriesDivisions = 1;       // production / divisions fewer at the start
+        public int LegacyRoadsHubs = 1; public double LegacyRoadsIncome = -0.03;                        // ready hubs at the start / income
+        public double LegacyGranariesFood = 0.10, LegacyGranariesManpower = -0.05;                     // food / recruits
+        public double LegacyPeacemakerTension = -0.10, LegacyPeacemakerWarScore = -0.10;               // every tension rise while a Peacemaker lives / war score it can spend in a deal
+        public double LegacyTrustedOpinion = 15, LegacyTrustedUpkeep = 0.05;                           // opinion of everybody / division money upkeep
+        public double CycleWinnerOpinion = -20;           // the country with the most regions at the end of a cycle: opinion of its land neighbours at the next start
+        public int CycleFrontSampleDays = 5;              // front-line and war-day counters are sampled every N days
+        public int ScarMaxPerRegion = 2;
+        public int ScarBattleKills = 3, ScarBattleCombatDays = 150; public double ScarBattleDefence = 0.10;
+        public int ScarFrontierDays = 180, ScarFrontierHubsPerCountry = 1;
         public int WarAnnexUnrestDays = 180;            // a newly annexed region is restless this long
         public double WarAnnexOutputPenalty = 0.25;     // its money, production and science are cut by this share meanwhile
         public double WarAnnexStabilityPenalty = 0.01;  // the annexing country's stability target drops by this per restless region ...

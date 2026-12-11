@@ -76,6 +76,8 @@ namespace GS.Core
                 if (ctrl != r.Owner) { bCons /= 2; bMil /= 2; bMan = 0; }
                 buildingUpkeep[ctrl] += Economy.RegionBuildingUpkeep(sim, r);   // paid by whoever gets the output (a peace deal moves both)
 
+                long foodMod = s.Countries[ctrl].Mod(Modifiers.FoodFactor);
+                if (foodMod != 0) tFood = Fx.Mul(tFood, Fx.One + foodMod);   // Legacy: Granaries
                 r.FoodFx = tFood; r.ProductionFx = tProd; r.MoneyFx = tMoney; r.ScienceFx = tSci;
                 prod[ctrl] += tProd; money[ctrl] += tMoney; science[ctrl] += tSci; pp[ctrl] += bPP;
                 construction[ctrl] += bCons; military[ctrl] += bMil; manpower[ctrl] += bMan / Fx.One;
@@ -122,7 +124,7 @@ namespace GS.Core
                 long devSum = 0; int regionCount = 0, restless = 0;
                 foreach (var r in s.Regions) if (r.Owner == i) { devSum += r.Development; regionCount++; if (r.UnrestDays > 0) restless++; }
                 long devStability = regionCount == 0 ? 0 : devSum * Fx.FromDouble(rules.DevStabilityPerLevel) / regionCount;   // per average level
-                long target = 500 + c.Mod(Modifiers.StabilityDaily) * 30 + devStability;
+                long target = 500 + c.Mod(Modifiers.StabilityDaily) * 30 + devStability + c.Mod(Modifiers.StabilityTarget);
                 if (sim.IsAtAnyWar(i)) target -= 100;
                 if (restless > 0) target -= Fx.Clamp(restless * Fx.FromDouble(rules.WarAnnexStabilityPenalty), 0, Fx.FromDouble(rules.WarAnnexStabilityMax));   // newly annexed regions
                 if (c.Money < 0) target -= 200;
@@ -157,6 +159,8 @@ namespace GS.Core
                 // yearly recruitable share, paid out daily
                 long factor = recruitable + c.Mod(Modifiers.RecruitableFactor);
                 long daily = r.Population * factor / Fx.One / 365;
+                long gain = c.Mod(Modifiers.ManpowerGain);
+                if (gain != 0) daily = Fx.Mul(daily, Fx.One + gain);   // Legacy: Granaries
                 c.Manpower += daily;
                 c.ManpowerRate += daily;
                 sim.Flow[c.Index].ManpowerIntake += daily;
@@ -206,6 +210,7 @@ namespace GS.Core
                         var r = sim.State.Regions[it.Region];
                         r.Buildings[it.Building] = r.BuildingCount(it.Building) + 1;
                         c.Construction.RemoveAt(i);
+                        Cycles.OnBuilding(sim, c.Index);
                         sim.Emit(SimEventType.BuildingCompleted, c.Index, it.Region, it.Building);
                     }
                 }

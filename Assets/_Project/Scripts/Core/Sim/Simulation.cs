@@ -78,6 +78,7 @@ namespace GS.Core
             systems.Add(new DiplomacySystem());
             systems.Add(new FrontSystem());
             systems.Add(new AISystem());
+            systems.Add(new CycleSystem());           // cycle counters (front days, days at war per pair); reads only
             systems.Add(new TensionSystem());         // LAST: reads every event of the day (TensionSeen..Events.Count)
         }
 
@@ -96,7 +97,7 @@ namespace GS.Core
         {
             Cache.InvalidateNetwork();
             string err = cmd.Validate(this);
-            if (err == null) { cmd.Execute(this); Cache.InvalidateNetwork(); TensionSystem.Consume(this); }
+            if (err == null) { cmd.Execute(this); Cache.InvalidateNetwork(); TensionSystem.Consume(this); Cycles.CheckGreatComing(this); }
             return err;
         }
 
@@ -113,6 +114,7 @@ namespace GS.Core
                 else CommandErrors.Add(cmd.GetType().Name + ": " + err);
             }
             pending.Clear();
+            if (State.CycleOver) return;   // the Great Coming: nothing moves until the world is rebuilt (commands still run: the legacy choice)
 
             for (int i = 0; i < systems.Count; i++) systems[i].Tick(this);
 
@@ -262,6 +264,7 @@ namespace GS.Core
         public void LoseUnit(UnitState u, int killer)
         {
             WarScore.OnLoss(this, u.Owner, killer);
+            if (killer >= 0) Cycles.OnKill(this, u.Tile);
             DestroyUnit(u);
         }
 
@@ -298,6 +301,9 @@ namespace GS.Core
         public readonly Dictionary<int, List<List<int>>> Segments = new Dictionary<int, List<List<int>>>();
         public readonly Dictionary<int, HashSet<int>> BorderOf = new Dictionary<int, HashSet<int>>();
         public bool FrontsDirty = true;
+        /// <summary>Tiles with a battlefield scar (Scars.IsBattlefield), rebuilt when State.Scars changed (ScarVersion = its count then, -1 = rebuild).</summary>
+        public readonly HashSet<int> BattleScarTiles = new HashSet<int>();
+        public int ScarVersion = -1;
 
         // supply network of every country, see Advance (derived, rebuilt lazily when NetVersion moved; never saved)
         public int NetVersion = 1;

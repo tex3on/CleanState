@@ -59,7 +59,8 @@ namespace GS.Core
                 if (u.Owner != country) continue;
                 n++; sum += Fx.Mul(Divisions.StatsOf(sim, u).Upkeep, ExperienceMult(r, u));
             }
-            return Fx.Mul(sum, CountMult(r, n));
+            long k = sim.State.Countries[country].Mod(Modifiers.UnitUpkeepFactor);   // Legacy: Trusted Name
+            return Fx.Mul(Fx.Mul(sum, CountMult(r, n)), Fx.One + k);
         }
 
         /// <summary>Daily manpower upkeep of the divisions of a country in people: manpower cost x manpowerUpkeepPerYear / 365, x experience, x army size.</summary>

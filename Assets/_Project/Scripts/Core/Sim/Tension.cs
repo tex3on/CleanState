@@ -45,6 +45,7 @@ namespace GS.Core
                 long d = Change(sim, -Fx.FromDouble(r.TensionDecayPerDay));
                 s.TensionCalm -= d;
             }
+            Cycles.CheckGreatComing(sim);   // Cycles mode: 100 ends the cycle
         }
 
         /// <summary>Reads the events not read yet (Simulation.TensionSeen .. Events.Count) and applies their tension.</summary>
@@ -89,8 +90,8 @@ namespace GS.Core
         /// <summary>Applies a change and logs it (when it changed anything).</summary>
         public static void Add(Simulation sim, string key, int a, int b, long amount)
         {
-            long applied = Change(sim, amount);
-            if (applied != 0) Log(sim, key, a, b, applied);
+            long applied = Change(sim, Legacy.TensionRise(sim, amount));   // a living Peacemaker makes every rise smaller
+            if (applied != 0) { Log(sim, key, a, b, applied); Cycles.OnTension(sim, sim.State.TensionLog[sim.State.TensionLog.Count - 1]); }
         }
 
         /// <summary>Moves the value by delta, clamped to 0..100; emits "tension:up:T" / "tension:down:T" for every threshold crossed. Returns the applied change.</summary>

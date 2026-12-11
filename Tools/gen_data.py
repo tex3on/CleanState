@@ -61,6 +61,21 @@ rules = {
  # + per war declared (allies joining do not count), region changing owner (annexation / peace deal), capital city captured, capitulation,
  # + per region short of food on the 1st of every month; - per peace signed, - per day while the world has no war. Thresholds 25/50/75/100: no effect yet.
  "tensionWarDeclared":5.0,"tensionRegionTransferred":1.5,"tensionCapitalCaptured":3.0,"tensionCapitulation":8.0,"tensionFoodDeficitRegion":0.003,"tensionPeace":2.5,"tensionDecayPerDay":0.006,
+ # cycles (week 2 batch: Core/Sim/Cycles.cs, Legacy.cs, Scars.cs; measured in Tools/headless/balance_notes.md "Cycles"). Legacy cards: one plus, one minus each.
+ # play style = the largest of regions conquered x conquer / buildings x build / (peace deals + alliances) x diplomat
+ "legacyMaxCards":3,"legacyStyleConquer":1.0,"legacyStyleBuild":0.25,"legacyStyleDiplomat":1.5,
+ # Veterans: starting divisions' experience (points of experienceMax 100: 50 = +7.5 % attack and defence) / opinion of land neighbours
+ "legacyVeteransExperience":50,"legacyVeteransOpinion":-20,
+ # Old Trenches: more defence on battlefield scars / construction speed; Revanche: attack against the country that took most of our regions / stability
+ "legacyTrenchesDefence":0.10,"legacyTrenchesConstruction":-0.05,"legacyRevancheAttack":0.15,"legacyRevancheStability":-0.10,
+ # Memory of Factories: production / divisions fewer at the start; Old Roads: ready hubs at the start / income; Granaries: food / recruits
+ "legacyFactoriesProduction":0.05,"legacyFactoriesDivisions":1,"legacyRoadsHubs":1,"legacyRoadsIncome":-0.03,"legacyGranariesFood":0.10,"legacyGranariesManpower":-0.05,
+ # Peacemaker: every tension rise while a Peacemaker lives (no stacking) / war score it can spend in a deal; Trusted Name: opinion of everybody / division upkeep
+ "legacyPeacemakerTension":-0.10,"legacyPeacemakerWarScore":-0.10,"legacyTrustedOpinion":15,"legacyTrustedUpkeep":0.05,
+ # the winner of a cycle (most regions at its end) starts the next with this opinion of its land neighbours; counters sampled every N days
+ "cycleWinnerOpinion":-20,"cycleFrontSampleDays":5,
+ # scars: at most 2 per region; battlefield = N divisions destroyed or M division-days of combat on a tile -> +X defence there; old frontier = N days a front line -> a ready hub at every reset
+ "scarMaxPerRegion":2,"scarBattleKills":3,"scarBattleCombatDays":150,"scarBattleDefence":0.10,"scarFrontierDays":180,"scarFrontierHubsPerCountry":1,
  # aiAnnexHubDays: the AI builds a supply hub on the city tile of a region annexed within N days (0 = off: measured, one new P2 flag in 10 seeds, not kept, see balance_notes.md);
  # aiPeaceUnsuppliedDays: an idle AI division without supply for 5 days in peace walks to the nearest supplied own tile, or goes home when none is reachable (balance report P6)
  "aiAnnexHubDays":0,"aiPeaceUnsuppliedDays":5,
@@ -720,29 +735,85 @@ NOTEBOOK_EN = {
  "ui_map_animations":"Map animations","ui_tip_map_animations":"Ink strokes when a border changes hands, front lines that draw themselves, the erase between map modes and the moving ocean. Off: nothing on the map moves.",
  "ui_on":"On","ui_off":"Off",
  "ui_tip_clock_speed":"Speed {0}: one game day = {1} s","ui_paused_clock":"Paused (Space resumes)",
- "ui_tension":"World tension","ui_tension_thresholds":"Marks at 25 / 50 / 75 / 100. They have no effect in this version.","ui_tension_why":"Why it changed","ui_tension_none":"Nothing has happened yet.",
+ "ui_tension":"World tension","ui_tension_thresholds":"Marks at 25 / 50 / 75 / 100. Sandbox: the world never ends, tension stays at 100.","ui_tension_why":"Why it changed","ui_tension_none":"Nothing has happened yet.",
  "ui_tension_up":"World tension passed {0}","ui_tension_down":"World tension fell below {0}",
  "tension_cause_war":"War: {0} → {1}","tension_cause_peace":"Peace: {0} ↔ {1}","tension_cause_region":"{1} passed to {0}","tension_cause_capital":"{0} took the capital of {1}",
  "tension_cause_capitulation":"{0} capitulated","tension_cause_food":"Food shortage in {0} regions","tension_cause_calm":"A month without war",
  "ui_intro_hint":"Click the globe","ui_skip_intro":"Skip intro","ui_tip_skip_intro":"Open the game straight on the map menu, without the globe.",
  "ui_menu_cycles":"Cycles","ui_menu_sandbox":"Sandbox","ui_menu_load":"Load","ui_menu_settings":"Settings","ui_menu_help":"Help","ui_menu_quit":"Quit",
- "ui_menu_cycles_text":"A world that ends. When world tension reaches 100, the Great Coming resets the world and a new cycle begins. The reset arrives in the next version: for now this is a normal game that remembers it is a Cycles game.",
+ "ui_menu_cycles_text":"A world that ends. When world tension reaches 100, the Great Coming erases the world: you see how your cycle went, take one Legacy card, and the world starts again in 1345 with the same country. Scars and the Legacy stay.",
  "ui_menu_sandbox_text":"A world without an end: no Great Coming, play as long as you like.",
  "ui_menu_new_game":"Choose a country","ui_menu_load_text":"Load the quick save (F5 saves, F9 loads in the game).","ui_menu_no_save":"There is no quick save yet.",
  "ui_menu_quit_text":"Leave Clean State?","ui_menu_continue":"Back to the game","ui_menu_hint":"Point at a lit region of the map","ui_tip_menu_close":"Close (Esc)",
  "ui_menu_help_text":"The world of Zemlya was drawn in a school notebook. Pick a country, build divisions, draw fronts along borders and keep them supplied.\n\nMouse: left click selects, drag a box selects divisions, right click moves them. Keys: Space pause, 1-5 speed, F create a front for the selected army, V supply map, Esc closes, F5 / F9 save / load.",
 }
+# Week 2 batch (2026-12-11): the cycle (Great Coming, summary, legacy cards, reset, scars). English first, Russian is the translation.
+CYCLE_EN = {
+ "ui_tension_thresholds_cycles":"Marks at 25 / 50 / 75 / 100. At 100 the Great Coming erases the world and a new cycle begins in 1345.",
+ "ui_cycle_label":"Cycle {0}","ui_cycle_great_coming":"The Great Coming","ui_cycle_summary_title":"Cycle {0} is over",
+ "ui_cycle_years":"{0} – {1} · {2} years","ui_cycle_your_country":"Your country",
+ "ui_cycle_regions":"Regions: {0} → {1} ({2})","ui_cycle_wars":"Wars won {0} · lost {1} · drawn {2}","ui_cycle_peace":"Peace deals signed: {0}",
+ "ui_cycle_style":"Play style: {0}","ui_cycle_biggest":"The biggest event","ui_cycle_none":"Nothing happened.",
+ "ui_cycle_world":"The world","ui_cycle_top":"Most regions","ui_cycle_scars":"Scars left on the map: {0} battlefields, {1} old frontiers",
+ "ui_cycle_winner":"The world remembers the winner: {0} starts the next cycle with its neighbours {1} opinion lower.",
+ "ui_cycle_choose":"Choose your Legacy","ui_cycle_started":"Cycle {0} begins. The world remembers.",
+ "ui_legacy_title":"Choose your Legacy","ui_legacy_text":"Take one card. It stays with {0} in every cycle to come; you can hold {1}, a new card then takes the place of one you choose.",
+ "ui_legacy_take":"Take","ui_legacy_held":"Your Legacy ({0} of {1})","ui_legacy_none":"No cards yet.","ui_legacy_since":"since cycle {0}",
+ "ui_legacy_replace_title":"Your Legacy is full","ui_legacy_replace_text":"{0} takes the place of one of your cards. Which one do you give up?","ui_legacy_give_up":"Give up",
+ "style_conqueror":"Conqueror","style_builder":"Builder","style_diplomat":"Diplomat",
+ "legacy_veterans":"Veterans","legacy_veterans_plus":"{0} experience for the starting divisions ({1} attack and defence)","legacy_veterans_minus":"{0} opinion with your land neighbours",
+ "legacy_old_trenches":"Old Trenches","legacy_old_trenches_plus":"{0} defence on battlefield scars","legacy_old_trenches_minus":"{0} construction speed",
+ "legacy_revanche":"Revanche","legacy_revanche_plus":"{0} attack against {1}, who took most of your regions","legacy_revanche_minus":"{0} stability",
+ "legacy_factories":"Memory of Factories","legacy_factories_plus":"{0} production","legacy_factories_minus":"{0} division fewer at the start",
+ "legacy_old_roads":"Old Roads","legacy_old_roads_plus":"{0} ready supply hub at the start","legacy_old_roads_minus":"{0} income",
+ "legacy_granaries":"Granaries","legacy_granaries_plus":"{0} food","legacy_granaries_minus":"{0} recruits",
+ "legacy_old_oaths":"Old Oaths","legacy_old_oaths_plus":"Start allied with {0}, the neighbour you were at peace with longest","legacy_old_oaths_minus":"You join the wars of {0} at once",
+ "legacy_peacemaker":"Peacemaker","legacy_peacemaker_plus":"World tension rises {0} slower","legacy_peacemaker_minus":"{0} war score to spend in peace deals",
+ "legacy_trusted_name":"Trusted Name","legacy_trusted_name_plus":"{0} opinion with every country","legacy_trusted_name_minus":"{0} division upkeep",
+ "scar_battlefield":"Battlefield of cycle {0}: +{1} % defence here (old trenches)","scar_frontier":"Old frontier of cycle {0}: a ready supply hub appears on it at the start of every cycle",
+ "ui_ghost_borders":"Last cycle's borders","ui_tip_ghost_borders":"Faint grey lines where the borders ran at the end of the last cycle (Political mode).",
+ "err_legacy_full":"Your Legacy holds 3 cards: choose one to give up","err_card_not_held":"You do not hold that card","err_card_not_offered":"That card was not offered",
+ "err_no_offer":"There is no card to choose","err_cycle_not_over":"The cycle is not over","err_cycle_over":"The cycle is over","err_bad_value":"Bad value",
+}
+CYCLE_RU = {
+ "ui_tension_thresholds_cycles":"Отметки 25 / 50 / 75 / 100. На 100 Великое Пришествие сотрёт мир, и новый цикл начнётся в 1345 году.",
+ "ui_cycle_label":"Цикл {0}","ui_cycle_great_coming":"Великое Пришествие","ui_cycle_summary_title":"Цикл {0} окончен",
+ "ui_cycle_years":"{0} – {1} · лет: {2}","ui_cycle_your_country":"Ваша страна",
+ "ui_cycle_regions":"Регионы: {0} → {1} ({2})","ui_cycle_wars":"Войн выиграно {0} · проиграно {1} · вничью {2}","ui_cycle_peace":"Подписано мирных договоров: {0}",
+ "ui_cycle_style":"Стиль игры: {0}","ui_cycle_biggest":"Главное событие","ui_cycle_none":"Ничего не произошло.",
+ "ui_cycle_world":"Мир","ui_cycle_top":"Больше всего регионов","ui_cycle_scars":"Шрамы на карте: полей сражений {0}, старых рубежей {1}",
+ "ui_cycle_winner":"Мир помнит победителя: {0} начнёт следующий цикл с отношением соседей на {1} ниже.",
+ "ui_cycle_choose":"Выбрать Наследие","ui_cycle_started":"Начался цикл {0}. Мир помнит.",
+ "ui_legacy_title":"Выберите Наследие","ui_legacy_text":"Возьмите одну карту. Она останется у страны «{0}» во всех следующих циклах; карт может быть {1}, новая займёт место той, которую вы выберете.",
+ "ui_legacy_take":"Взять","ui_legacy_held":"Ваше Наследие ({0} из {1})","ui_legacy_none":"Карт пока нет.","ui_legacy_since":"с цикла {0}",
+ "ui_legacy_replace_title":"Наследие заполнено","ui_legacy_replace_text":"Карта «{0}» займёт место одной из ваших. От какой отказаться?","ui_legacy_give_up":"Отказаться",
+ "style_conqueror":"Завоеватель","style_builder":"Строитель","style_diplomat":"Дипломат",
+ "legacy_veterans":"Ветераны","legacy_veterans_plus":"{0} опыта у стартовых дивизий ({1} к атаке и обороне)","legacy_veterans_minus":"{0} к отношениям с соседями по суше",
+ "legacy_old_trenches":"Старые окопы","legacy_old_trenches_plus":"{0} к обороне на шрамах-полях сражений","legacy_old_trenches_minus":"{0} к скорости строительства",
+ "legacy_revanche":"Реванш","legacy_revanche_plus":"{0} к атаке против страны «{1}», забравшей больше всего ваших регионов","legacy_revanche_minus":"{0} стабильности",
+ "legacy_factories":"Память заводов","legacy_factories_plus":"{0} производства","legacy_factories_minus":"Дивизий на старте меньше на {0}",
+ "legacy_old_roads":"Старые дороги","legacy_old_roads_plus":"{0} готовый пункт снабжения на старте","legacy_old_roads_minus":"{0} дохода",
+ "legacy_granaries":"Житницы","legacy_granaries_plus":"{0} еды","legacy_granaries_minus":"{0} призывников",
+ "legacy_old_oaths":"Старые клятвы","legacy_old_oaths_plus":"Начать в союзе со страной «{0}» — соседом, с которым вы дольше всех жили в мире","legacy_old_oaths_minus":"Вы сразу вступаете в войны страны «{0}»",
+ "legacy_peacemaker":"Миротворец","legacy_peacemaker_plus":"Мировая напряжённость растёт на {0} медленнее","legacy_peacemaker_minus":"{0} очков войны в мирных договорах",
+ "legacy_trusted_name":"Доброе имя","legacy_trusted_name_plus":"{0} к отношениям со всеми странами","legacy_trusted_name_minus":"{0} к содержанию дивизий",
+ "scar_battlefield":"Поле сражения цикла {0}: +{1} % к обороне здесь (старые окопы)","scar_frontier":"Старый рубеж цикла {0}: в начале каждого цикла здесь появляется готовый пункт снабжения",
+ "ui_ghost_borders":"Границы прошлого цикла","ui_tip_ghost_borders":"Бледные серые линии там, где проходили границы в конце прошлого цикла (политический режим).",
+ "err_legacy_full":"В Наследии уже 3 карты: выберите, от какой отказаться","err_card_not_held":"У вас нет этой карты","err_card_not_offered":"Эту карту не предлагали",
+ "err_no_offer":"Выбирать нечего","err_cycle_not_over":"Цикл ещё не окончен","err_cycle_over":"Цикл окончен","err_bad_value":"Неверное значение",
+}
+assert set(CYCLE_EN) == set(CYCLE_RU), "CYCLE strings: en/ru keys differ: " + str(sorted(set(CYCLE_EN) ^ set(CYCLE_RU)))
 NOTEBOOK_RU = {
  "ui_map_animations":"Анимация карты","ui_tip_map_animations":"Чернильный штрих, когда граница меняет хозяина, линии фронта, которые рисуются сами, стирание при смене режима карты и движение океана. Выключено: на карте ничего не движется.",
  "ui_on":"Вкл.","ui_off":"Выкл.",
  "ui_tip_clock_speed":"Скорость {0}: игровой день = {1} с","ui_paused_clock":"Пауза (Пробел — продолжить)",
- "ui_tension":"Мировая напряжённость","ui_tension_thresholds":"Отметки 25 / 50 / 75 / 100. В этой версии они ни на что не влияют.","ui_tension_why":"Почему изменилась","ui_tension_none":"Пока ничего не произошло.",
+ "ui_tension":"Мировая напряжённость","ui_tension_thresholds":"Отметки 25 / 50 / 75 / 100. Песочница: мир не кончается, напряжённость остаётся на 100.","ui_tension_why":"Почему изменилась","ui_tension_none":"Пока ничего не произошло.",
  "ui_tension_up":"Мировая напряжённость превысила {0}","ui_tension_down":"Мировая напряжённость опустилась ниже {0}",
  "tension_cause_war":"Война: {0} → {1}","tension_cause_peace":"Мир: {0} ↔ {1}","tension_cause_region":"{1} отошёл к {0}","tension_cause_capital":"{0}: взята столица {1}",
  "tension_cause_capitulation":"{0} капитулировала","tension_cause_food":"Нехватка еды в регионах: {0}","tension_cause_calm":"Месяц без войны",
  "ui_intro_hint":"Нажми на глобус","ui_skip_intro":"Пропускать заставку","ui_tip_skip_intro":"Открывать игру сразу на меню-карте, без глобуса.",
  "ui_menu_cycles":"Циклы","ui_menu_sandbox":"Песочница","ui_menu_load":"Загрузить","ui_menu_settings":"Настройки","ui_menu_help":"Справка","ui_menu_quit":"Выход",
- "ui_menu_cycles_text":"Мир, у которого есть конец. Когда мировая напряжённость дойдёт до 100, Великое Пришествие сотрёт мир и начнётся новый цикл. Сброс появится в следующей версии: пока это обычная игра, которая помнит, что она — игра в циклы.",
+ "ui_menu_cycles_text":"Мир, у которого есть конец. Когда мировая напряжённость дойдёт до 100, Великое Пришествие сотрёт мир: вы увидите итоги цикла, возьмёте одну карту Наследия, и мир начнётся заново в 1345 году с той же страной. Шрамы и Наследие останутся.",
  "ui_menu_sandbox_text":"Мир без конца: без Великого Пришествия, играй сколько хочешь.",
  "ui_menu_new_game":"Выбрать страну","ui_menu_load_text":"Загрузить быстрое сохранение (в игре F5 — сохранить, F9 — загрузить).","ui_menu_no_save":"Быстрого сохранения пока нет.",
  "ui_menu_quit_text":"Выйти из Clean State?","ui_menu_continue":"Вернуться в игру","ui_menu_hint":"Наведи на выделенный регион карты","ui_tip_menu_close":"Закрыть (Esc)",
@@ -750,6 +821,7 @@ NOTEBOOK_RU = {
 }
 ru.update(PEACE_RU)
 ru.update(NOTEBOOK_RU)
+ru.update(CYCLE_RU)
 w("localization/ru.json", keep_world_names("ru", ru))
 en = {
  # terrain, resources
@@ -828,6 +900,7 @@ en.update(HUD_EN)
 en.update(ARMY_EN)
 en.update(PEACE_EN)
 en.update(NOTEBOOK_EN)
+en.update(CYCLE_EN)
 import re as _re
 assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
 assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"

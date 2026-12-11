@@ -365,6 +365,7 @@ namespace GS.Core
 
         public override void Execute(Simulation sim)
         {
+            Cycles.OnAlliance(sim, CountryIndex, Target);
             foreach (var al in sim.State.Alliances)
                 if (al.Contains(CountryIndex)) { if (!al.Contains(Target)) al.Add(Target); return; }
             sim.State.Alliances.Add(new List<int> { CountryIndex, Target });
