@@ -54,7 +54,9 @@ namespace UnityEngine
     public class Mesh : Object { public Vector3[] vertices; public int[] triangles; public Color32[] colors32; public Color[] colors; public Vector2[] uv; public Bounds bounds; public void RecalculateBounds() { } public Rendering.IndexFormat indexFormat; public void SetVertices(List<Vector3> v) { } public void SetColors(List<Color32> v) { } public void SetTriangles(List<int> v, int sub) { } public void SetUVs(int ch, List<Vector2> uv) { } public void Clear() { } }
     public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize, aspect; public Color backgroundColor; public CameraClearFlags clearFlags; public Vector3 ScreenToWorldPoint(Vector3 p) { return p; } public Vector3 WorldToScreenPoint(Vector3 p) { return p; } public int pixelWidth, pixelHeight; public RenderTexture targetTexture; public int cullingMask; public void Render() { } }
     public enum CameraClearFlags { SolidColor }
-    public static class Screen { public static int width, height; public static float dpi; public static bool fullScreen; public static void SetResolution(int w, int h, bool f) { } }
+    public static class Screen { public static int width, height; public static float dpi; public static bool fullScreen; public static void SetResolution(int w, int h, bool f) { } public static Resolution currentResolution; }
+    public struct RefreshRate { public double value; }
+    public struct Resolution { public int width, height; public RefreshRate refreshRateRatio; }
     public static class Time { public static float deltaTime, unscaledTime, unscaledDeltaTime, time, realtimeSinceStartup; public static float timeScale; }
     public enum LogType { Error, Assert, Warning, Log, Exception }
     public delegate void LogCallback(string condition, string stackTrace, LogType type);
@@ -104,4 +106,5 @@ namespace UnityEngine
 }
 namespace UnityEngine.SceneManagement { public struct Scene { public string name, path; } public static class SceneManager { public static Scene GetActiveScene() { return new Scene(); } public static void LoadScene(int i) { } } }
 namespace UnityEngine.Rendering { public enum IndexFormat { UInt16, UInt32 } }
+namespace Unity.Profiling { public struct ProfilerCategory { public static ProfilerCategory Memory; } public struct ProfilerRecorder : System.IDisposable { public static ProfilerRecorder StartNew(ProfilerCategory c, string n) { return new ProfilerRecorder(); } public bool Valid; public long LastValue; public void Dispose() { } } }
 namespace UnityEngine.InputSystem { public class Keyboard { public static Keyboard current; } public class Mouse { public static Mouse current; } }

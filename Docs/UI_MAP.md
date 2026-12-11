@@ -17,7 +17,7 @@ The flat political map is the menu (`GameHud.MapMenu.cs`). Six actions live on r
 | Cycles | lab_01, lab_30, lab_10 (Labbsia, the south-west continent) | text, "Choose a country": a new game in Cycles mode (`GameState.GameMode` = "cycles", saved with the game): at tension 100 the Great Coming ends the cycle (see "The end of a cycle") |
 | Sandbox | opa_05, opa_07 (the south-east continent) | text, "Choose a country": a new game, mode "sandbox" |
 | Load | fes_01, fes_07 (the western island) | loads the quick save (disabled with a note when there is none) |
-| Settings | tar_29, tar_46, tar_04, tar_20 (the southern tip of Tarkia by the strait; chosen by Daniil) | language, map animations, skip intro, last cycle's borders |
+| Settings | tar_29, tar_46, tar_04, tar_20 (the southern tip of Tarkia by the strait; chosen by Daniil) | language, map animations, skip intro, last cycle's borders, frame rate |
 | Help | soi_01, soi_11 (the north-western islands) | controls and keys |
 | Quit | kon_05, kon_01 (the eastern island) | "Leave Clean State?" + Quit |
 
@@ -150,6 +150,7 @@ A **stretch** is what you see as one unbroken line along which your land touches
 | Map animations on / off (ink strokes, front lines drawing themselves, the mode-switch erase, the moving ocean) | Esc > map menu > Settings region > Map animations | 3 |
 | Skip the intro | Esc > map menu > Settings region > Skip intro | 3 |
 | Last cycle's borders on / off (dashed grey ghost lines, Political mode) | Esc > map menu > Settings region > Last cycle's borders | 3 |
+| Frame rate (Monitor = vSync, as many fps as the monitor shows; or a cap 120 / 60 / 30) | Esc > map menu > Settings region > Frame rate | 3 |
 
 ## Hotkeys
 

@@ -259,10 +259,15 @@ namespace GS.Game
         }
 
         // ------------------------------------------------------------------ primitives
+        /// <summary>Opacity applied to every primitive below (a whole block fading in or out: the map menu's plate, Intro polish item 1).
+        /// GUI.DrawTexture with an explicit colour ignores GUI.color, so a fade sets both (GameHud.BeginFade / EndFade).</summary>
+        public static float Fade = 1f;
+
         /// <summary>Filled rounded rectangle (radius 0 = square).</summary>
         public static void Round(Rect r, Color c, float radius)
         {
             if (r.width <= 0f || r.height <= 0f) return;
+            c.a *= Fade;
             GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, 0f, Mathf.Min(radius, Mathf.Min(r.width, r.height) * 0.5f));
         }
 
@@ -270,13 +275,14 @@ namespace GS.Game
         public static void Ring(Rect r, Color c, float radius, float width = Hairline)
         {
             if (r.width <= 2f || r.height <= 2f) return;
+            c.a *= Fade;
             GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, width, Mathf.Min(radius, Mathf.Min(r.width, r.height) * 0.5f));
         }
 
         /// <summary>Flat colour rectangle (bars, lines).</summary>
         public static void Fill(Rect r, Color c)
         {
-            var old = GUI.color; GUI.color = c;
+            var old = GUI.color; c.a *= Fade; GUI.color = c;
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = old;
         }

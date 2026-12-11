@@ -354,17 +354,36 @@ namespace GS.Game
         /// perf{frames=300, label?}: average and 95th-percentile frame time with vSync and the frame cap off (restored afterwards);
         /// the game stays paused, so it measures drawing only. Recorded in the step detail and in report.json "perf".
         /// </summary>
+        /// "player": true keeps vSync and the frame cap as the player has them (frame pacing as seen on the monitor) and adds p99, max,
+        /// the hitches (frames over 1.5x the median) and the monitor's refresh rate.
         IEnumerator Perf(JObject s, StepResult r)
         {
             int n = (int?)s["frames"] ?? 300;
+            bool player = (bool?)s["player"] ?? false;
             int vs = QualitySettings.vSyncCount, fr = Application.targetFrameRate;
-            QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            if (!player) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
             for (int i = 0; i < 30; i++) yield return null;      // warm up
-            var ms = new List<float>(n);
-            for (int i = 0; i < n; i++) { yield return null; ms.Add(Time.unscaledDeltaTime * 1000f); }
+            var ms = new List<float>(n); var hitchAt = new StringBuilder(); float t0 = Time.unscaledTime;
+            var gc = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame"); long gcSum = 0;
+            float hitchMs = 2000f / Mathf.Max(30f, (float)Screen.currentResolution.refreshRateRatio.value);   // two monitor frames
+            for (int i = 0; i < n; i++)
+            {
+                yield return null; float d = Time.unscaledDeltaTime * 1000f; ms.Add(d);
+                if (gc.Valid) gcSum += gc.LastValue;
+                if (player && d > hitchMs && hitchAt.Length < 200) hitchAt.Append(hitchAt.Length > 0 ? " " : "").Append((Time.unscaledTime - t0).ToString("0.00", CultureInfo.InvariantCulture)).Append("s:").Append(d.ToString("0", CultureInfo.InvariantCulture)).Append("ms");
+            }
+            gc.Dispose();
             QualitySettings.vSyncCount = vs; Application.targetFrameRate = fr;
             ms.Sort(); float sum = 0f; foreach (float m in ms) sum += m;
-            string line = ((string)s["label"] ?? "perf") + " " + Screen.width + "x" + Screen.height + ": avg " + (sum / n).ToString("0.00", CultureInfo.InvariantCulture) + " ms, p95 " + ms[(int)(n * 0.95f)].ToString("0.00", CultureInfo.InvariantCulture) + " ms over " + n + " frames";
+            var inv = CultureInfo.InvariantCulture;
+            string line = ((string)s["label"] ?? "perf") + " " + Screen.width + "x" + Screen.height + ": avg " + (sum / n).ToString("0.00", inv) + " ms, p95 " + ms[(int)(n * 0.95f)].ToString("0.00", inv) + " ms over " + n + " frames";
+            if (player)
+            {
+                float med = ms[n / 2]; int hitches = 0; foreach (float m in ms) if (m > med * 1.5f) hitches++;
+                line += ", p99 " + ms[Mathf.Min(n - 1, (int)(n * 0.99f))].ToString("0.00", inv) + " ms, max " + ms[n - 1].ToString("0.00", inv) + " ms, median " + med.ToString("0.00", inv)
+                    + " ms, hitches (>1.5x median) " + hitches + ", vSync " + vs + ", cap " + fr + ", monitor " + Screen.currentResolution.refreshRateRatio.value.ToString("0.#", inv) + " Hz"
+                    + ", GC alloc " + (gcSum / 1024f / n).ToString("0.0", inv) + " KB/frame" + (hitchAt.Length > 0 ? ", hitches at " + hitchAt : "");
+            }
             perfLines.Add(line); Note(line);
             r.Detail = line;
         }

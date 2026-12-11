@@ -156,7 +156,7 @@ namespace GS.Game
             float now = AnimClock.Now;
             paperMat.SetFloat("_Wpp", wpp);
             paperMat.SetFloat("_OceanAlpha", introOcean);
-            paperMat.SetFloat("_Boil", anim ? Mathf.Floor(now * 3f) % 3f : 0f);       // stepped, at most 3 frames per second; still when animations are off
+            paperMat.SetFloat("_Boil", anim && !HoldBoil ? Mathf.Floor(now * 3f) % 3f : 0f);       // stepped, at most 3 frames per second (the GAME map only); still when animations are off and during the intro
             // hatching: about HatchPixels apart at every zoom, the spacing steps in powers of two (anchored to the world, so it does not swim)
             float step = Mathf.Pow(2f, Mathf.Round(Mathf.Log(HatchPixels * wpp / 0.5f, 2f))) * 0.5f;
             foreach (var hm in new[] { hatchMat, supplyHatchMat })
@@ -210,7 +210,12 @@ namespace GS.Game
             object key = all == null ? null : (object)(hovered ?? (object)all);
             if (menuMesh != null && ReferenceEquals(key, menuKey)) return;
             menuKey = key;
-            if (menuMesh == null) menuMesh = MakeLayer("MenuOutline", 7);
+            if (menuMesh == null)
+            {
+                menuMesh = MakeLayer("MenuOutline", 7);
+                menuMat = new Material(mat);   // its own copy: the outlines fade in when the menu appears
+                transform.Find("MenuOutline").GetComponent<MeshRenderer>().sharedMaterial = menuMat;
+            }
             var q = NewQuads(); float wpp = WorldPerPixel();
             if (all != null)
                 foreach (var tiles in all)
@@ -231,6 +236,10 @@ namespace GS.Game
                 }
             Fill(menuMesh, q);
         }
+
+        Material menuMat;
+        /// <summary>Opacity of the menu outlines (0..1): they fade in with the menu (Intro polish, item 1).</summary>
+        public void SetMenuOutlineAlpha(float a) { if (menuMat != null) menuMat.color = new Color(1f, 1f, 1f, Mathf.Clamp01(a)); }
 
         /// <summary>A chain as dashes (dash / gap in world units; the phase restarts per chain: chains are short).</summary>
         void AddChainDashed(Quads q, int chain, float width, Color32 col, float dash, float gap)
@@ -267,15 +276,17 @@ namespace GS.Game
 
         // ------------------------------------------------------------------ the intro hand-over
         float introOcean = 1f;
+        /// <summary>The intro holds the ocean strokes still (no stepped boil on the globe and during the hand-over).</summary>
+        public bool HoldBoil;
         static readonly string[] MapLayers = { "PageEdge", "Fill", "TileEdges", "Borders", "RegionBorders", "CountryBorders", "Cities", "Selection", "SupplyOverlay", "OccupationHatch", "InkStroke", "SupplyHatch", "OrderWarning", "GhostBorders", "ScarBattle", "ScarFrontier" };
 
         /// <summary>
         /// The intro reveals the page in steps (u = its unroll, 1 = normal): only the bare paper while the globe is round and opening,
-        /// then the sea wash (from u 0.6), then the map layers (from u 0.8) under the almost flat globe, which fades out on top of them.
+        /// then the sea wash (from u 0.6), then the map layers (at u 1) under the flat, still opaque globe, which then fades out on top of them.
         /// </summary>
         public void SetIntroReveal(float u)
         {
-            bool layers = u >= 0.8f;
+            bool layers = u >= 0.999f;   // only under the flat, opaque sheet (Intro polish, item 1: the layers never pop in view)
             foreach (string n in MapLayers) { var t = transform.Find(n); if (t != null) { var r = t.GetComponent<MeshRenderer>(); if (r != null) r.enabled = layers; } }
             introOcean = Mathf.Clamp01((u - 0.6f) / 0.4f);
             if (paperMat != null) paperMat.SetFloat("_OceanAlpha", introOcean);

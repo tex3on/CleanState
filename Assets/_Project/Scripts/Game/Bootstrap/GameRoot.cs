@@ -74,7 +74,7 @@ namespace GS.Game
 
         void Awake()
         {
-            Application.targetFrameRate = 120;
+            AnimClock.ApplyFrameRate();   // Settings > Frame rate: Monitor by default (vSync 1, no cap: the game follows the monitor's refresh rate)
             var camGo = Camera.main != null ? Camera.main.gameObject : new GameObject("Main Camera", typeof(Camera));
             camGo.tag = "MainCamera";
             var cam = camGo.GetComponent<Camera>();

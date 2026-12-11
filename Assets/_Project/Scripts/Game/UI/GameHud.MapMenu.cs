@@ -29,6 +29,9 @@ namespace GS.Game
         Simulation menuSim; string menuError;
         string menuHover, menuOpen; float menuOpenAt, menuFoldAt = -1f; Rect menuFrom;
         Vector2 parallax; bool menuFramed; Vector3 camBeforeMenu; float sizeBeforeMenu;
+        float menuEnterAt = -10f;   // the menu (plate, outlines) fades in from here (0.4 s, ease-out): nothing pops in at the hand-over
+        const float MenuAppearSeconds = 0.4f;
+        float MenuAppear { get { return AnimClock.MapAnimations && (!AutoTestRunner.Active || AnimClock.Frozen) ? AnimClock.EaseOut((AnimClock.Now - menuEnterAt) / MenuAppearSeconds) : 1f; } }
 
         /// <summary>True when the map menu can be drawn (the file parsed and every action has at least one known region).</summary>
         public bool MapMenuReady { get { EnsureMenu(); return menuError == null; } }
@@ -114,8 +117,18 @@ namespace GS.Game
             if (menuFramed) return;
             camBeforeMenu = Root.Cam.transform.position; sizeBeforeMenu = Root.Cam.Cam.orthographicSize;
             Root.Cam.Frame(MapSpace.Bounds(Root.Sim.Graph));
-            menuFramed = true; parallax = Vector2.zero; menuHover = null;
+            menuFramed = true; parallax = Vector2.zero; menuHover = null; menuEnterAt = AnimClock.Now;
         }
+
+        /// <summary>The intro's first frames (under the black sheet): the menu file, the outline mesh and the plate's glyphs are made now, not at the hand-over.</summary>
+        public void PrewarmMenu()
+        {
+            if (!MapMenuReady) return;
+            Root.Map.SetMenuOutline(MenuOutlineTiles(), null);
+            Root.Map.SetMenuOutlineAlpha(0f);
+            menuWarm = 0;
+        }
+        int menuWarm = 99;
 
         public void LeaveMapMenu(bool restoreCamera)
         {
@@ -144,6 +157,7 @@ namespace GS.Game
             cam.transform.position = new Vector3(b.center.x + parallax.x, b.center.y + parallax.y, -10f);
             MenuItem hit = null; if (menuHover != null) menuItems.TryGetValue(menuHover, out hit);
             Root.Map.SetMenuOutline(MenuOutlineTiles(), hit != null ? hit.Tiles : null);
+            Root.Map.SetMenuOutlineAlpha(MenuAppear);
         }
 
         List<List<int>> outlineCache;
@@ -156,9 +170,25 @@ namespace GS.Game
         }
 
         // ------------------------------------------------------------------ drawing
+        readonly Stack<KeyValuePair<Color, float>> fades = new Stack<KeyValuePair<Color, float>>();
+        /// <summary>Everything drawn until EndFade is `a` times as opaque (text through GUI.color, panels through UiStyle.Fade). Nests.</summary>
+        void BeginFade(float a)
+        {
+            fades.Push(new KeyValuePair<Color, float>(GUI.color, UiStyle.Fade));
+            var c = GUI.color; c.a *= a; GUI.color = c; UiStyle.Fade *= a;
+        }
+        void EndFade() { if (fades.Count == 0) return; var f = fades.Pop(); GUI.color = f.Key; UiStyle.Fade = f.Value; }
+
         void DrawMapMenu(float W, float H)
         {
             if (!MapMenuReady) { DrawMainMenu(W, H); return; }   // fallback: the old button menu
+            BeginFade(MenuAppear);   // the whole menu HUD fades in with the outlines (0.4 s after the intro hands over)
+            DrawMapMenuBody(W, H);
+            EndFade();
+        }
+
+        void DrawMapMenuBody(float W, float H)
+        {
             // title plate on the paper margin left of the map (it must not lie over a menu region): as wide as the margin allows, the text wraps
             float margin = WorldRectToCanvas(Root.Map.OceanRect).x;
             float hw = Mathf.Clamp(margin - 28f, 210f, 360f), inner = hw - 32f;
@@ -202,7 +232,7 @@ namespace GS.Game
             float inner = pw - 64f, h = 14f + title.CalcHeight(new GUIContent("Ag"), inner) + 6f + 28f;
             switch (action)
             {
-                case "settings": h += 320f; break;   // language, map animations, skip intro, last cycle's borders
+                case "settings": h += 400f; break;   // language, map animations, skip intro, last cycle's borders, frame rate
                 case "help": h += wrap.CalcHeight(new GUIContent(Loc.T("ui_menu_help_text")), inner) + 12f; break;
                 default:
                     string key = action == "load" ? (File.Exists(Root.SavePath) ? "ui_menu_load_text" : "ui_menu_no_save") : "ui_menu_" + action + "_text";

@@ -821,9 +821,21 @@ NOTEBOOK_RU = {
  "ui_menu_quit_text":"Выйти из Clean State?","ui_menu_continue":"Вернуться в игру","ui_menu_hint":"Наведи на выделенный регион карты","ui_tip_menu_close":"Закрыть (Esc)",
  "ui_menu_help_text":"Мир «Земля» нарисован в школьной тетради. Выбери страну, собери дивизии, проведи фронты по границам и держи их на снабжении.\n\nМышь: левая кнопка — выбор, рамка — выбор дивизий, правая — приказ идти. Клавиши: Пробел — пауза, 1–5 — скорость, F — фронт для выбранной армии, V — карта снабжения, Esc — закрыть, F5 / F9 — сохранить / загрузить.",
 }
+# Intro polish batch (2026-12-11): frame rate, the hint, the logo, the crumple, the menu icons. English first, Russian is the translation.
+INTRO_EN = {
+ "ui_intro_hint":"Click the globe",
+ "ui_frame_rate":"Frame rate","ui_frame_rate_monitor":"Monitor",
+ "ui_tip_frame_rate":"Monitor: as many frames as your monitor shows (vSync; a 240 Hz monitor gets 240). 120 / 60 / 30: a cap, for a quieter or cooler computer.",
+}
+INTRO_RU = {
+ "ui_intro_hint":"Нажмите на глобус",
+ "ui_frame_rate":"Частота кадров","ui_frame_rate_monitor":"Монитор",
+ "ui_tip_frame_rate":"Монитор: столько кадров, сколько показывает монитор (вертикальная синхронизация; монитор 240 Гц — 240 кадров). 120 / 60 / 30: предел, чтобы компьютер шумел и грелся меньше.",
+}
 ru.update(PEACE_RU)
 ru.update(NOTEBOOK_RU)
 ru.update(CYCLE_RU)
+ru.update(INTRO_RU)
 w("localization/ru.json", keep_world_names("ru", ru))
 en = {
  # terrain, resources
@@ -903,6 +915,7 @@ en.update(ARMY_EN)
 en.update(PEACE_EN)
 en.update(NOTEBOOK_EN)
 en.update(CYCLE_EN)
+en.update(INTRO_EN)
 import re as _re
 assert set(en) == set(ru), "en/ru key mismatch: " + str(sorted(set(en) ^ set(ru)))
 assert not [k for k, v in en.items() if _re.search("[Ѐ-ӿ]", v)], "Cyrillic in en (English must be written first)"

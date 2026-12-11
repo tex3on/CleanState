@@ -103,6 +103,7 @@ namespace GS.Game
         {
             if (Root == null) return;
             Styles();
+            UiStyle.Fade = 1f; fades.Clear();   // a fade never leaks into the next frame
             scale = Screen.height / VirtualHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             var ev = Event.current;

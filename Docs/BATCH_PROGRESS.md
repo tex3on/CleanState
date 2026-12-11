@@ -2,7 +2,22 @@
 
 Read this first after a context loss. One commit per numbered item. Gate after every item: `bash Tools/headless/run_tests.sh` = ALL OK, VIEW OK, determinism OK. After every PHASE: `git push origin main` (never force).
 
-## Week 2 batch (fixes from review, the cycle: Great Coming, summary, legacy cards, reset, scars), started 2026-12-11
+## Intro polish (frame rate, hint, logo, crumple transition, menu icons), started 2026-12-11
+
+Start: HEAD c33ae05 (main), save version 14, determinism hash 6393239931746854090. View only (no Core change expected).
+Gate per item: run_tests.sh ALL OK / VIEW OK / determinism OK; autotests intro, menu, smoke, style_sample x 1280x720, 1920x1080 x EN, RU (`bash Tools/autotest/run_matrix.sh "intro menu smoke style_sample" "1280x720 1920x1080" "en ru"`), frames read.
+
+| item | what | status | commit |
+|---|---|---|---|
+| 1 | Frame rate and smoothness | done: cause measured (see below); Settings > Frame rate (Monitor / 120 / 60 / 30) | see git log (item 1) |
+| 2 | The hint "Click the globe" | | |
+| 3 | Logo (4 variants, Docs/ui/logo_variants.png; variant from data) | | |
+| 4 | Crumpled paper transition (Docs/ui/crumple_frames.png) | | |
+| 5 | Menu icons (Docs/ui/menu_icons.png) | | |
+
+Item 1, the cause of the choppy intro (measured with `intro_perf.json`, 1920x1080, monitor 240 Hz): the frame pacing itself was even (vSync on in the Ultra quality level, so the old `targetFrameRate = 120` did nothing on this machine; it would have capped a monitor whose driver turns vSync off), but (1) a 47 ms hitch the moment the hint first showed (glyphs of a new font size rasterised in that frame), (2) an 18-23 ms hitch at the hand-over to the map menu (the menu file, the outline mesh and the plate's first draw), (3) stepped visuals: the map layers switched on in one frame at unroll 0.8 under a still-open globe, the ocean strokes boiled at 3 fps behind the unrolling globe, and the menu outlines and plate popped in. After: 0 frames over 2 monitor frames in 5520 frames (descent, rest, click to menu), frame 4.17 ms = 240 fps, drawing cost 0.22 ms (vSync off).
+
+ (fixes from review, the cycle: Great Coming, summary, legacy cards, reset, scars), started 2026-12-11
 
 Start: HEAD 28ba165 (main), save version 13, determinism hash 12903239801540715744.
 Autotest matrix: `bash Tools/autotest/run_matrix.sh "<scripts>" "1280x720 1920x1080" "en ru"`; contact sheets for review: `python Tools/ui/contact_sheet.py OUT.png COLS WIDTH IMG[=label] ...`. Do not edit Assets/ while a matrix runs.

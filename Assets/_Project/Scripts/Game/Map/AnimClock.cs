@@ -50,6 +50,26 @@ namespace GS.Game
             set { mapAnim = value ? 1 : 0; PlayerPrefs.SetInt(KeyMapAnim, mapAnim); }
         }
 
+        // ------------------------------------------------------------------ frame rate (Intro polish, item 1)
+        const string KeyFrameRate = "gs_frame_rate";
+        public static readonly int[] FrameRates = { 0, 120, 60, 30 };   // 0 = follow the monitor (vSync, no cap)
+        static int frameRate = -1;
+
+        /// <summary>"Frame rate": 0 = Monitor (default: vSync on, no cap, so a 240 Hz monitor gets 240 fps), else a cap of 120 / 60 / 30 fps with vSync off.</summary>
+        public static int FrameRate
+        {
+            get { if (frameRate < 0) { frameRate = PlayerPrefs.GetInt(KeyFrameRate, 0); if (System.Array.IndexOf(FrameRates, frameRate) < 0) frameRate = 0; } return frameRate; }
+            set { frameRate = System.Array.IndexOf(FrameRates, value) < 0 ? 0 : value; PlayerPrefs.SetInt(KeyFrameRate, frameRate); ApplyFrameRate(); }
+        }
+
+        /// <summary>Applies the "Frame rate" setting (game start and every change).</summary>
+        public static void ApplyFrameRate()
+        {
+            int f = FrameRate;
+            if (f == 0) { QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; }
+            else { QualitySettings.vSyncCount = 0; Application.targetFrameRate = f; }
+        }
+
         /// <summary>"Skip intro" (off by default): the game opens straight on the map menu.</summary>
         public static bool SkipIntro
         {

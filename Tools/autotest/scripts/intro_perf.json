@@ -1,0 +1,62 @@
+{
+  "name": "intro_perf",
+  "intro": true,
+  "timeout": 300,
+  "steps": [
+    {
+      "op": "log",
+      "text": "Intro frame time (Intro polish, item 1): the globe turning at rest, measured as the player sees it (vSync and the frame cap kept) and without vSync / cap (drawing cost). Run at 1920x1080"
+    },
+    {
+      "op": "intro",
+      "action": "restart",
+      "expect": "Descent"
+    },
+    {
+      "op": "perf",
+      "frames": 2400,
+      "player": true,
+      "label": "intro_descent_rest_10s_player"
+    },
+    {
+      "op": "intro",
+      "action": "restart",
+      "expect": "Descent"
+    },
+    {
+      "op": "perf",
+      "frames": 2400,
+      "player": true,
+      "label": "intro_second_run_player"
+    },
+    {
+      "op": "intro",
+      "action": "key",
+      "expect": "Rest"
+    },
+    {
+      "op": "intro",
+      "action": "click",
+      "expect": "Turn"
+    },
+    {
+      "op": "perf",
+      "frames": 720,
+      "player": true,
+      "label": "intro_click_to_menu_3s_player"
+    },
+    {
+      "op": "perf",
+      "frames": 600,
+      "label": "intro_rest_uncapped"
+    },
+    {
+      "op": "screenshot",
+      "name": "rest"
+    },
+    {
+      "op": "assert",
+      "what": "no_exceptions"
+    }
+  ]
+}

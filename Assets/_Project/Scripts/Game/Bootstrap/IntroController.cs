@@ -13,15 +13,16 @@ namespace GS.Game
     /// </summary>
     public sealed class IntroController : MonoBehaviour
     {
-        public const float DescentSeconds = 2.5f, HintAfterSeconds = 3f, TurnSeconds = 0.6f, UnrollSeconds = 1.4f, TurnPeriod = 24f, RadiusShare = 0.38f;
-        public enum Stage { Off, Descent, Rest, Turn, Unroll, Done }
+        public const float DescentSeconds = 2.5f, HintAfterSeconds = 3f, TurnSeconds = 0.6f, UnrollSeconds = 1.4f, SettleSeconds = 0.3f, TurnPeriod = 24f, RadiusShare = 0.38f;
+        public enum Stage { Off, Descent, Rest, Turn, Unroll, Settle, Done }
 
         /// <summary>Sound hooks (no audio files yet): "page_turn" when the globe starts to unroll.</summary>
         public static event Action<string> Sound;
 
         public Stage Current { get; private set; }
         public GameRoot Root;
-        float startAt, turnAt, unrollAt, spinAt, lonAtTurn;
+        float startAt, turnAt, unrollAt, settleAt, spinAt, lonAtTurn;
+        int warmFrames;   // the first frames draw the map layers under the black sheet, so their first real draw costs nothing (Intro polish, item 1)
 
         public bool Active { get { return Current != Stage.Off && Current != Stage.Done; } }
         /// <summary>Unroll parameter now (0..1), for the autotest and the HUD.</summary>
@@ -40,7 +41,10 @@ namespace GS.Game
             g.SetVisible(true);
             Root.Hud.Suppressed = true;
             Root.Units.SetVisible(false);
-            Root.Map.SetIntroReveal(0f);
+            Root.Map.SetIntroReveal(1f);   // warm-up: the layers draw once under the opaque black sheet (no first-use hitch when the map comes in)
+            Root.Map.HoldBoil = true;      // the ocean strokes stand still during the intro (the stepped boil is for the game map only)
+            warmFrames = 2;
+            Root.Hud.PrewarmMenu();
             Place();
         }
 
@@ -75,7 +79,8 @@ namespace GS.Game
             float now = AnimClock.Now;
             if (Current == Stage.Descent && now - startAt >= DescentSeconds) Current = Stage.Rest;
             if (Current == Stage.Turn && now - turnAt >= TurnSeconds) { Current = Stage.Unroll; unrollAt = turnAt + TurnSeconds; if (Sound != null) Sound("page_turn"); }
-            if (Current == Stage.Unroll && now - unrollAt >= UnrollSeconds) { Finish(); return; }
+            if (Current == Stage.Unroll && now - unrollAt >= UnrollSeconds) { Current = Stage.Settle; settleAt = unrollAt + UnrollSeconds; }
+            if (Current == Stage.Settle && now - settleAt >= SettleSeconds) { Finish(); return; }
             Place();
         }
 
@@ -91,11 +96,12 @@ namespace GS.Game
             if (Current == Stage.Descent || Current == Stage.Rest) g.Lon0 = -2f * Mathf.PI * (now - spinAt) / TurnPeriod;
             else if (Current == Stage.Turn) g.Lon0 = Mathf.Lerp(lonAtTurn, 0f, AnimClock.EaseOut((now - turnAt) / TurnSeconds));
             else g.Lon0 = 0f;
-            UnrollNow = Current == Stage.Unroll ? AnimClock.EaseOut((now - unrollAt) / UnrollSeconds) : 0f;
+            UnrollNow = Current == Stage.Settle ? 1f : Current == Stage.Unroll ? AnimClock.EaseOut((now - unrollAt) / UnrollSeconds) : 0f;
             g.Unroll = UnrollNow;
             g.BackdropAlpha = 1f - UnrollNow;              // the paper comes in as the globe opens
-            g.Alpha = 1f - Mathf.Clamp01((UnrollNow - 0.8f) / 0.2f);
-            Root.Map.SetIntroReveal(UnrollNow);   // the last part: the real map (paper grid, ocean strokes) shows through, so the hand-over does not pop
+            // the flat sheet lies exactly on the map and stays opaque; the map layers switch on under it, then it fades out (settle): no layer pops in
+            g.Alpha = Current == Stage.Settle ? 1f - AnimClock.EaseOut((now - settleAt) / SettleSeconds) : 1f;
+            if (warmFrames > 0) warmFrames--; else Root.Map.SetIntroReveal(Current == Stage.Settle ? 1f : Mathf.Min(UnrollNow, 0.999f));
             g.Apply();
         }
 
@@ -107,6 +113,7 @@ namespace GS.Game
             Root.Hud.Suppressed = false;
             Root.Units.SetVisible(true);
             Root.Map.SetIntroReveal(1f);
+            Root.Map.HoldBoil = false;
             Root.EndIntro();
         }
 
