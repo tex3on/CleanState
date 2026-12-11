@@ -6,7 +6,7 @@ HoI4-style HUD shell, drawn in the own style of `Docs/UI_STYLE.md` (colours, fon
 
 ## Intro (before the menu)
 
-Black screen; the globe of «Земля» comes down to the centre (2.5 s) while it turns (one turn in 24 s); after 3 s a quiet "Click the globe" under it. Any key or click during the descent: the globe is at rest at once. A click ON the globe: it turns the map centre to you (0.6 s), unrolls into the flat map (1.4 s) while the paper comes in, and the map menu takes over. Settings > Skip intro (off by default) opens straight on the menu. Code: `Game/Bootstrap/IntroController.cs` (sound hook `IntroController.Sound`, "page_turn" at the unroll), `Game/Map/GlobeView.cs`, `GameHud.Intro.cs`. Autotests skip it unless the script says `"intro": true` (`intro.json`).
+Black screen; the globe of «Земля» comes down to the centre (2.5 s) while it turns (one turn in 24 s); after 3 s "Click the globe" (RU «Нажмите на глобус», display face Caveat, paper on black) fades in centred under it and breathes slowly (opacity 100 % .. 40 %, 3.2 s), and fades out on the click. Any key or click during the descent: the globe is at rest at once. A click ON the globe: it turns the map centre to you (0.6 s), unrolls into the flat map (1.4 s) while the paper comes in, and the map menu takes over. Settings > Skip intro (off by default) opens straight on the menu. Code: `Game/Bootstrap/IntroController.cs` (sound hook `IntroController.Sound`, "page_turn" at the unroll), `Game/Map/GlobeView.cs`, `GameHud.Intro.cs`. Autotests skip it unless the script says `"intro": true` (`intro.json`).
 
 ## Map menu (the main menu)
 

@@ -38,7 +38,7 @@ namespace GS.Game
         public const float IconBox = 22f;
 
         // ------------------------------------------------------------------ type scale (px on the 900-unit canvas; nothing is smaller than Caption)
-        public const int Caption = 13, Small = 14, Body = 16, Lead = 18, TitleSize = 22, Display = 26;
+        public const int Caption = 13, Small = 14, Body = 16, Lead = 18, TitleSize = 22, Display = 26, HandSize = 40;
 
         static Color Hex(string h) { Color c; ColorUtility.TryParseHtmlString(h, out c); return c; }
         static Color A(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
@@ -47,7 +47,8 @@ namespace GS.Game
         public sealed class Set
         {
             public GUIStyle Title, H2, Label, Small, Wrap, Button, ButtonOn, ButtonC, ButtonOnC, ButtonWrap, ButtonBig, TabOff, TabOn,
-                            ChipCap, ChipVal, Mono, Tip, Flat, Field, ButtonSide, ButtonSideOn, SectionHead;
+                            ChipCap, ChipVal, Mono, Tip, Flat, Field, ButtonSide, ButtonSideOn, SectionHead,
+                            Hand;   // the display face (Caveat SemiBold, SIL OFL; Latin and Cyrillic): the intro hint and the menu labels (Intro polish, items 2 and 5)
         }
 
         enum Kind { Pill, PillOn, Big, Tab, TabOn, Ghost }
@@ -113,6 +114,8 @@ namespace GS.Game
             Colors(s.ChipVal, Paper);
             s.Tip = new GUIStyle(s.Wrap) { fontSize = Small, padding = new RectOffset(12, 12, 8, 8) };
             Colors(s.Tip, Paper);
+            s.Hand = new GUIStyle { font = Load("Caveat-SemiBold"), fontSize = HandSize, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
+            Colors(s.Hand, Paper);
             s.Flat = new GUIStyle();
             Reg(s.Flat, Kind.Ghost);
             var tf = GUI.skin.textField;

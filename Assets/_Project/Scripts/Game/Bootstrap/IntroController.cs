@@ -5,7 +5,7 @@ namespace GS.Game
 {
     /// <summary>
     /// The intro (week 1 batch, item 5). After the Unity splash: a black screen; the globe comes down from above the screen to the centre
-    /// (2.5 s, ease-out) while it turns (one turn in 24 s); 3 s after the start a quiet hint "Click the globe" appears under it.
+    /// (2.5 s, ease-out) while it turns (one turn in 24 s); 3 s after the start the hint "Click the globe" (display face) fades in under it and breathes.
     /// Any key or click during the descent jumps to the resting globe. A click ON the globe: it stops, turns so the centre of the map faces
     /// the player (0.6 s), then unrolls into the flat map (1.4 s) while the paper fades in under it, and the game lands on the map menu.
     /// Every time comes from AnimClock (the autotest freezes and steps it). Skipped with the setting "Skip intro" and in every autotest
@@ -13,7 +13,7 @@ namespace GS.Game
     /// </summary>
     public sealed class IntroController : MonoBehaviour
     {
-        public const float DescentSeconds = 2.5f, HintAfterSeconds = 3f, TurnSeconds = 0.6f, UnrollSeconds = 1.4f, SettleSeconds = 0.3f, TurnPeriod = 24f, RadiusShare = 0.38f;
+        public const float DescentSeconds = 2.5f, HintAfterSeconds = 3f, HintFadeIn = 0.8f, HintBreath = 3.2f, HintFadeOut = 0.35f, TurnSeconds = 0.6f, UnrollSeconds = 1.4f, SettleSeconds = 0.3f, TurnPeriod = 24f, RadiusShare = 0.38f;
         public enum Stage { Off, Descent, Rest, Turn, Unroll, Settle, Done }
 
         /// <summary>Sound hooks (no audio files yet): "page_turn" when the globe starts to unroll.</summary>
@@ -21,22 +21,44 @@ namespace GS.Game
 
         public Stage Current { get; private set; }
         public GameRoot Root;
-        float startAt, turnAt, unrollAt, settleAt, spinAt, lonAtTurn;
+        float startAt, turnAt, unrollAt, settleAt, spinAt, lonAtTurn, hintGoneFrom = -1f;
         int warmFrames;   // the first frames draw the map layers under the black sheet, so their first real draw costs nothing (Intro polish, item 1)
 
         public bool Active { get { return Current != Stage.Off && Current != Stage.Done; } }
         /// <summary>Unroll parameter now (0..1), for the autotest and the HUD.</summary>
         public float UnrollNow { get; private set; }
-        public bool HintVisible { get { return Current == Stage.Rest && AnimClock.Now - startAt >= HintAfterSeconds; } }
-        /// <summary>Seconds the hint has been shown (its short fade-in).</summary>
+        /// <summary>Seconds the hint has been shown (negative = not yet).</summary>
         public float HintAge { get { return AnimClock.Now - startAt - HintAfterSeconds; } }
+
+        /// <summary>
+        /// Opacity of the hint "Click the globe" (Intro polish, item 2): 0 for the first 3 s of the descent / rest, then a fade-in (0.8 s ease-out)
+        /// and a slow breathing (a 3.2 s cosine between 100 % and 40 %, never lower); a click on the globe fades it out (0.35 s) from where it was.
+        /// </summary>
+        public float HintAlpha
+        {
+            get
+            {
+                if (Current == Stage.Rest) return HintAt(HintAge);
+                if (hintGoneFrom > 0f && (Current == Stage.Turn || Current == Stage.Unroll))
+                    return hintGoneFrom * (1f - AnimClock.EaseOut((AnimClock.Now - turnAt) / HintFadeOut));
+                return 0f;
+            }
+        }
+        public bool HintVisible { get { return HintAlpha > 0.001f; } }
+
+        static float HintAt(float age)
+        {
+            if (age <= 0f) return 0f;
+            float breath = 0.7f + 0.3f * Mathf.Cos(2f * Mathf.PI * age / HintBreath);   // 1.0 .. 0.4
+            return AnimClock.EaseOut(age / HintFadeIn) * breath;
+        }
 
         public void Begin()
         {
             var g = Root.Globe;
             if (!g.Built) g.Build(Root.Map);
             Root.Cam.Frame(MapSpace.Bounds(Root.Sim.Graph));
-            startAt = spinAt = AnimClock.Now; Current = Stage.Descent; UnrollNow = 0f;
+            startAt = spinAt = AnimClock.Now; Current = Stage.Descent; UnrollNow = 0f; hintGoneFrom = -1f;
             g.Unroll = 0f; g.Alpha = 1f; g.BackdropAlpha = 1f; g.TiltForTest = 0f;
             g.SetVisible(true);
             Root.Hud.Suppressed = true;
@@ -68,6 +90,7 @@ namespace GS.Game
             if (Current == Stage.Descent) { startAt = AnimClock.Now - DescentSeconds; Current = Stage.Rest; }
             if (Current != Stage.Rest) return;
             lonAtTurn = Mathf.Repeat(Root.Globe.Lon0 + Mathf.PI, 2f * Mathf.PI) - Mathf.PI;   // -pi..pi: the short way back to 0
+            hintGoneFrom = HintAt(HintAge);   // the hint fades out from the opacity it had at the click
             turnAt = AnimClock.Now; Current = Stage.Turn;
         }
 

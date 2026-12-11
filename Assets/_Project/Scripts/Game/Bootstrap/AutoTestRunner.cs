@@ -394,7 +394,8 @@ namespace GS.Game
         /// globe{show, lon?, unroll?, tilt?, radius?, backdrop?, hud?}: the GlobeView on its own (item 4 checks): lon = rotation in degrees (0 = the map centre faces you),
         /// unroll 0..1, tilt in degrees (pole check only), radius = share of the screen height, backdrop = the black sheet, hud=false hides the HUD.
         /// </summary>
-        /// <summary>intro{action: restart | key | click | click_outside | unroll_at{p} | finish}: drives the intro like the player would (freeze the clock with anim_clock for exact frames).</summary>
+        /// <summary>intro{action: restart | key | click | click_outside | unroll_at{p} | finish | check}: drives the intro like the player would (freeze the clock with anim_clock for exact frames).
+        /// hint_min / hint_max: the hint's opacity must lie in that range (check = no action, only the checks).</summary>
         void IntroStep(JObject s, StepResult r)
         {
             var it = root.Intro; string a = ((string)s["action"] ?? "").ToLowerInvariant();
@@ -406,9 +407,12 @@ namespace GS.Game
                 case "click_outside": it.Input(true, false, new Vector2(4f, 4f)); break;                    // a click on the black corner
                 case "unroll_at": it.JumpToUnroll((float?)s["p"] ?? 0.5f); break;
                 case "finish": it.Finish(); break;
+                case "check": break;
                 default: r.Fail("unknown intro action '" + a + "'"); return;
             }
-            r.Detail = a + " -> stage " + it.Current + ", unroll " + it.UnrollNow.ToString("0.00", CultureInfo.InvariantCulture) + ", phase " + root.Current;
+            r.Detail = a + " -> stage " + it.Current + ", unroll " + it.UnrollNow.ToString("0.00", CultureInfo.InvariantCulture) + ", hint " + it.HintAlpha.ToString("0.00", CultureInfo.InvariantCulture) + ", phase " + root.Current;
+            if (s["hint_min"] != null && it.HintAlpha < (float)s["hint_min"] - 0.005f) r.Fail("hint opacity " + it.HintAlpha.ToString("0.00", CultureInfo.InvariantCulture) + " < " + (float)s["hint_min"]);
+            if (s["hint_max"] != null && it.HintAlpha > (float)s["hint_max"] + 0.005f) r.Fail("hint opacity " + it.HintAlpha.ToString("0.00", CultureInfo.InvariantCulture) + " > " + (float)s["hint_max"]);
             if (s["expect"] != null && !string.Equals((string)s["expect"], it.Current.ToString(), StringComparison.OrdinalIgnoreCase)) r.Fail("expected stage " + (string)s["expect"] + ", got " + it.Current);
         }
 

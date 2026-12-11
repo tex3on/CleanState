@@ -10,7 +10,7 @@ Gate per item: run_tests.sh ALL OK / VIEW OK / determinism OK; autotests intro, 
 | item | what | status | commit |
 |---|---|---|---|
 | 1 | Frame rate and smoothness | done: cause measured (see below); Settings > Frame rate (Monitor / 120 / 60 / 30) | see git log (item 1) |
-| 2 | The hint "Click the globe" | | |
+| 2 | The hint "Click the globe" | done: display face Caveat SemiBold (OFL, Latin + Cyrillic) 40 units, fade-in 0.8 s, breathing 100..40 % (3.2 s cosine), fade-out 0.35 s on the click; intro.json checks the opacity (40 % low, 100 % peak, fading) | see git log (item 2) |
 | 3 | Logo (4 variants, Docs/ui/logo_variants.png; variant from data) | | |
 | 4 | Crumpled paper transition (Docs/ui/crumple_frames.png) | | |
 | 5 | Menu icons (Docs/ui/menu_icons.png) | | |

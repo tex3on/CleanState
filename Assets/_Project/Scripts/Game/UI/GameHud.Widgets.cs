@@ -11,7 +11,7 @@ namespace GS.Game
         const string TextFieldName = "hud_text";
 
         // Styles come from UiStyle (Docs/UI_STYLE.md); the fields keep the old names so every panel file reads the same.
-        GUIStyle title, h2, label, small, wrap, button, buttonOn, buttonC, buttonOnC, buttonWrap, buttonBig, chipCap, chipVal, mono, tipStyle, flat, field, tabOff, tabOn, buttonSide, buttonSideOn, sectionHead;
+        GUIStyle title, h2, label, small, wrap, button, buttonOn, buttonC, buttonOnC, buttonWrap, buttonBig, chipCap, chipVal, mono, tipStyle, flat, field, tabOff, tabOn, buttonSide, buttonSideOn, sectionHead, hand;
         int styleVersion = -1;
         static Color Muted { get { return UiStyle.Muted; } }
 
@@ -22,7 +22,7 @@ namespace GS.Game
             styleVersion = UiStyle.Version;
             title = s.Title; h2 = s.H2; label = s.Label; small = s.Small; wrap = s.Wrap; mono = s.Mono;
             button = s.Button; buttonOn = s.ButtonOn; buttonC = s.ButtonC; buttonOnC = s.ButtonOnC; buttonWrap = s.ButtonWrap; buttonBig = s.ButtonBig;
-            tabOff = s.TabOff; tabOn = s.TabOn; chipCap = s.ChipCap; chipVal = s.ChipVal; tipStyle = s.Tip; flat = s.Flat; field = s.Field; buttonSide = s.ButtonSide; buttonSideOn = s.ButtonSideOn; sectionHead = s.SectionHead;
+            tabOff = s.TabOff; tabOn = s.TabOn; chipCap = s.ChipCap; chipVal = s.ChipVal; tipStyle = s.Tip; flat = s.Flat; field = s.Field; buttonSide = s.ButtonSide; buttonSideOn = s.ButtonSideOn; sectionHead = s.SectionHead; hand = s.Hand;
         }
 
         // every button of the HUD goes through these two: the five states and the underline rule live in UiStyle.Button
